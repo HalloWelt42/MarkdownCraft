@@ -42,10 +42,16 @@ declare module 'node:net' {
 declare module 'node:os' {
   export function tmpdir(): string;
   export function homedir(): string;
+  export function platform(): string;
 }
 
 declare module 'node:path' {
   export function join(...teile: string[]): string;
+  export function dirname(pfad: string): string;
+}
+
+declare module 'node:url' {
+  export function fileURLToPath(adresse: string | URL): string;
 }
 
 /** jsdom liefert in Tests unter Node den DOMParser, den das Lesen einer Handschrift braucht. */

@@ -25,7 +25,6 @@ mod sicherheit;
 mod sync_weg;
 mod uebergabe;
 mod ueberwachung;
-mod umzug;
 mod proxy;
 /// Prüfung der Vorbelegung beim Bau (`build.rs` bindet sie ein) und die Regeln für Zahlen der Konfiguration, mit denen
 /// auch die App ihre Einstellung liest (`konfiguration.rs`). `pruefen` ruft nur der Bau auf.
@@ -95,10 +94,6 @@ pub fn jetzt() -> u64 {
 
 pub fn run() {
     let mut kontext = tauri::generate_context!();
-    // Erster Start nach dem Namenswechsel: Daten der alten Kennung mitnehmen, bevor irgendetwas sie liest (`umzug.rs`).
-    for fehler in umzug::beim_start(&umzug::ordner(&kontext.config().identifier), konfiguration::DATEI).into_iter().filter_map(Result::err) {
-        eprintln!("Umzug der App-Daten unvollständig: {fehler}");
-    }
 
     // App-Daten und Ressourcen wie der Pfadauflöser von Tauri; nötig vor dem Bau, weil die CSP davon abhängt.
     let app_daten = dirs::data_dir().map(|d| d.join(&kontext.config().identifier)).unwrap_or_else(|| PathBuf::from("."));

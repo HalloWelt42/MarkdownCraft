@@ -97,7 +97,7 @@ class Einstellungen(BaseSettings):
     videoarchiv_adresse: str = Field("", description="Adresse von Videoarchiv, etwa https://tube.example.org; leer heißt: keine Karten aus Videoarchiv")
     bildarchiv_adresse: str = Field("", description="Adresse von Bildarchiv, etwa https://bilder.example.org; leer heißt: keine Karten aus Bildarchiv")
     cloud_dateien: bool = Field(
-        True, description="Dateien der Cloud als Karte; braucht dort die Freigabe 'Alles lesen' für den Zugang Klartext"
+        True, description="Dateien der Cloud als Karte; braucht dort die Freigabe 'Alles lesen' für den Zugang MarkdownCraft"
     )
     karten_zeitgrenze_s: float = Field(15, gt=0, description="So lange darf eine Suche oder ein Abruf für eine Karte bei einem Dienst dauern")
     karten_pruefen_s: float = Field(5, gt=0, description="So lange wartet die Prüfung der Erreichbarkeit eines Dienstes für Karten")

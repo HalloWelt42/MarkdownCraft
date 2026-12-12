@@ -378,12 +378,11 @@ Die alte Mac-App schrieb dieselben Formen (Hinweisboxen mit neun Typen, `==`, `^
 | `<img src width="300">` | `![](src "width=300px")` |
 | `<table class="kt-tabelle">` | GFM-Tabelle mit Notiz `<!-- kt:tabelle {...} -->` (siehe "Tabellen") |
 
-## Kennungen aus der Zeit vor MarkdownCraft
+## Kennungen im Format
 
-Bis zur Version 0.8.0 trug die App einen anderen Namen. Was davon in Dateien und Speichern steht, ist Format und bleibt so, damit
-vorhandene Ablagen, Speicher im Browser und ältere Geräte weiter zusammenpassen: der Ordner `.klartext/` je
-Bereich, der Namensraum `urn:klartext:handschrift` mit den Angaben `kt:`, die Endung `.handschrift.svg`, die
-InkML-Vermerke `klartext-form`, `klartext-fuellung` und `klartext-werkzeug`, die Schlüssel im Browser mit der Vorsilbe `klartext.`
+Einige Kennungen in Dateien und Speichern tragen den Namen `markdowncraft` und bleiben so, in jeder Ausgabe der App, damit
+vorhandene Ablagen, Speicher im Browser und Geräte zusammenpassen: der Ordner `.klartext/` je Bereich, der
+Namensraum `urn:klartext:handschrift` mit den Angaben `kt:`, die Endung `.handschrift.svg`, die InkML-Vermerke
+`klartext-form`, `klartext-fuellung` und `klartext-werkzeug`, die Schlüssel im Browser mit der Vorsilbe `klartext.`
 (neue Schlüssel nehmen dieselbe), die Köpfe wie `X-Klartext-Geraet` zwischen App und Sync-Dienst und das Schema
-`klartext-sync` der App für den Mac. Die vollständige Liste steht in `tools/name/kennungen.txt`; `tests/name.test.ts`
-lässt den alten Namen nur dort zu.
+`klartext-sync` der App für den Mac. Die vollständige Liste steht in `tools/name/kennungen.txt`.

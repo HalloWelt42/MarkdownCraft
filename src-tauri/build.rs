@@ -108,10 +108,6 @@ fn vorbelegung_pruefen() {
             }
             Err(fehler) => panic!("{datei} {fehler}. Welche Felder hineingehören, steht in docs/AUSROLLEN.md, Abschnitt \"Desktop-App\"."),
         },
-        // Name vor MarkdownCraft: Die Datei unter altem Namen nähme der Bau still nicht mit.
-        Err(_) if std::path::Path::new("vorbelegung/klartext-konfiguration.json").exists() => {
-            panic!("vorbelegung/klartext-konfiguration.json trägt den Namen vor MarkdownCraft: in {datei} umbenennen")
-        }
         Err(f) if f.kind() == std::io::ErrorKind::NotFound => {
             println!("cargo:warning={datei} fehlt, die App arbeitet ohne Sync-Dienst nur auf dem Rechner (docs/AUSROLLEN.md, Desktop-App).");
         }

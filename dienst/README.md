@@ -94,7 +94,7 @@ Alle Einstellungen kommen aus Umgebungsvariablen oder `.env`, jeweils mit der Vo
 | `MARKDOWNCRAFT_CODESANDBOX_ZEITGRENZE_S` | `30` | so lange darf ein Lauf samt Antwort dauern |
 | `MARKDOWNCRAFT_CODESANDBOX_PRUEFEN_S` | `5` | so lange wartet die Prüfung der Erreichbarkeit |
 | `MARKDOWNCRAFT_KIZENTRALE_ADRESSE` | leer | Adresse der KiZentrale; mit Schlüssel ist "Handschrift erkennen" eingerichtet |
-| `MARKDOWNCRAFT_KIZENTRALE_SCHLUESSEL` | leer | Schlüssel der Anwendung "Klartext" in der KiZentrale (Fähigkeit `handschrift_erkennen`); nur in der `.env` |
+| `MARKDOWNCRAFT_KIZENTRALE_SCHLUESSEL` | leer | Schlüssel der Anwendung "MarkdownCraft" in der KiZentrale (Fähigkeit `handschrift_erkennen`); nur in der `.env` |
 | `MARKDOWNCRAFT_HANDSCHRIFT_ZEITGRENZE_S` | `40` | so lange darf ein Auftrag mit dem Bildmodell dauern; danach liest die Strich-Erkennung des Systems allein nach |
 | `MARKDOWNCRAFT_HANDSCHRIFT_NACHLESEN_S` | `15` | so lange darf dieses Nachlesen dauern; beide Fristen gelten für den ganzen Auftrag samt Verbindungsaufbau und bleiben zusammen unter der Frist der Geräte von 60 s |
 | `MARKDOWNCRAFT_HANDSCHRIFT_PRUEFEN_S` | `5` | so lange wartet die Prüfung der Erreichbarkeit der KiZentrale |
@@ -191,7 +191,7 @@ zusätzlich, dass die Sprachen abrufbar sind. Fehler: nicht eingerichtet 404, ni
 freigegeben 403, schon ein Lauf von MarkdownCraft 429, keine Antwort in der Zeitgrenze 504.
 
 **Anbindung Handschrift** (Schreiben mit dem Stift): Der Dienst reicht die Striche mit dem Schlüssel der
-Anwendung "Klartext" an die KiZentrale (`POST /v1/dienste/handschrift-erkennen/erkennen`, Kopf `X-KiZentrale-Titel`),
+Anwendung "MarkdownCraft" an die KiZentrale (`POST /v1/dienste/handschrift-erkennen/erkennen`, Kopf `X-KiZentrale-Titel`),
 Schnittstelle im Repo Handschrift, `docs/SCHNITTSTELLE.md`. Erreichbar heißt: `GET /v1/dienste` der KiZentrale antwortet
 mit dem Schlüssel; bereit heißt zusätzlich, dass der Dienst `handschrift-erkennen` dort steht und MarkdownCraft ihn aufrufen
 darf (ist er aus, startet ihn die KiZentrale beim ersten Auftrag). Braucht das Bildmodell länger als

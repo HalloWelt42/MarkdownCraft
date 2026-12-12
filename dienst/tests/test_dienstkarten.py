@@ -179,7 +179,7 @@ async def test_meldung_ohne_alles_lesen_nennt_den_schalter_der_cloud(tmp_path: P
     async with _aufbau(tmp_path, DiensteAttrappe(alles_lesen=False)) as a:
         info = await a.zustand("cloud-dateien")
         assert '"Darf alle Dateien dieses Kontos lesen"' in info["meldung"]
-        assert "Einstellungen, Zugänge" in info["meldung"] and "Zugang Klartext" in info["meldung"]
+        assert "Einstellungen, Zugänge" in info["meldung"] and "Zugang MarkdownCraft" in info["meldung"]
 
 
 class UnendlicheDauer(DiensteAttrappe):

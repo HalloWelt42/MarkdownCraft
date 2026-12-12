@@ -1,7 +1,7 @@
 """Anbindung Cloud-Dateien: Dateien der Cloud als Karte mit Name, Format, Größe und Datum.
 
 MarkdownCraft spricht die Cloud mit seinem App-Schlüssel an (`appkern.kellerwolke`). Ohne weitere Freigabe sieht er nur
-den Ordner Apps; Suche (`POST /volltext`) und Lesen beliebiger Dateien brauchen dort beim Zugang Klartext die Freigabe
+den Ordner Apps; Suche (`POST /volltext`) und Lesen beliebiger Dateien brauchen dort beim Zugang MarkdownCraft die Freigabe
 "Alles lesen" (Einstellungen, Zugänge). Ob sie gesetzt ist, zeigt `GET /wurzel/kinder` (403 ohne).
 
 Links führen in die Oberfläche der Cloud (`/dateien/<pfad>`, jeder Teil wie `encodeURIComponent`): Sie öffnet den
@@ -45,7 +45,7 @@ from .dienstkarten import (
 # Der Schalter heißt in der Cloud "Darf alle Dateien dieses Kontos lesen"; "Alles lesen" steht dort erst, wenn er an ist.
 ALLES_LESEN = (
     'Für Karten aus der Cloud braucht MarkdownCraft dort die Freigabe "Alles lesen". '
-    'Schalt in der Cloud unter Einstellungen, Zugänge beim Zugang Klartext "Darf alle Dateien dieses Kontos lesen" ein.'
+    'Schalt in der Cloud unter Einstellungen, Zugänge beim Zugang MarkdownCraft "Darf alle Dateien dieses Kontos lesen" ein.'
 )
 UNLESBAR = "Die Antwort der Cloud lässt sich nicht lesen. Bis dahin gibt es keine Karten aus der Cloud."
 #: So antwortet die Cloud auf eine Datei, die es nicht gibt oder die die App nicht sehen darf (ein unbekannter Weg

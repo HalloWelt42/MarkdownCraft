@@ -4,7 +4,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, platform } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync, zlibSync } from 'fflate';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -134,7 +134,7 @@ describe('Auflösung im PNG', () => {
   });
 
   // Gegenprobe mit einem fremden Leser: `sips` gibt es nur unter macOS; der Aufbau oben gilt überall.
-  it.runIf(process.platform === 'darwin')('sips des Systems liest die dpi', () => {
+  it.runIf(platform() === 'darwin')('sips des Systems liest die dpi', () => {
     const sips = sipsDpi(mitAufloesung(png(4, 3), 150));
     expect(sips).toMatch(/dpiWidth: 150\.0/);
     expect(sips).toMatch(/dpiHeight: 150\.0/);
