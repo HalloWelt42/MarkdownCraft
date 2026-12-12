@@ -28,6 +28,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Die Tests der zentralen Ablage starten den echten Sync-Dienst; er braucht seine Python-Umgebung.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m venv dienst/.venv && dienst/.venv/bin/pip install -q -r dienst/requirements.txt
       - run: tools/zeichnung-holen.sh
       - run: npm test -- --maxWorkers=2
       - run: npm run build:web

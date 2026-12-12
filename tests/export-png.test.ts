@@ -131,7 +131,11 @@ describe('Auflösung im PNG', () => {
     const phys = new DataView(a[1].inhalt.buffer, a[1].inhalt.byteOffset, 9);
     expect([phys.getUint32(0), phys.getUint32(4), phys.getUint8(8)]).toEqual([5906, 5906, 1]);
     expect(nachher.length).toBe(vorher.length + 21);
-    const sips = sipsDpi(nachher);
+  });
+
+  // Gegenprobe mit einem fremden Leser: `sips` gibt es nur unter macOS; der Aufbau oben gilt überall.
+  it.runIf(process.platform === 'darwin')('sips des Systems liest die dpi', () => {
+    const sips = sipsDpi(mitAufloesung(png(4, 3), 150));
     expect(sips).toMatch(/dpiWidth: 150\.0/);
     expect(sips).toMatch(/dpiHeight: 150\.0/);
     expect(sips).toMatch(/pixelWidth: 4\b/);
@@ -189,7 +193,8 @@ describe('Seiten als Bilder', () => {
     expect(Object.keys(inhalt)).toEqual(['Bericht-1.png', 'Bericht-2.png', 'Bericht-3.png']);
     expect(pixel(inhalt['Bericht-1.png'])).toEqual({ breite: 794, hoehe: 1123 });
     expect(pixel(inhalt['Bericht-2.png'])).toEqual({ breite: 1123, hoehe: 794 });
-    expect(sipsDpi(inhalt['Bericht-3.png'])).toMatch(/dpiWidth: 96\.0/);
+    const phys = abschnitte(inhalt['Bericht-3.png']).find((x) => x.art === 'pHYs');
+    expect(phys && new DataView(phys.inhalt.buffer, phys.inhalt.byteOffset, 9).getUint32(0)).toBe(3780); // 96 dpi
     expect(l.schritte).toEqual([[0, 3], [1, 3], [2, 3], [3, 3]]);
   });
 
