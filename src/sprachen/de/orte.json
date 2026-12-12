@@ -1,0 +1,10 @@
+{
+  "ORT_TEXTE.browser.name": "Dieser Browser",
+  "ORT_TEXTE.browser.hier": "in diesem Browser",
+  "ORT_TEXTE.browser.allesBleibt": "Deine Texte liegen in diesem Browser und in den Ordnern, die du öffnest. Ein Konto oder Server brauchst du nicht.",
+  "ORT_TEXTE.tauri.name": "Dieser Rechner",
+  "ORT_TEXTE.tauri.hier": "auf diesem Rechner",
+  "ORT_TEXTE.tauri.allesBleibt": "Deine Texte liegen auf diesem Rechner. Ein Konto oder Server brauchst du nicht.",
+  "SPEICHER_ORT.lokal": "Nur hier",
+  "SPEICHER_ORT.zentral": "Auf allen Geräten"
+}

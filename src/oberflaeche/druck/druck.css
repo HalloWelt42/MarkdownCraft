@@ -1,0 +1,101 @@
+/*
+ * Druckansicht: Satz des Abzugs. Die Regeln gelten am Bildschirm, wo der Abzug unsichtbar in Satzbreite
+ * ausgelegt und vermessen wird, und im Druck gleich. Im Druck ist die App ausgeblendet, `rem` ist dann die
+ * Druckschrift (Regel des Seitenbilds); am Bildschirm hat der Abzug dieselbe Breite in Geviert
+ * (--kt-druck-satzbreite), so passen Messung und Papier zusammen. Dafür sind alle Maße des Abzugs in Geviert,
+ * Pixelmaße rechnet der Aufbereiter um (aufbereiten.ts). Farben kommen aus dem hellen Schema am Abzug.
+ */
+
+.kt-druckansicht {
+  font-size: 1rem;
+  background: var(--kt-flaeche-inhalt);
+  color: var(--kt-text);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media screen {
+  .kt-druckansicht {
+    position: fixed;
+    top: 0;
+    left: -200vw;
+    width: calc(var(--kt-druck-satzbreite, 40) * 1rem);
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media print {
+  body.kt-druck-aktiv > :not(.kt-druckansicht) { display: none !important; }
+  body.kt-druck-aktiv { margin: 0; background: var(--kt-flaeche-inhalt); }
+  .kt-druckansicht { position: static; width: auto; visibility: visible; }
+}
+
+.kt-druck-titel {
+  margin: 0 0 1.25rem;
+  font-family: var(--kt-schrift-text);
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  break-after: avoid;
+}
+
+/* ---------- Satz ---------- */
+
+.kt-druckansicht .kt-inhalt { -webkit-hyphens: auto; hyphens: auto; }
+.kt-druckansicht :is(p, li) { orphans: 3; widows: 3; }
+.kt-druckansicht .kt-inhalt :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; break-inside: avoid; }
+.kt-druckansicht a { color: inherit; }
+.kt-druckansicht .kt-druck-verweis { text-decoration: none; }
+
+/* ---------- Nichts abschneiden ---------- */
+
+/* Breite Inhalte laufen nicht in einen Rollbereich, sondern umbrechen oder werden eingepasst (aufbereiten.ts). */
+.kt-druckansicht :is(.tableWrapper, .kt-formel-block, .katex-display, pre, .kt-diagramm-svg, .kt-quelltext-grafik) {
+  overflow: visible !important;
+}
+/* Zellen brechen notfalls überall um (lange Adressen); Kopfzellen nur an Silben, damit ihre Wörter ganz bleiben. */
+.kt-druckansicht :is(th, td) { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+.kt-druckansicht th { overflow-wrap: break-word; }
+/* Mindestbreite in Geviert der Tabelle, damit sie beim Einpassen mitgeht. */
+.kt-druckansicht table.kt-tabelle :is(td, th) { min-width: 3em; }
+/* Auf Papier rollt nichts: Auch ein Codeblock, der am Bildschirm seitlich rollt, bricht um. */
+.kt-druckansicht :is(pre, .kt-code.rollt pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Abgesetzte Formeln brechen wie Formeln im Text nach Relationen und Operatoren um, statt über den Rand zu laufen. */
+.kt-druckansicht .katex-display > .katex { white-space: normal; }
+.kt-druckansicht .katex-display .katex-base { margin-block: 0.15em; }
+.kt-druckansicht :is(img, svg) { max-width: 100%; }
+
+/* ---------- Umbruch ---------- */
+
+/* Lange Tabellen und Codeblöcke dürfen über Seiten laufen; nur kurze Blöcke bleiben zusammen. */
+.kt-druckansicht .kt-inhalt :is(table, pre, .kt-rohblock) { break-inside: auto; }
+.kt-druckansicht thead { display: table-header-group; }
+.kt-druckansicht tr { break-inside: avoid; }
+.kt-druckansicht :is(blockquote, figure, .kt-hinweisbox, .kt-formel-block, .kt-diagramm, .kt-svg-block, .kt-linkvorschau, .kt-verzeichnis) {
+  break-inside: avoid;
+}
+.kt-druckansicht .kt-inhalt .kt-umbruch { height: 0; margin: 0; border: 0; background: none; break-after: page; }
+.kt-druckansicht .kt-inhalt .kt-umbruch::after { content: none; }
+
+/* ---------- Aufklapper offen, Bedienung weg ---------- */
+
+.kt-druckansicht [data-type='detailsContent'][hidden] { display: block; }
+.kt-druckansicht :is(.kt-klapp, .kt-hinweis-menue, .kt-rohblock-hinweis, .kt-aufklapper-knopf, .kt-block-werkzeuge, .kt-tabelle-griff) { display: none; }
+.kt-druckansicht :is(.kt-medien-leiste, .kt-medien-griff, .kt-anhang-aktionen, .kt-spalten-leiste-ort) { display: none; }
+.kt-druckansicht .kt-inhalt > p.kt-leer::before { content: none; }
+.kt-druckansicht .ProseMirror-selectednode { background-color: transparent; }
+.kt-druckansicht :is(.kt-medium-rahmen, .kt-quelltext-block)::before { content: none; }
+
+/* Schatten in Diagrammen würde der Druck als Rasterbild setzen. */
+.kt-druckansicht .kt-diagramm-svg * { filter: none !important; }
+
+/* ---------- Fußnoten ---------- */
+
+.kt-fussnote-marke { font-size: 0.75em; line-height: 0; }
+.kt-fussnote-marke > a { text-decoration: none; }
+.kt-fussnoten { margin-top: 2rem; padding-top: 0.75rem; border-top: 1px solid var(--kt-linie); font-size: 0.9rem; }
+.kt-fussnoten > h2 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 600; }
+.kt-fussnoten > ol { margin: 0; padding: 0; list-style: none; }
+.kt-fussnoten li { display: flex; gap: 0.5rem; margin-top: 0.25rem; break-inside: avoid; }
+.kt-fussnote-nummer { flex: none; min-width: 1.25rem; font-variant-numeric: tabular-nums; text-decoration: none; }

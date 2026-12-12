@@ -1,0 +1,345 @@
+/*
+ * Formel-Werkstatt. Farben nur über --kt-*, Wahl und Fokus über Fläche und Schrift.
+ * Am Rechner ein großes Fenster über dem Dokument, mit Fingern oder schmal bildschirmfüllend
+ * (Klasse .vollbild), dort Arbeitsfläche oben, Themen und Kacheln darunter, Tastatur ganz unten.
+ */
+
+.kt-formel-werkstatt {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kt-abstand-5);
+  /* Unten bleibt der Platz der Meldungen frei (werkstatt.ts). */
+  padding-bottom: max(var(--kt-abstand-5), var(--kt-meldungen-frei, 0px));
+  background: var(--kt-abdunkeln);
+}
+
+/*
+ * Vorschläge des Formelfeldes beim Tippen von Befehlen hängen am Dokument und liegen über der Werkstatt, ebenso die
+ * Meldungen der App (Stift).
+ */
+body:has(> .kt-formel-werkstatt) { --suggestion-zindex: 1100; --kt-meldungen-ebene: 1100; }
+
+.kt-fw-rahmen {
+  display: flex;
+  flex-direction: column;
+  width: min(72rem, 100%);
+  height: 100%;
+  max-height: 54rem;
+  overflow: hidden;
+  background: var(--kt-flaeche-inhalt);
+  color: var(--kt-text);
+  border: 1px solid var(--kt-linie);
+  border-radius: 6px;
+  box-shadow: var(--kt-schatten);
+}
+
+/* ---------- Kopf, Suche, Leisten ---------- */
+
+/* Reicht die Breite nicht (schmal, große Schrift), rücken die Knöpfe als Gruppe unter den Titel statt untereinander. */
+.kt-fw-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kt-abstand-1) var(--kt-abstand-3);
+  min-height: var(--kt-kopf);
+  padding: var(--kt-abstand-1) var(--kt-abstand-3) var(--kt-abstand-1) var(--kt-abstand-4);
+  border-bottom: 1px solid var(--kt-linie);
+  flex: none;
+}
+.kt-fw-titel { font-weight: 600; white-space: nowrap; }
+.kt-fw-aktionen { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--kt-abstand-2); min-width: 0; margin-left: auto; }
+.kt-fw-zustand { min-width: 0; max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.kt-fw-suchzeile {
+  display: flex;
+  align-items: center;
+  gap: var(--kt-abstand-3);
+  padding: var(--kt-abstand-2) var(--kt-abstand-4);
+  flex: none;
+}
+.kt-fw-suche { flex: 1; min-width: 0; }
+
+.kt-fw-leisten { display: flex; flex-direction: column; gap: var(--kt-abstand-1); padding: 0 var(--kt-abstand-4) var(--kt-abstand-2); flex: none; }
+.kt-fw-leisten[hidden] { display: none; }
+.kt-fw-leiste { display: flex; align-items: center; gap: var(--kt-abstand-1); overflow-x: auto; }
+.kt-fw-leiste-name { flex: none; min-width: 5.5rem; }
+
+/* ---------- Themen und Arbeitsfläche ---------- */
+
+.kt-fw-haupt {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  border-top: 1px solid var(--kt-linie);
+}
+
+.kt-fw-themen {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--kt-abstand-2);
+  overflow-y: auto;
+  background: var(--kt-flaeche-leiste);
+  border-right: 1px solid var(--kt-linie);
+}
+.kt-fw-thema {
+  display: flex;
+  align-items: center;
+  gap: var(--kt-abstand-3);
+  min-height: max(var(--kt-zeile), var(--kt-tippziel));
+  padding: 0 var(--kt-abstand-3);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kt-text);
+  font-size: 0.875rem;
+  text-align: left;
+}
+.kt-fw-thema:hover, .kt-fw-thema:focus-visible { background: var(--kt-flaeche-hover); }
+.kt-fw-thema.aktiv { background: var(--kt-flaeche-aktiv); font-weight: 600; }
+.kt-fw-thema-muster { flex: none; width: 2.5rem; overflow: hidden; color: var(--kt-symbol); font-size: 0.85rem; text-align: center; }
+.kt-fw-thema-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.kt-fw-arbeit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kt-abstand-3);
+  min-width: 0;
+  padding: var(--kt-abstand-4);
+  overflow-y: auto;
+}
+
+.kt-fw-feld[hidden] { display: none; }
+.kt-fw-feld math-field {
+  display: block;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: var(--kt-abstand-3) var(--kt-abstand-4);
+  border: 1px solid var(--kt-linie);
+  border-radius: 4px;
+  outline: none;
+  background: var(--kt-flaeche-eingabe);
+  color: var(--kt-text);
+  font-size: 1.8rem;
+  --caret-color: var(--kt-text);
+  --primary-color: var(--kt-akzent);
+  --selection-background-color: var(--kt-textauswahl);
+  --selection-color: var(--kt-text);
+  --contains-highlight-background-color: var(--kt-flaeche-hover);
+  --placeholder-color: var(--kt-platzhalter);
+  --smart-fence-color: var(--kt-text-gedimmt);
+}
+.kt-fw-feld math-field:focus, .kt-fw-feld math-field:focus-within { outline: none; border-color: var(--kt-linie-stark); background: var(--kt-flaeche-inhalt); }
+.kt-fw-feld.gesperrt math-field { opacity: 0.55; }
+.kt-formel-werkstatt:not(.beruehrung) .kt-fw-feld math-field::part(virtual-keyboard-toggle) { display: none; }
+.kt-fw-feld-hinweis[hidden] { display: none; }
+
+.kt-fw-bereichskopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kt-abstand-2);
+  min-height: var(--kt-knopf);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--kt-text-gedimmt);
+  letter-spacing: 0.02em;
+}
+
+.kt-fw-latex-eingabe {
+  min-height: 5rem;
+  padding: var(--kt-abstand-2) var(--kt-abstand-3);
+  resize: vertical;
+  font-family: var(--kt-schrift-code);
+  font-size: max(0.95rem, var(--kt-eingabe-mindestschrift));
+  line-height: 1.45;
+}
+.kt-fw-latex.zu .kt-fw-latex-eingabe { display: none; }
+.kt-fw-latex .fa-chevron-down { transition: transform 0.12s; }
+.kt-fw-latex.zu .fa-chevron-down { transform: rotate(-90deg); }
+
+.kt-fw-vorschau {
+  min-height: 3.5rem;
+  padding: var(--kt-abstand-3) var(--kt-abstand-4);
+  overflow-x: auto;
+  border-radius: 4px;
+  background: var(--kt-flaeche-leiste);
+  font-size: 1.15rem;
+}
+.kt-fw-vorschau.leer { color: var(--kt-platzhalter); font-size: 0.9rem; }
+.kt-fw-vorschau .katex-display { margin: 0; }
+.kt-fw-hinweise:empty { display: none; }
+.kt-fw-hinweis { display: flex; align-items: center; flex-wrap: wrap; gap: var(--kt-abstand-2); margin: var(--kt-abstand-2) 0 0; color: var(--kt-text-gedimmt); }
+.kt-fw-hinweis.fehler { color: var(--kt-gefahr); }
+
+/* ---------- Kacheln ---------- */
+
+.kt-fw-kacheln {
+  flex: none;
+  max-height: 38%;
+  overflow-y: auto;
+  padding: var(--kt-abstand-2) var(--kt-abstand-4) var(--kt-abstand-3);
+  border-top: 1px solid var(--kt-linie);
+}
+.kt-fw-raster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kt-abstand-1);
+}
+.kt-fw-leer { margin: var(--kt-abstand-2) 0; }
+
+.kt-fw-kachel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 0 1 auto;
+  min-width: max(3.5rem, var(--kt-tippziel));
+  max-width: 100%;
+  min-height: max(2.875rem, var(--kt-tippziel));
+  padding: var(--kt-abstand-1) var(--kt-abstand-2);
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--kt-flaeche-leiste);
+  color: var(--kt-text);
+  font-size: 1rem;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kt-fw-kachel:hover, .kt-fw-kachel:focus-visible { background: var(--kt-flaeche-hover); }
+.kt-fw-kachel:active { background: var(--kt-flaeche-aktiv); }
+.kt-fw-kachel.favorit { background: var(--kt-akzent-flaeche); }
+.kt-fw-kachel.vorlage { min-width: 10rem; }
+.kt-fw-kachel.klein { flex: none; min-width: max(2.75rem, var(--kt-tippziel)); min-height: max(2.25rem, var(--kt-tippziel)); font-size: 0.9rem; }
+.kt-fw-kachel.klein.vorlage .kt-fw-kachel-satz { display: none; }
+.kt-fw-kachel-satz { max-width: 100%; overflow: hidden; white-space: nowrap; pointer-events: none; }
+.kt-fw-kachel.vorlage .kt-fw-kachel-satz { font-size: 0.8rem; }
+.kt-fw-kachel-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--kt-text-gedimmt); font-size: 0.75rem; pointer-events: none; }
+
+/* ---------- Stift: Knopf im Kopf und Schreibfläche unter dem Formelfeld ---------- */
+
+/* Geht der Stift gerade nicht, bleibt der Knopf antippbar und sagt warum (`.kt-symbolknopf.gesperrt` in basis.css). */
+
+/* Ein Strich, der auf der Leiste beginnt oder dorthin gerät, markiert keinen Text der Tasten. */
+.kt-fw-stift { display: flex; flex-direction: column; gap: var(--kt-abstand-1); flex: none; user-select: none; -webkit-user-select: none; }
+.kt-fw-stift-leiste { display: flex; align-items: center; flex-wrap: wrap; gap: var(--kt-abstand-2); min-height: var(--kt-knopf); }
+/* Der Satz, warum der Stift gerade nicht geht, bricht um statt abgeschnitten zu werden. */
+.kt-fw-stift-lage { flex: 1 1 6rem; min-width: 0; overflow-wrap: break-word; }
+.kt-fw-stift-kandidaten { display: flex; align-items: center; flex-wrap: wrap; gap: var(--kt-abstand-1); }
+.kt-fw-stift-kandidaten:empty { display: none; }
+.kt-fw-stift-kandidat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: max(2.75rem, var(--kt-tippziel));
+  min-height: max(2.25rem, var(--kt-tippziel));
+  padding: 0 var(--kt-abstand-2);
+  border: 0;
+  border-radius: 4px;
+  background: var(--kt-flaeche-leiste);
+  color: var(--kt-text);
+  font-size: 1.05rem;
+}
+.kt-fw-stift-kandidat:hover, .kt-fw-stift-kandidat:focus-visible { background: var(--kt-flaeche-hover); }
+.kt-fw-stift-kandidat-satz { pointer-events: none; }
+.kt-fw-stift-werkzeuge { display: flex; gap: var(--kt-abstand-1); margin-left: auto; }
+
+/* Höhe und Hilfslinien setzt stift.ts aus ZEICHENFELD (handschrift/schreiben/vorgaben.ts). */
+.kt-fw-stift-flaeche {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--kt-linie);
+  border-radius: 4px;
+  background: var(--kt-flaeche-eingabe);
+  cursor: crosshair;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.kt-fw-stift-linie { position: absolute; left: var(--kt-abstand-3); right: var(--kt-abstand-3); border-top: 1px dashed var(--kt-linie); pointer-events: none; }
+.kt-fw-stift-linie.grund { border-top: 1px solid var(--kt-linie-stark); }
+.kt-fw-stift-hinweis { position: absolute; left: var(--kt-abstand-4); margin-bottom: var(--kt-abstand-2); font-size: 0.9rem; pointer-events: none; }
+.kt-fw-stift-hinweis[hidden] { display: none; }
+.kt-fw-stift-tinte { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--kt-text); pointer-events: none; }
+.kt-fw-stift-flaeche.erkennt .kt-fw-stift-tinte g { opacity: 0.45; }
+
+/* ---------- Bildschirmtastatur des Formelfeldes ---------- */
+
+.kt-fw-tastatur {
+  position: absolute;
+  /* Über den Meldungen wie der Rahmen. */
+  inset: 0 0 var(--kt-meldungen-frei, 0px) 0;
+  z-index: 2;
+  pointer-events: none;
+  --keyboard-zindex: 2;
+  --keyboard-background: var(--kt-flaeche-leiste);
+  --keyboard-border: var(--kt-linie);
+  --keyboard-horizontal-rule: 1px solid var(--kt-linie);
+  --keyboard-accent-color: var(--kt-akzent);
+  --keyboard-toolbar-text: var(--kt-text-gedimmt);
+  --keyboard-toolbar-text-active: var(--kt-text);
+  --keyboard-toolbar-background-hover: var(--kt-flaeche-hover);
+  --keyboard-toolbar-background-selected: var(--kt-flaeche-aktiv);
+  --keycap-background: var(--kt-flaeche-inhalt);
+  --keycap-background-hover: var(--kt-flaeche-hover);
+  --keycap-border: var(--kt-linie);
+  --keycap-border-bottom: var(--kt-linie-stark);
+  --keycap-text: var(--kt-text);
+  --keycap-secondary-background: var(--kt-flaeche-aktiv);
+  --keycap-secondary-background-hover: var(--kt-flaeche-hover);
+  --keycap-secondary-text: var(--kt-text);
+  --keycap-secondary-border: var(--kt-linie);
+  --keycap-secondary-border-bottom: var(--kt-linie-stark);
+  --variant-panel-background: var(--kt-flaeche-schwebend);
+  --keycap-height: max(2.75rem, var(--kt-tippziel));
+  --keycap-font-size: 1.15rem;
+  --keycap-gap: var(--kt-abstand-1);
+}
+
+/* ---------- Vollbild (Finger, schmale Fenster) ---------- */
+
+.kt-formel-werkstatt.vollbild { padding: 0 0 var(--kt-meldungen-frei, 0px); align-items: stretch; }
+/* Reicht die Höhe neben den Meldungen nicht, rollt die Werkstatt; Formelfeld und Schreibfläche stehen oben. */
+.vollbild .kt-fw-rahmen {
+  width: 100%;
+  max-height: none;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    calc(var(--kt-fw-tastatur, 0px) + env(safe-area-inset-bottom, 0px))
+    env(safe-area-inset-left, 0px);
+}
+.vollbild .kt-fw-haupt { display: contents; }
+.vollbild .kt-fw-kopf { order: 0; }
+/* Formelfeld und Schreibfläche bleiben ganz sichtbar (Höhe aus werkstatt.ts), sonst rollt die Arbeitsfläche. */
+.vollbild .kt-fw-arbeit { order: 1; flex: 1 1 auto; min-height: max(7rem, var(--kt-fw-schreiben, 0px)); padding: var(--kt-abstand-3); }
+.vollbild .kt-fw-suchzeile { order: 2; border-top: 1px solid var(--kt-linie); padding: var(--kt-abstand-2) var(--kt-abstand-3); }
+.vollbild .kt-fw-themen {
+  order: 3;
+  flex: none;
+  flex-direction: row;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0 var(--kt-abstand-3) var(--kt-abstand-2);
+  border-right: 0;
+  background: transparent;
+}
+.vollbild .kt-fw-thema { flex: none; }
+.vollbild .kt-fw-thema-muster { display: none; }
+.vollbild .kt-fw-leisten { order: 4; padding: 0 var(--kt-abstand-3) var(--kt-abstand-2); }
+/* Mit offener Tastatur geben die Kacheln zuerst Platz ab, die Arbeitsfläche bleibt nutzbar. */
+.vollbild .kt-fw-kacheln { order: 5; flex: 0 1 auto; min-height: 3.5rem; max-height: 30%; padding: var(--kt-abstand-2) var(--kt-abstand-3); }
+.vollbild .kt-fw-feld math-field { font-size: 1.6rem; }

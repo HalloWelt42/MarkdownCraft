@@ -1,0 +1,512 @@
+/*
+ * Typografie des Inhalts (Klasse .kt-inhalt am Editor). Farben nur über --kt-*, Maße in rem/em oder über
+ * die Dichte-Variablen. Auswahl und Fokus zeigen sich als getönte Fläche, nie als Rahmen.
+ */
+
+.kt-inhalt {
+  /*
+   * Unterkante von Links und Linklisten: deutlich, aber ruhiger als der Text. Mindestens Kontrast 3:1 zur Fläche
+   * in jedem Schema (geprüft in tests/markdown-linkkontrast.test.ts).
+   */
+  --kt-unterkante: color-mix(in srgb, var(--kt-text) 60%, var(--kt-flaeche-inhalt));
+  font-family: var(--kt-schrift-text);
+  font-size: 1rem;
+  line-height: var(--kt-zeilenhoehe-text);
+  color: var(--kt-text);
+  caret-color: var(--kt-text);
+  outline: none;
+  overflow-wrap: break-word;
+}
+
+/* ---------- Abstände zwischen Blöcken ---------- */
+
+/* Grundlage: keine Außenabstände des Browsers; Abstand nur zwischen Geschwistern */
+.kt-inhalt :where(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, hr, table, figure, details, summary) {
+  margin: 0;
+}
+
+.kt-inhalt > * + *,
+.kt-inhalt blockquote > * + *,
+.kt-hinweis-inhalt > * + *,
+.kt-inhalt [data-type='detailsContent'] > * + * {
+  margin-top: var(--kt-block-abstand);
+}
+
+.kt-inhalt li > * + *,
+.kt-inhalt ul[data-type='taskList'] li > div > * + * {
+  margin-top: calc(var(--kt-block-abstand) / 2);
+}
+
+/* ---------- Überschriften ---------- */
+
+.kt-inhalt :is(h1, h2, h3, h4, h5, h6) {
+  position: relative;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--kt-text);
+}
+
+/*
+ * Seitentitel (Feld über dem Text, Klasse .kt-seitentitel) und Überschriften trennen ein Wort, das nicht in die Zeile
+ * passt, nach Silben mit Strich statt mitten im Wort (große Schrift auf dem Telefon). Fließtext und Code
+ * bleiben ungetrennt; die Sprache gibt lang="de" der Seite.
+ */
+.kt-seitentitel, .kt-inhalt :is(h1, h2, h3, h4, h5, h6) { -webkit-hyphens: auto; hyphens: auto; }
+.kt-inhalt :is(h1, h2, h3, h4, h5, h6) code { -webkit-hyphens: manual; hyphens: manual; }
+
+/* Größen als Variablen: der Knopf eines Aufklappers mit Überschrift als Titel übernimmt sie. */
+.kt-inhalt { --kt-h1: 1.75rem; --kt-h2: 1.45rem; --kt-h3: 1.2rem; --kt-h4: 1.05rem; --kt-h5: 1rem; --kt-h6: 0.95rem; }
+.kt-inhalt h1 { font-size: var(--kt-h1); }
+.kt-inhalt h2 { font-size: var(--kt-h2); }
+.kt-inhalt h3 { font-size: var(--kt-h3); }
+.kt-inhalt h4 { font-size: var(--kt-h4); }
+.kt-inhalt h5 { font-size: var(--kt-h5); }
+.kt-inhalt h6 { font-size: var(--kt-h6); color: var(--kt-text-gedimmt); }
+
+.kt-inhalt > :is(h1, h2) { margin-top: calc(var(--kt-block-abstand) * 2.2); }
+.kt-inhalt > :is(h3, h4, h5, h6) { margin-top: calc(var(--kt-block-abstand) * 1.6); }
+.kt-inhalt > :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
+
+/*
+ * Klapp-Pfeil links vor der Überschrift, in der Rinne --kt-klapp-rinne: absolut gesetzt, damit der Text
+ * nicht rückt. Mit Zeiger erscheint er beim Überfahren und bleibt sichtbar, solange eingeklappt; mit dem Finger
+ * steht er immer da und ist ein volles Tippziel. In Zitat und Hinweisbox steht er links außerhalb des Kastens
+ * (--kt-klapp-versatz ist deren Einzug), sonst läge er auf Linie bzw. Symbol; Aufklapper und Spalten setzen ihn zurück.
+ */
+.kt-inhalt blockquote { --kt-klapp-versatz: calc(1rem + 3px); }
+.kt-hinweis-inhalt { --kt-klapp-versatz: calc(var(--kt-abstand-3) + var(--kt-hinweis-symbol-breite) + var(--kt-hinweis-luecke)); }
+.kt-inhalt [data-type='detailsContent'],
+.kt-inhalt .kt-spalte { --kt-klapp-versatz: 0px; }
+.kt-klapp {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * (var(--kt-klapp-versatz, 0px) + var(--kt-klapp-rinne)));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kt-klapp-rinne);
+  height: 1lh;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kt-symbol);
+  font: inherit;
+  opacity: 0;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 0.12s;
+}
+.kt-klapp > i { font-size: 0.7rem; transition: transform 0.12s; }
+.kt-klapp > i,
+.kt-aufklapper.kt-offen > .kt-aufklapper-knopf > i { transform: rotate(90deg); }
+.kt-zugeklappt > .kt-klapp > i { transform: none; }
+/* Dicht: Werkzeuge stehen ohne Überfahren bereit (blass) */
+[data-dichte='dicht'] .kt-klapp { opacity: 0.45; }
+.kt-inhalt :is(h1, h2, h3, h4, h5, h6):hover > .kt-klapp,
+.kt-zugeklappt > .kt-klapp,
+.kt-klapp:focus-visible { opacity: 1; }
+/* Fokus der Tastatur wie Überfahren: über Fläche und Schrift, nie als Rahmen. */
+.kt-klapp:is(:hover, :focus-visible) { background: var(--kt-flaeche-hover); color: var(--kt-text); }
+/* Tippziel: die Fläche wächst unsichtbar auf --kt-tippziel, ohne dass sich etwas verschiebt. */
+.kt-klapp::after,
+.kt-aufklapper-knopf::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--kt-tippziel));
+  height: max(100%, var(--kt-tippziel));
+  transform: translate(-50%, -50%);
+}
+@media (pointer: coarse) {
+  .kt-klapp { opacity: 0.6; }
+  .kt-zugeklappt > .kt-klapp { opacity: 1; }
+}
+
+/* Eingeklappte Abschnitte nur am Bildschirm verbergen, gedruckt wird alles. Die Karte einer Linkvorschau steht als
+   eigenes Element hinter ihrem Absatz und klappt mit ihm. */
+@media screen {
+  .kt-inhalt .kt-eingeklappt,
+  .kt-inhalt .kt-eingeklappt + .kt-linkvorschau { display: none; }
+}
+
+/* ---------- Text ---------- */
+
+/* Aussehen der Links steht in erweiterungen/basis/links.css (Unterkante oben in .kt-inhalt); hier der Zeiger je Modus */
+.kt-inhalt a { cursor: text; }
+.kt-inhalt[data-modus='lesen'] a { cursor: pointer; }
+
+.kt-inhalt strong { font-weight: 600; }
+
+.kt-inhalt code {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--kt-flaeche-code);
+  font-family: var(--kt-schrift-code);
+  font-size: 0.86em;
+}
+
+.kt-inhalt pre {
+  padding: var(--kt-abstand-3) var(--kt-abstand-4);
+  border-radius: 4px;
+  background: var(--kt-flaeche-code);
+  font-family: var(--kt-schrift-code);
+  font-size: 0.86em;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+.kt-inhalt pre code { padding: 0; background: none; font-size: inherit; }
+
+.kt-inhalt mark {
+  padding: 0 0.1em;
+  border-radius: 2px;
+  background: var(--kt-mark-gelb);
+  color: inherit;
+}
+.kt-inhalt .kt-mark-grau { background: var(--kt-mark-grau); }
+.kt-inhalt .kt-mark-braun { background: var(--kt-mark-braun); }
+.kt-inhalt .kt-mark-orange { background: var(--kt-mark-orange); }
+.kt-inhalt .kt-mark-gelb { background: var(--kt-mark-gelb); }
+.kt-inhalt .kt-mark-gruen { background: var(--kt-mark-gruen); }
+.kt-inhalt .kt-mark-blau { background: var(--kt-mark-blau); }
+.kt-inhalt .kt-mark-lila { background: var(--kt-mark-lila); }
+.kt-inhalt .kt-mark-pink { background: var(--kt-mark-pink); }
+.kt-inhalt .kt-mark-rot { background: var(--kt-mark-rot); }
+/* Code in einer Markierung: Die Markierung gibt die Fläche, wie im PDF. */
+.kt-inhalt mark code { background: none; }
+
+.kt-inhalt .kt-farbe-grau { color: var(--kt-farbe-grau); }
+.kt-inhalt .kt-farbe-braun { color: var(--kt-farbe-braun); }
+.kt-inhalt .kt-farbe-orange { color: var(--kt-farbe-orange); }
+.kt-inhalt .kt-farbe-gelb { color: var(--kt-farbe-gelb); }
+.kt-inhalt .kt-farbe-gruen { color: var(--kt-farbe-gruen); }
+.kt-inhalt .kt-farbe-blau { color: var(--kt-farbe-blau); }
+.kt-inhalt .kt-farbe-lila { color: var(--kt-farbe-lila); }
+.kt-inhalt .kt-farbe-pink { color: var(--kt-farbe-pink); }
+.kt-inhalt .kt-farbe-rot { color: var(--kt-farbe-rot); }
+
+.kt-inhalt sub, .kt-inhalt sup { font-size: 0.75em; line-height: 0; }
+
+/* Rohtext im Fließtext (Fußnotenverweise, unbekanntes HTML) */
+.kt-rohtext {
+  padding: 0 0.2em;
+  border-radius: 4px;
+  background: var(--kt-flaeche-code);
+  color: var(--kt-text-gedimmt);
+  font-family: var(--kt-schrift-code);
+  font-size: 0.82em;
+}
+
+/* ---------- Listen ---------- */
+
+.kt-inhalt :is(ul, ol) { padding-left: 1.5em; }
+.kt-inhalt li { padding-left: 0.15em; }
+.kt-inhalt li::marker { color: var(--kt-text-gedimmt); }
+.kt-inhalt li > :is(ul, ol) { margin-top: calc(var(--kt-block-abstand) / 3); }
+
+.kt-inhalt ul[data-type='taskList'] { padding-left: 0.1em; list-style: none; }
+.kt-inhalt ul[data-type='taskList'] li { display: flex; align-items: flex-start; gap: 0.5em; padding-left: 0; }
+.kt-inhalt ul[data-type='taskList'] li > label {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 1lh;
+  user-select: none;
+}
+.kt-inhalt ul[data-type='taskList'] li > div { flex: 1; min-width: 0; margin-top: 0; }
+.kt-inhalt ul[data-type='taskList'] input[type='checkbox'] {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  accent-color: var(--kt-akzent);
+  cursor: pointer;
+}
+.kt-inhalt ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--kt-text-gedimmt);
+  text-decoration: line-through;
+  text-decoration-color: var(--kt-linie-stark);
+}
+
+/* ---------- Zitat und Trennlinie ---------- */
+
+.kt-inhalt blockquote {
+  padding-left: 1em;
+  border-left: 3px solid var(--kt-linie-stark);
+  background: var(--kt-flaeche-zitat);
+}
+
+.kt-inhalt hr {
+  height: 0;
+  margin-top: calc(var(--kt-block-abstand) * 1.6);
+  margin-bottom: calc(var(--kt-block-abstand) * 1.6);
+  border: 0;
+  border-top: 1px solid var(--kt-linie);
+}
+.kt-inhalt hr + * { margin-top: 0; }
+
+/* ---------- Hinweisboxen ---------- */
+
+.kt-hinweisbox {
+  --kt-box-farbe: var(--kt-box-info);
+  /* Symbolspalte und Lücke; daraus ergibt sich auch der Einzug für Klapp-Pfeile (--kt-klapp-versatz). */
+  --kt-hinweis-symbol-breite: 1.6rem;
+  --kt-hinweis-luecke: 0.6rem;
+  position: relative;
+  display: flex;
+  gap: var(--kt-hinweis-luecke);
+  padding: var(--kt-abstand-3) var(--kt-abstand-4) var(--kt-abstand-3) var(--kt-abstand-3);
+  border-radius: 4px;
+  background: var(--kt-box-info-flaeche);
+}
+.kt-hinweisbox[data-hinweis='note'] { --kt-box-farbe: var(--kt-box-note); background: var(--kt-box-note-flaeche); }
+.kt-hinweisbox[data-hinweis='tip'] { --kt-box-farbe: var(--kt-box-tip); background: var(--kt-box-tip-flaeche); }
+.kt-hinweisbox[data-hinweis='important'] { --kt-box-farbe: var(--kt-box-important); background: var(--kt-box-important-flaeche); }
+.kt-hinweisbox[data-hinweis='success'] { --kt-box-farbe: var(--kt-box-success); background: var(--kt-box-success-flaeche); }
+.kt-hinweisbox[data-hinweis='warning'] { --kt-box-farbe: var(--kt-box-warning); background: var(--kt-box-warning-flaeche); }
+.kt-hinweisbox[data-hinweis='caution'] { --kt-box-farbe: var(--kt-box-caution); background: var(--kt-box-caution-flaeche); }
+.kt-hinweisbox[data-hinweis='error'] { --kt-box-farbe: var(--kt-box-error); background: var(--kt-box-error-flaeche); }
+.kt-hinweisbox[data-hinweis='neutral'] { --kt-box-farbe: var(--kt-box-neutral); background: var(--kt-box-neutral-flaeche); }
+
+.kt-hinweis-symbol {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kt-hinweis-symbol-breite);
+  height: 1lh;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kt-box-farbe);
+  font-size: 1rem;
+}
+.kt-hinweis-symbol:not(:disabled):hover { background: color-mix(in srgb, var(--kt-box-farbe) 14%, transparent); }
+.kt-hinweis-symbol:disabled { cursor: default; }
+
+.kt-hinweis-rumpf { flex: 1; min-width: 0; }
+.kt-hinweis-kopf.kt-ohne-titel { display: none; }
+.kt-hinweis-titel {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kt-box-farbe);
+  font: inherit;
+  font-weight: 600;
+}
+.kt-hinweis-titel::placeholder { color: var(--kt-platzhalter); }
+
+/* Typwahl: schwebt am Seitenkörper (bloecke/gemeinsam/schwebend.ts), Lage aus menues/lage.ts. */
+.kt-hinweis-menue {
+  min-width: 11rem;
+}
+.kt-hinweis-menue .kt-menue-eintrag > i { color: var(--kt-symbol); }
+.kt-hinweis-menue .kt-menue-eintrag[data-hinweis='note'] > i { color: var(--kt-box-note); }
+.kt-hinweis-menue .kt-menue-eintrag[data-hinweis='info'] > i { color: var(--kt-box-info); }
+.kt-hinweis-menue .kt-menue-eintrag[data-hinweis='tip'] > i { color: var(--kt-box-tip); }
+.kt-hinweis-menue .kt-menue-eintrag[data-hinweis='important'] > i { color: var(--kt-box-important); }
+.kt-hinweis-menue .kt-menue-eintrag[data-hinweis='success'] > i { color: var(--kt-box-success); }
+.kt-hinweis-menue .kt-menue-eintrag[data-hinweis='warning'] > i { color: var(--kt-box-warning); }
+.kt-hinweis-menue .kt-menue-eintrag[data-hinweis='caution'] > i { color: var(--kt-box-caution); }
+.kt-hinweis-menue .kt-menue-eintrag[data-hinweis='error'] > i { color: var(--kt-box-error); }
+.kt-hinweis-menue .kt-menue-eintrag[data-hinweis='neutral'] > i { color: var(--kt-box-neutral); }
+
+/* ---------- Aufklapper ---------- */
+
+/* Knopf links, rechts Titel und Inhalt; den Inhalt zeigt erst `kt-offen` (klappen.ts). */
+.kt-aufklapper { display: flex; gap: 0.25em; }
+.kt-aufklapper-rumpf { flex: 1; min-width: 0; }
+.kt-aufklapper-knopf {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1lh;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kt-symbol);
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Mit Überschrift als Titel steht der Knopf mittig neben ihrer ersten Zeile (gleiche Zeilenhöhe wie die Überschrift). */
+.kt-aufklapper:has(> .kt-aufklapper-rumpf > summary > :is(h1, h2, h3, h4, h5, h6)) > .kt-aufklapper-knopf { line-height: 1.3; }
+.kt-aufklapper:has(> .kt-aufklapper-rumpf > summary > h1) > .kt-aufklapper-knopf { font-size: var(--kt-h1); }
+.kt-aufklapper:has(> .kt-aufklapper-rumpf > summary > h2) > .kt-aufklapper-knopf { font-size: var(--kt-h2); }
+.kt-aufklapper:has(> .kt-aufklapper-rumpf > summary > h3) > .kt-aufklapper-knopf { font-size: var(--kt-h3); }
+.kt-aufklapper:has(> .kt-aufklapper-rumpf > summary > h4) > .kt-aufklapper-knopf { font-size: var(--kt-h4); }
+.kt-aufklapper:has(> .kt-aufklapper-rumpf > summary > h5) > .kt-aufklapper-knopf { font-size: var(--kt-h5); }
+.kt-aufklapper:has(> .kt-aufklapper-rumpf > summary > h6) > .kt-aufklapper-knopf { font-size: var(--kt-h6); }
+.kt-aufklapper-knopf:is(:hover, :focus-visible) { background: var(--kt-flaeche-hover); color: var(--kt-text); }
+.kt-aufklapper-knopf > i { font-size: 0.75rem; transition: transform 0.12s; }
+.kt-inhalt summary { display: block; font-weight: 600; list-style: none; }
+.kt-inhalt summary::-webkit-details-marker { display: none; }
+.kt-inhalt summary > :is(h1, h2, h3, h4, h5, h6) { margin: 0; }
+.kt-inhalt [data-type='detailsContent'] { margin-top: calc(var(--kt-block-abstand) / 2); }
+@media screen {
+  .kt-aufklapper:not(.kt-offen) > .kt-aufklapper-rumpf > [data-type='detailsContent'] { display: none; }
+}
+
+/* ---------- Verzeichnisse und Seitenumbruch ---------- */
+
+.kt-verzeichnis {
+  padding: var(--kt-abstand-2) 0;
+  font-family: var(--kt-schrift-ui);
+  line-height: 1.45;
+}
+.kt-verzeichnis-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--kt-abstand-2);
+  margin-bottom: var(--kt-abstand-1);
+  color: var(--kt-text-gedimmt);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.kt-verzeichnis-liste { display: flex; flex-direction: column; align-items: flex-start; }
+.kt-verzeichnis-eintrag {
+  max-width: 100%;
+  padding: 0.15em var(--kt-abstand-2);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kt-text);
+  font-size: 0.95rem;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--kt-unterkante);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.kt-verzeichnis-eintrag:hover { background: var(--kt-flaeche-hover); text-decoration-color: var(--kt-text); }
+.kt-verzeichnis-eintrag[data-ebene='2'] { margin-left: 1.25em; }
+.kt-verzeichnis-eintrag[data-ebene='3'] { margin-left: 2.5em; }
+.kt-verzeichnis-eintrag[data-ebene='4'] { margin-left: 3.75em; }
+.kt-verzeichnis-eintrag:is([data-ebene='5'], [data-ebene='6']) { margin-left: 5em; }
+
+.kt-umbruch {
+  height: 1.5em;
+  background: repeating-linear-gradient(90deg, var(--kt-linie-stark) 0 0.4em, transparent 0.4em 0.8em) center / 100% 1px no-repeat;
+  text-align: center;
+  line-height: 1.5em;
+}
+.kt-umbruch::after {
+  content: attr(data-beschriftung);
+  padding: 0 0.6em;
+  background: var(--kt-flaeche-inhalt);
+  color: var(--kt-platzhalter);
+  font-family: var(--kt-schrift-ui);
+  font-size: 0.75rem;
+}
+
+/* ---------- Rohblock ---------- */
+
+.kt-rohblock {
+  position: relative;
+  padding: var(--kt-abstand-3) var(--kt-abstand-4);
+  border-radius: 4px;
+  background: var(--kt-flaeche-code);
+}
+.kt-rohblock .kt-rohblock-text {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--kt-text-gedimmt);
+  font-family: var(--kt-schrift-code);
+  font-size: 0.84em;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.kt-rohblock-hinweis {
+  position: absolute;
+  top: var(--kt-abstand-1);
+  right: var(--kt-abstand-2);
+  color: var(--kt-platzhalter);
+  font-family: var(--kt-schrift-ui);
+  font-size: 0.7rem;
+  font-weight: 600;
+  user-select: none;
+}
+/* Sparsam: Hinweise erst beim Überfahren */
+[data-dichte='sparsam'] .kt-rohblock-hinweis { opacity: 0; transition: opacity 0.12s; }
+[data-dichte='sparsam'] .kt-rohblock:hover .kt-rohblock-hinweis { opacity: 1; }
+/* Bearbeiten im Code-Editor (src/editor/code-editor): Aussehen im Thema dort, hier nur die Breite. */
+.kt-rohblock-feld { display: block; width: 100%; min-width: 0; }
+.kt-rohblock-feld .cm-editor { width: 100%; }
+.kt-inhalt[data-modus='bearbeiten'] .kt-rohblock:not(.kt-bearbeitet) { cursor: default; }
+
+/* ---------- Tabellen und Bilder (Grundform; die Pakete gestalten ihre Ansichten selbst) ---------- */
+
+.kt-inhalt table { border-collapse: collapse; }
+.kt-inhalt :is(th, td) { padding: 0.35em 0.6em; border: 1px solid var(--kt-linie); vertical-align: top; }
+.kt-inhalt th { font-weight: 600; text-align: left; }
+.kt-inhalt img { max-width: 100%; height: auto; }
+
+/* ---------- Auswahl, Platzhalter, Ablagelinie ---------- */
+
+.kt-inhalt .ProseMirror-selectednode {
+  outline: none;
+  border-radius: 4px;
+  background-color: var(--kt-auswahl);
+}
+.kt-inhalt li.ProseMirror-selectednode::after { display: none; }
+
+/*
+ * Medien und Grafiken (Bild, Skizze, Zeichnung, Video, Audio, PDF, Einbettung, SVG, Diagramm): Die Auswahl
+ * liegt als ruhige Fläche hinter dem Inhalt, nie darüber und nie in der Farbe der Textauswahl. Bedient wird über die
+ * Leiste, nur beim Bearbeiten. Eine eigene Stapelebene hält die Fläche auch auf farbigem Grund (Zelle, Hinweisbox)
+ * hinter dem Inhalt. Medien ragen mit ihr ein wenig über den Rand, Grafiken füllen ihren Block.
+ */
+.kt-inhalt :is(.kt-medium > .kt-medium-rahmen, .kt-quelltext-block) { isolation: isolate; }
+.kt-inhalt[contenteditable='true'] :is(.kt-medium.ProseMirror-selectednode > .kt-medium-rahmen, .kt-quelltext-block.ausgewaehlt:not(.bearbeitet))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 6px;
+  background: var(--kt-flaeche-hover);
+  pointer-events: none;
+}
+.kt-inhalt .kt-medium.ProseMirror-selectednode > .kt-medium-rahmen::before { inset: calc(-1 * var(--kt-abstand-2)); }
+
+.kt-inhalt > p.kt-leer::before,
+.kt-inhalt summary.kt-leer::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--kt-platzhalter);
+  pointer-events: none;
+}
+.kt-inhalt summary.kt-leer::before { font-weight: 400; }
+
+.kt-ablagelinie { background: var(--kt-ablage-linie); }
+.kt-inhalt .ProseMirror-gapcursor::after { border-top-color: var(--kt-text); }
+
+/* ---------- Fokus ---------- */
+
+/* Absätze außer dem mit der Schreibmarke treten zurück; in einer Liste auch die übrigen Punkte. Sanft, ohne Rahmen. */
+.kt-inhalt.kt-fokus-absatz > *,
+.kt-inhalt.kt-fokus-absatz > :is(ul, ol) > li { transition: opacity 0.25s ease; }
+.kt-inhalt.kt-fokus-absatz > :not(.kt-fokus-hier),
+.kt-inhalt.kt-fokus-absatz > .kt-fokus-hier:is(ul, ol) > li:not(.kt-fokus-hier) { opacity: var(--kt-fokus-gedimmt, 0.3); }
+
+/* ---------- Druck ---------- */
+
+@media print {
+  .kt-klapp, .kt-hinweis-menue, .kt-rohblock-hinweis, .kt-aufklapper-knopf { display: none; }
+  .kt-hinweis-kopf.kt-ohne-titel { display: none; }
+  .kt-inhalt > p.kt-leer::before, .kt-inhalt summary.kt-leer::before { content: none; }
+  .kt-inhalt :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+  .kt-inhalt :is(pre, blockquote, table, img, .kt-hinweisbox, .kt-rohblock) { break-inside: avoid; }
+  .kt-inhalt .kt-umbruch { height: 0; background: none; break-after: page; }
+  .kt-inhalt .kt-umbruch::after { content: none; }
+  .kt-inhalt .ProseMirror-selectednode { background-color: transparent; }
+  .kt-inhalt :is(.kt-medium-rahmen, .kt-quelltext-block)::before { content: none; }
+}

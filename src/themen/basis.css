@@ -1,0 +1,246 @@
+/*
+ * Grundlage aller Oberflächen: Rücksetzen, Schrift, gemeinsame Bausteine.
+ * Farben nur über --kt-*, Maße in rem oder über die Dichte-Variablen. Keine Leuchtrahmen:
+ * Fokus und Auswahl zeigen sich über Fläche und Schrift.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--kt-flaeche-inhalt);
+  color: var(--kt-text);
+  font-family: var(--kt-schrift-ui);
+  font-size: 1rem;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#kt-app { height: 100%; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus { outline: none; }
+::selection { background: var(--kt-textauswahl); }
+
+/* Keine Ligaturen in Codeschrift: '<!--' oder '->' sollen als einzelne Zeichen erscheinen */
+code, pre, kbd, samp, .cm-editor, .cm-content { font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0; }
+
+/* Rollbalken schmal und ruhig */
+* { scrollbar-width: thin; scrollbar-color: var(--kt-linie-stark) transparent; }
+
+/* ---------- Knöpfe ---------- */
+
+.kt-knopf {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--kt-abstand-2);
+  min-height: var(--kt-knopf); padding: 0 var(--kt-abstand-3);
+  border: 1px solid var(--kt-linie); border-radius: 4px;
+  background: var(--kt-flaeche-inhalt); color: var(--kt-text);
+  font-size: 0.875rem; font-weight: 500; white-space: nowrap;
+}
+.kt-knopf:hover, .kt-knopf:focus-visible { background: var(--kt-flaeche-hover); }
+.kt-knopf:disabled { opacity: 0.5; cursor: default; background: var(--kt-flaeche-inhalt); }
+.kt-knopf.primaer { background: var(--kt-akzent); border-color: var(--kt-akzent); color: var(--kt-akzent-text); }
+.kt-knopf.primaer:hover, .kt-knopf.primaer:focus-visible { filter: brightness(1.08); }
+.kt-knopf.gefahr { background: var(--kt-gefahr); border-color: var(--kt-gefahr); color: #fff; }
+.kt-knopf.flach { border-color: transparent; background: transparent; }
+.kt-knopf.flach:hover, .kt-knopf.flach:focus-visible { background: var(--kt-flaeche-hover); }
+
+/* Symbolknopf: quadratisch, ohne Rahmen */
+.kt-symbolknopf {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--kt-knopf); height: var(--kt-knopf); padding: 0; flex: none;
+  border: 0; border-radius: 4px; background: transparent; color: var(--kt-symbol);
+  font-size: 0.9rem;
+}
+.kt-symbolknopf:hover, .kt-symbolknopf:focus-visible { background: var(--kt-flaeche-hover); color: var(--kt-text); }
+.kt-symbolknopf.aktiv { background: var(--kt-flaeche-aktiv); color: var(--kt-text); }
+.kt-symbolknopf:disabled { opacity: 0.4; cursor: default; background: transparent; }
+/* Gesperrt mit Grund (Hinweis und Meldung beim Tippen): sieht aus wie abgeschaltet, bleibt aber bedienbar. */
+.kt-symbolknopf.gesperrt, .kt-symbolknopf.gesperrt:hover { opacity: 0.4; cursor: default; background: transparent; }
+
+/*
+ * Ort eines wandernden Teils im Kopf (Zusätze, Haus;, oberflaeche/kopf/kopfplatz.svelte.ts): im Kopf steht der
+ * Teil im Fluss, gewandert (`weg`) ist er unsichtbar und ohne Bedienung (dann im Seitenmenü), behält aber seine volle
+ * Breite, damit die Messung weiß, wann er wieder passt. Der Ort selbst hat dann keine Größe und ragt nirgends über.
+ * Er bleibt eine Flexzeile wie der Kopf, damit der Teil dort genauso breit ist wie im Kopf (eine eigene Breite wie die
+ * des Hauses gilt weiter; "max-content" machte es schmaler, und der Kopf pendelte zwischen den Stufen).
+ */
+.kt-kopf-ort { display: contents; }
+.kt-kopf-ort.weg { display: flex; position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; }
+.kt-kopf-ort.weg > * { flex: none; }
+
+/*
+ * Marker der Handschrift in SVG (Vorschau der Kacheln, Schreibseite ohne Leinwand): Die Markerfarben heller
+ * Schemata sind deckende Pastelltöne, gemischt wie auf Papier scheinen Linien und Tinte durch. Dunkle Schemata geben
+ * durchscheinende Werte und mischen nicht.
+ */
+html[data-art='hell'] .kt-hs-marker { mix-blend-mode: multiply; }
+
+/* ---------- Schwebende Menüs ---------- */
+
+/*
+ * Schwebende Ebenen (Menüs, Listen, Dialoge) trennen ein Wort, das nicht in die Zeile passt, nach Silben mit Strich
+ * statt mitten im Wort (große Schrift auf dem Telefon). Die Sprache dazu gibt lang="de" der Seite.
+ */
+.kt-schwebend {
+  background: var(--kt-flaeche-schwebend); color: var(--kt-text);
+  border: 1px solid var(--kt-linie); border-radius: 6px; box-shadow: var(--kt-schatten);
+  -webkit-hyphens: auto; hyphens: auto;
+}
+
+/* Nie breiter als das Fenster, auch auf dem Telefon mit großer Schrift. */
+.kt-menue { min-width: min(13rem, calc(100vw - 1rem)); max-width: min(22rem, calc(100vw - 1rem)); padding: var(--kt-abstand-1); }
+.kt-menue-kopf {
+  padding: var(--kt-abstand-2) var(--kt-abstand-3) var(--kt-abstand-1);
+  font-size: 0.75rem; font-weight: 600; color: var(--kt-text-gedimmt); letter-spacing: 0.02em;
+}
+/*
+ * Menüeintrag: Symbol vorn, Titel (`.kt-menue-titel`), auf Wunsch Text darunter und ein Zusatz rechts
+ * (`.rechts`: Haken, Kürzel, Zahl, Ort). Gebaut wird er an zwei Stellen mit denselben Klassen: editor/menues/MenueEintrag.svelte
+ * und `menueEintragElement` in editor/erweiterungen/bloecke/gemeinsam/schwebend.ts; die Regel steht nur hier.
+ * Schriftvergrößerung schneidet nichts ab: Der Titel bleibt neben dem Symbol und bricht zwischen den Wörtern um (seine
+ * Grundgröße 0 lässt ihn in der ersten Zeile, solange sein längstes Wort passt), der Zusatz steht rechtsbündig in
+ * seiner Spalte und rückt in eine eigene Zeile darunter, wenn er neben dem längsten Wort keinen Platz mehr hat.
+ */
+.kt-menue-eintrag {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--kt-abstand-3); width: 100%;
+  min-height: var(--kt-zeile); padding: 0 var(--kt-abstand-3);
+  border: 0; border-radius: 4px; background: transparent; color: var(--kt-text);
+  font-size: 0.875rem; text-align: left;
+}
+.kt-menue-eintrag > .fa-solid, .kt-menue-eintrag > .fa-regular, .kt-menue-eintrag > .fa-brands {
+  width: 1rem; text-align: center; color: var(--kt-symbol); flex: none;
+}
+/*
+ * Die Grenze der Breite lässt ein Wort, das allein breiter ist als die Zeile, neben dem Zeichen vorn umbrechen;
+ * `--kt-menue-vorn` ist dessen Breite (Vorgabe das Symbol, 1rem; größere Zeichen setzt ihre Liste, etwa ein Bild).
+ * Mit Text darunter (Beschreibung, Ort, Ausschnitt: `.kt-menue-unter`) stehen Titel und Text in `.kt-menue-text`.
+ */
+.kt-menue-titel { flex: 1 1 0; max-width: calc(100% - var(--kt-menue-vorn, 1rem) - var(--kt-abstand-3)); overflow-wrap: break-word; }
+.kt-menue-text {
+  display: flex; flex-direction: column; flex: 1 1 0;
+  max-width: calc(100% - var(--kt-menue-vorn, 1rem) - var(--kt-abstand-3)); overflow-wrap: break-word;
+}
+.kt-menue-text > .kt-menue-titel { flex: none; max-width: 100%; }
+.kt-menue-unter { color: var(--kt-text-gedimmt); font-size: 0.75rem; overflow-wrap: anywhere; }
+/*
+ * Vorschaubild vorn (`.kt-menue-bild`, Eintrag `.kt-menue-mit-bild`): Wird die Spalte daneben zu schmal zum Lesen,
+ * steht das Bild frei über dem Text und der Text bekommt die ganze Breite. Gefragt wird die Breite des Eintrags selbst
+ * (Containerabfrage, Grenze in Zeichen seiner Schrift): unter 24 Zeichen blieben neben dem Bild keine 16 für den Text.
+ * Ein Eintrag mit Bild ist so breit wie seine Liste, nicht wie sein Inhalt (Bedingung der Abfrage).
+ */
+.kt-menue-mit-bild { container: kt-menue-eintrag / inline-size; }
+.kt-menue-bild { display: flex; flex: none; }
+@container kt-menue-eintrag (max-width: 24ch) {
+  .kt-menue-bild { flex-basis: 100%; padding-top: var(--kt-abstand-1); }
+  .kt-menue-mit-bild > :is(.kt-menue-titel, .kt-menue-text) { flex-basis: 100%; max-width: 100%; }
+}
+.kt-menue-eintrag .rechts { margin-left: auto; color: var(--kt-text-gedimmt); font-size: 0.8rem; }
+.kt-menue-eintrag:hover, .kt-menue-eintrag.gewaehlt, .kt-menue-eintrag:focus-visible { background: var(--kt-flaeche-hover); }
+.kt-menue-eintrag.aktiv { font-weight: 600; }
+.kt-menue-eintrag.gefahr, .kt-menue-eintrag.gefahr > .fa-solid { color: var(--kt-gefahr); }
+.kt-menue-eintrag:disabled { opacity: 0.45; cursor: default; background: transparent; }
+.kt-trenner { height: 1px; margin: var(--kt-abstand-1) 0; background: var(--kt-linie); border: 0; }
+.kt-trenner-senkrecht { width: 1px; align-self: stretch; margin: var(--kt-abstand-1) var(--kt-abstand-1); background: var(--kt-linie); }
+
+/* Werkzeugleiste in schwebenden Leisten (Blasenmenü, Objektmenüs) */
+.kt-leiste { display: flex; align-items: center; gap: 2px; padding: 3px; }
+
+/* ---------- Eingaben ---------- */
+
+.kt-eingabe {
+  width: 100%; min-height: var(--kt-knopf); padding: 0 var(--kt-abstand-3);
+  border: 1px solid var(--kt-linie); border-radius: 4px;
+  background: var(--kt-flaeche-eingabe); color: var(--kt-text); font-size: max(1rem, var(--kt-eingabe-mindestschrift));
+}
+.kt-eingabe:focus { border-color: var(--kt-linie-stark); background: var(--kt-flaeche-inhalt); }
+.kt-eingabe::placeholder { color: var(--kt-platzhalter); }
+
+/* Segmentschalter (Ansicht, Schema, Dichte) */
+.kt-segment { display: inline-flex; padding: 2px; gap: 2px; border-radius: 6px; background: var(--kt-flaeche-hover); }
+.kt-segment > button {
+  min-height: calc(var(--kt-knopf) - 4px); padding: 0 var(--kt-abstand-3);
+  border: 0; border-radius: 4px; background: transparent; color: var(--kt-text-gedimmt);
+  font-size: 0.85rem; font-weight: 500; display: inline-flex; align-items: center; gap: var(--kt-abstand-2);
+}
+.kt-segment > button:hover { color: var(--kt-text); }
+.kt-segment > button.aktiv { background: var(--kt-flaeche-inhalt); color: var(--kt-text); font-weight: 600; }
+
+/* Tastenkappe */
+.kt-kbd {
+  display: inline-flex; align-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem;
+  border: 1px solid var(--kt-linie); border-radius: 4px; background: var(--kt-flaeche-leiste);
+  font-family: var(--kt-schrift-ui); font-size: 0.72rem; font-weight: 600; color: var(--kt-text-gedimmt);
+  justify-content: center;
+}
+
+/*
+ * ---------- Arten ----------
+ * Bereich, Markdown, Text, Handschrift, Datei: Symbolfarbe `--kt-art` je Art, Zuordnung in oberflaeche/logik/arten.ts.
+ * Die Farbe steht nur am Symbol, nie als Fläche. `.kt-art-symbol` färbt das Symbol; `.kt-wahltaste` ist eine Taste mit
+ * Symbol in der Farbe der Art, Überfahren und Fokus nur über die neutrale Fläche der App, ohne Rahmen.
+ */
+.kt-art-bereich { --kt-art: var(--kt-art-bereich); }
+.kt-art-markdown { --kt-art: var(--kt-art-markdown); }
+.kt-art-text { --kt-art: var(--kt-art-text); }
+.kt-art-handschrift { --kt-art: var(--kt-art-handschrift); }
+.kt-art-datei { --kt-art: var(--kt-art-datei); }
+.kt-art-symbol, .kt-art-symbol > i { color: var(--kt-art); }
+
+.kt-wahltaste {
+  display: inline-flex; align-items: center; gap: var(--kt-abstand-2);
+  min-height: max(var(--kt-knopf), var(--kt-tippziel)); padding: var(--kt-abstand-1) var(--kt-abstand-3);
+  border: 0; border-radius: 4px; background: transparent; color: var(--kt-text);
+  font-size: 0.9rem; font-weight: 500; text-align: left;
+}
+.kt-wahltaste > i { flex: none; width: 1rem; text-align: center; color: var(--kt-art); }
+.kt-wahltaste:hover, .kt-wahltaste:focus-visible { background: var(--kt-flaeche-hover); }
+.kt-wahltaste:disabled { opacity: 0.55; cursor: default; background: transparent; }
+
+/* Hinweistext */
+.kt-gedimmt { color: var(--kt-text-gedimmt); }
+.kt-klein { font-size: 0.85rem; }
+
+/* Nur für Bildschirmleser */
+.kt-unsichtbar {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* Sparsam: Nebenwerkzeuge erst beim Überfahren; Dicht: immer sichtbar */
+[data-dichte='sparsam'] .kt-nebenwerkzeug { opacity: 0; transition: opacity 0.12s; }
+[data-dichte='sparsam'] :hover > .kt-nebenwerkzeug, [data-dichte='sparsam'] .kt-nebenwerkzeug:focus-within { opacity: 1; }
+
+/* Ohne Zeiger (Finger) gibt es kein Überfahren: Nebenwerkzeuge immer zeigen */
+@media (hover: none) {
+  [data-dichte='sparsam'] .kt-nebenwerkzeug { opacity: 1; }
+}
+
+/*
+ * ---------- Berührung ----------
+ * Ist der Finger der primäre Zeiger (Telefon, Tablet), gelten drei Maße, die Bausteine und Komponenten
+ * über Variablen nutzen (ohne Finger sind sie 0 und ändern nichts):
+ *   --kt-tippziel               Mindestgröße jedes Tippziels (44 px nach den Vorgaben der Geräte)
+ *   --kt-eingabe-mindestschrift Schrift in Eingabefeldern, darunter vergrößert Safari beim Tippen die Seite
+ *   --kt-griff-rinne            Platz links vom Text für Plus und Griff am Block
+ *   --kt-klapp-rinne            Platz links vom Text für den Klapp-Pfeil an Überschriften; auch mit
+ *                               Zeiger gesetzt, mit dem Finger so breit wie ein Tippziel
+ * Zoomen bleibt immer möglich; touch-action: manipulation nimmt nur die Verzögerung für den Doppeltipp.
+ */
+:root { --kt-tippziel: 0px; --kt-eingabe-mindestschrift: 0px; --kt-griff-rinne: 0px; --kt-klapp-rinne: 1.5rem; }
+
+@media (pointer: coarse) {
+  :root { --kt-tippziel: 44px; --kt-eingabe-mindestschrift: 16px; --kt-griff-rinne: calc(44px + 0.25rem); --kt-klapp-rinne: 44px; }
+  html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  button, a, input, select, textarea, label, [role='button'], [role='treeitem'], [role='tab'] { touch-action: manipulation; }
+  .kt-knopf, .kt-menue-eintrag, .kt-segment > button, .kt-eingabe { min-height: var(--kt-tippziel); }
+  .kt-symbolknopf { min-width: var(--kt-tippziel); min-height: var(--kt-tippziel); }
+}
+
+/* Gedruckt wird die Druckansicht (oberflaeche/druck); druckt jemand über das Menü des Browsers, bleibt die Bedienung weg. */
+@media print {
+  .kt-nicht-drucken { display: none !important; }
+}

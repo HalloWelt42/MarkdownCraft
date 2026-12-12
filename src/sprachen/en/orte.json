@@ -1,0 +1,10 @@
+{
+  "ORT_TEXTE.browser.name": "This browser",
+  "ORT_TEXTE.browser.hier": "in this browser",
+  "ORT_TEXTE.browser.allesBleibt": "Your text stays in this browser and in the folders you open. You don't need an account or a server.",
+  "ORT_TEXTE.tauri.name": "This computer",
+  "ORT_TEXTE.tauri.hier": "on this computer",
+  "ORT_TEXTE.tauri.allesBleibt": "Your text stays on this computer. You don't need an account or a server.",
+  "SPEICHER_ORT.lokal": "Only here",
+  "SPEICHER_ORT.zentral": "On all devices"
+}

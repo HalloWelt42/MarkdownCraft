@@ -1,0 +1,411 @@
+/*
+ * Medien, Einbettungen, Status und Spalten. Nur --kt-* Variablen und rem; Auswahl zeigt sich als Fläche,
+ * nie als Rahmen oder Leuchtschein. Leisten erscheinen erst beim Auswählen.
+ */
+
+/* ---------- Gemeinsamer Medienblock ---------- */
+
+.kt-medium {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: var(--kt-block-abstand) 0;
+}
+.kt-medium[data-ausrichtung='left'] { align-items: flex-start; }
+.kt-medium[data-ausrichtung='right'] { align-items: flex-end; }
+
+.kt-medium-rahmen {
+  position: relative;
+  max-width: 100%;
+  border-radius: 4px;
+}
+/* Medien zeigen ihre Auswahl selbst, nur am Medium und nie darüber (Regel in inhalt.css, Abschnitt Auswahl). */
+.kt-inhalt .kt-medium.ProseMirror-selectednode,
+.kt-inhalt .kt-status-huelle.ProseMirror-selectednode { background-color: transparent; }
+
+/* Objektleiste über dem Medium, nur bei Auswahl; folgt der Ausrichtung und bleibt in der Textbreite */
+.kt-medien-leiste {
+  position: absolute;
+  bottom: calc(100% + var(--kt-abstand-2));
+  left: 0;
+  z-index: 20;
+  display: none;
+  flex-wrap: wrap;
+  max-width: 100%;
+  width: max-content;
+}
+.kt-medium[data-ausrichtung='center'] > .kt-medien-leiste { left: 50%; transform: translateX(-50%); }
+.kt-medium[data-ausrichtung='right'] > .kt-medien-leiste { left: auto; right: 0; }
+:is(.kt-medium, .kt-bild-im-text).ProseMirror-selectednode > .kt-medien-leiste { display: flex; }
+.kt-medien-leiste > [hidden] { display: none; }
+.kt-medien-leiste .kt-symbolknopf.kt-medien-gefahr:hover { color: var(--kt-gefahr); background: var(--kt-gefahr-flaeche); }
+
+/* Beim Ziehen (Klasse ZIEHT_KLASSE aus editor/ziehen) lassen Leiste und Griffe den Zeiger durch: Ablegen auch dort, wo
+   sie gerade stehen, etwa über dem Bild im Text, das gezogen wird. */
+.kt-zieht .kt-medien-bedienung,
+.kt-zieht .kt-medien-bedienung * { pointer-events: none; }
+
+/* Ziehgriffe: Ecken für die Breite (Seitenverhältnis bleibt), unten für die Höhe. Die Trefferfläche ist größer als der
+   sichtbare Griff, mit dem Finger noch einmal größer. */
+.kt-medien-griff {
+  position: absolute;
+  z-index: 10;
+  display: none;
+  background: var(--kt-flaeche-schwebend);
+  box-shadow: var(--kt-schatten);
+  border-radius: 4px;
+  touch-action: none;
+}
+.kt-medien-griff::before { content: ''; position: absolute; inset: -0.5rem; }
+:is(.kt-medium, .kt-bild-im-text).ProseMirror-selectednode .kt-medien-griff { display: block; }
+.kt-griff-ecke { width: 0.75rem; height: 0.75rem; }
+.kt-griff-oben-links { top: var(--kt-abstand-2); left: var(--kt-abstand-2); cursor: nwse-resize; }
+.kt-griff-oben-rechts { top: var(--kt-abstand-2); right: var(--kt-abstand-2); cursor: nesw-resize; }
+.kt-griff-unten-links { bottom: var(--kt-abstand-2); left: var(--kt-abstand-2); cursor: nesw-resize; }
+.kt-griff-unten-rechts { bottom: var(--kt-abstand-2); right: var(--kt-abstand-2); cursor: nwse-resize; }
+@media (pointer: coarse) {
+  .kt-griff-ecke { width: 1rem; height: 1rem; }
+  .kt-medien-griff::before { inset: -0.875rem; }
+}
+/* Zu klein für vier Griffe (sie deckten das Medium zu, griffe.ts): ein Griff außen neben der unteren Ecke, zur
+   Spaltenmitte hin (nie über den Rand der Spalte) und auf Höhe des Mediums (nie unter dem nächsten Block). Seine
+   Trefferfläche reicht nur nach außen, das Medium bleibt antippbar. */
+:is(.kt-medium, .kt-bild-im-text).ProseMirror-selectednode > .kt-griffe-aussen > .kt-griff-ecke { display: none; }
+:is(.kt-medium, .kt-bild-im-text).ProseMirror-selectednode:not([data-ausrichtung='right']) > .kt-griffe-aussen > .kt-griff-unten-rechts,
+.kt-medium.ProseMirror-selectednode[data-ausrichtung='right'] > .kt-griffe-aussen > .kt-griff-unten-links { display: block; }
+.kt-griffe-aussen > .kt-griff-unten-rechts { bottom: 0; left: calc(100% + var(--kt-abstand-2)); right: auto; }
+.kt-griffe-aussen > .kt-griff-unten-links { bottom: 0; right: calc(100% + var(--kt-abstand-2)); left: auto; }
+.kt-griffe-aussen > .kt-griff-unten-rechts::before { left: 0; }
+.kt-griffe-aussen > .kt-griff-unten-links::before { right: 0; }
+.kt-griff-unten {
+  left: 50%;
+  bottom: calc(-1 * var(--kt-abstand-1));
+  width: 2.5rem;
+  height: 0.375rem;
+  margin-left: -1.25rem;
+  cursor: ns-resize;
+}
+.kt-medien-griff:hover, .kt-medien-griff.aktiv { background: var(--kt-akzent); }
+
+/* Kurzes Eingabefeld unter dem Medium (Alt-Text, Bildunterschrift) */
+.kt-medien-eingabe-ort:empty { display: none; }
+.kt-medien-eingabe-ort { width: 100%; max-width: 32rem; margin-top: var(--kt-abstand-2); }
+.kt-medien-eingabe {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kt-abstand-1);
+  padding: var(--kt-abstand-1);
+}
+.kt-medien-eingabe .kt-eingabe { flex: 1; min-width: 0; }
+.kt-medien-textfeld { padding: var(--kt-abstand-2) var(--kt-abstand-3); resize: vertical; line-height: 1.4; }
+
+/* Fehlende Datei, ohne Netz: ruhiger Hinweis */
+.kt-medium-fehlt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--kt-abstand-2) var(--kt-abstand-3);
+  min-height: 4.5rem;
+  padding: var(--kt-abstand-3) var(--kt-abstand-4);
+  border-radius: 4px;
+  background: var(--kt-flaeche-leiste);
+  color: var(--kt-text-gedimmt);
+  font-size: 0.875rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.kt-medium-fehlt[hidden] { display: none; }
+.kt-medium-fehlt > i { color: var(--kt-symbol); }
+.kt-medium-fehlt a { color: var(--kt-link); }
+
+/* ---------- Bild ---------- */
+
+.kt-bild-block > .kt-medium-rahmen { width: fit-content; }
+.kt-bild-block.kt-mit-breite > .kt-medium-rahmen .kt-bild-anzeige { width: 100%; }
+.kt-bild-anzeige {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  cursor: default;
+}
+.kt-bild-anzeige[hidden] { display: none; }
+.ProseMirror[contenteditable='false'] .kt-bild-anzeige { cursor: zoom-in; }
+.kt-bild-unterschrift {
+  max-width: 100%;
+  margin-top: var(--kt-abstand-2);
+  color: var(--kt-text-gedimmt);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.kt-medium[data-ausrichtung='left'] > .kt-bild-unterschrift { text-align: left; }
+.kt-medium[data-ausrichtung='right'] > .kt-bild-unterschrift { text-align: right; }
+.kt-bild-unterschrift[hidden] { display: none; }
+
+/* Bild im Text: ohne Breite so hoch wie die Schrift, mit Breite in Prozent des Absatzes (in der Tabelle der Zelle). Die
+   Leiste steht über dem Bild, auch wenn es schmaler ist als sie. */
+.kt-bild-im-text { position: relative; display: inline-block; max-width: 100%; vertical-align: middle; border-radius: 2px; }
+.kt-bild-im-text > .kt-medium-rahmen { display: block; border-radius: 2px; }
+.kt-bild-im-text > .kt-medien-leiste { max-width: none; }
+.kt-bild-im-text-anzeige { display: block; max-height: 1.5em; max-width: 100%; border-radius: 2px; }
+.kt-bild-im-text.kt-mit-breite .kt-bild-im-text-anzeige { width: 100%; height: auto; max-height: none; }
+/* Wie die Medien ruhig hinterlegt, nie in der Farbe der Textauswahl; gewinnt gegen die Regel in inhalt.css. */
+.kt-inhalt .kt-bild-im-text.ProseMirror-selectednode { background-color: var(--kt-flaeche-hover); }
+
+/* ---------- Video, Audio ---------- */
+
+.kt-video-block > .kt-medium-rahmen { width: 100%; }
+.kt-video-anzeige { display: block; width: 100%; height: auto; border-radius: 4px; background: var(--kt-flaeche-code); }
+.kt-audio-block > .kt-medium-rahmen { width: min(100%, 32rem); }
+.kt-audio-anzeige { display: block; width: 100%; }
+.kt-video-anzeige[hidden], .kt-audio-anzeige[hidden] { display: none; }
+
+/* ---------- PDF und Einbettung (iframe mit Kopf) ---------- */
+
+.kt-rahmen-block > .kt-medium-rahmen {
+  width: 100%;
+  border: 1px solid var(--kt-linie);
+  background: var(--kt-flaeche-inhalt);
+}
+.kt-medium-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--kt-abstand-2);
+  min-height: var(--kt-zeile);
+  padding: 0 var(--kt-abstand-3);
+  border-bottom: 1px solid var(--kt-linie);
+  color: var(--kt-text-gedimmt);
+  font-size: 0.8rem;
+  cursor: default;
+  user-select: none;
+}
+.kt-medium-kopf-symbol { color: var(--kt-symbol); flex: none; }
+.kt-medium-kopf-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.kt-medium-flaeche { position: relative; overflow: hidden; border-radius: 0 0 4px 4px; }
+.kt-freie-hoehe .kt-medium-flaeche { overflow: visible; }
+.kt-pdf-anzeige, .kt-einbettung-anzeige { display: block; width: 100%; height: 100%; border: 0; background: var(--kt-flaeche-inhalt); }
+.kt-freie-hoehe .kt-griff-unten { display: none; }
+.kt-rahmen-block .kt-medium-fehlt { height: 100%; border-radius: 0 0 4px 4px; }
+
+.kt-einbettung-formular {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kt-abstand-2);
+  padding: var(--kt-abstand-3);
+}
+.kt-einbettung-formular .kt-eingabe { flex: 1 1 14rem; min-width: 0; }
+
+.kt-einbettung-angebot { position: fixed; z-index: 1000; }
+
+/* ---------- Anhang ---------- */
+
+.kt-anhang-block { align-items: stretch; }
+.kt-anhang-karte {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--kt-abstand-3);
+  min-height: calc(var(--kt-zeile) + var(--kt-abstand-3));
+  padding: var(--kt-abstand-2) var(--kt-abstand-3);
+  border: 1px solid var(--kt-linie);
+  border-radius: 4px;
+  background: var(--kt-flaeche-inhalt);
+}
+.kt-anhang-karte:hover { background: var(--kt-flaeche-hover); }
+.kt-anhang-block.ProseMirror-selectednode > .kt-anhang-karte { background: var(--kt-auswahl); }
+.kt-anhang-symbol { flex: none; width: 1.25rem; color: var(--kt-symbol); font-size: 1.1rem; text-align: center; }
+.kt-anhang-text { display: flex; align-items: baseline; gap: var(--kt-abstand-3); min-width: 0; flex: 1; }
+.kt-anhang-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; }
+.kt-anhang-groesse { flex: none; font-size: 0.8rem; }
+.kt-anhang-aktionen { display: flex; gap: 2px; flex: none; }
+.kt-anhang-aktionen .kt-medien-gefahr:hover { color: var(--kt-gefahr); background: var(--kt-gefahr-flaeche); }
+.kt-anhang-aktionen [hidden] { display: none; }
+
+/* ---------- Status ---------- */
+
+.kt-status {
+  display: inline-block;
+  padding: 0 0.4em;
+  border-radius: 4px;
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  vertical-align: 0.08em;
+  white-space: nowrap;
+  color: var(--kt-farbe-grau);
+  background: var(--kt-mark-grau);
+}
+.kt-status:empty::before { content: attr(data-platzhalter); opacity: 0.6; }
+.kt-status.kt-blau { color: var(--kt-farbe-blau); background: var(--kt-mark-blau); }
+.kt-status.kt-gruen { color: var(--kt-farbe-gruen); background: var(--kt-mark-gruen); }
+.kt-status.kt-gelb { color: var(--kt-farbe-gelb); background: var(--kt-mark-gelb); }
+.kt-status.kt-rot { color: var(--kt-farbe-rot); background: var(--kt-mark-rot); }
+.kt-status.kt-lila { color: var(--kt-farbe-lila); background: var(--kt-mark-lila); }
+.kt-status-huelle { position: relative; }
+.kt-status-huelle.ProseMirror-selectednode > .kt-status { background-image: linear-gradient(var(--kt-auswahl), var(--kt-auswahl)); }
+.kt-status-feld {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kt-abstand-2);
+  width: 13rem;
+  /* Nie breiter als das Fenster, auch mit großer Schrift; die Farben brechen dann um. */
+  max-width: calc(100vw - 1rem);
+  padding: var(--kt-abstand-2);
+  font-size: 1rem;
+  font-weight: 400;
+  white-space: normal;
+}
+.kt-status-farben { display: flex; flex-wrap: wrap; gap: var(--kt-abstand-1); }
+.kt-status-farbwahl {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  font-size: 0;
+  background: var(--kt-mark-grau);
+}
+.kt-status-farbwahl.kt-blau { background: var(--kt-mark-blau); }
+.kt-status-farbwahl.kt-gruen { background: var(--kt-mark-gruen); }
+.kt-status-farbwahl.kt-gelb { background: var(--kt-mark-gelb); }
+.kt-status-farbwahl.kt-rot { background: var(--kt-mark-rot); }
+.kt-status-farbwahl.kt-lila { background: var(--kt-mark-lila); }
+.kt-status-farbwahl:hover { filter: brightness(0.94); }
+.kt-status-farbwahl.aktiv::after {
+  content: '';
+  display: block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--kt-text);
+}
+
+/* ---------- Spalten ---------- */
+
+.kt-spalten-block { position: relative; margin: var(--kt-block-abstand) 0; container-type: inline-size; }
+.kt-spalten {
+  display: grid;
+  grid-template-columns: var(--kt-spalten-raster, repeat(2, minmax(0, 1fr)));
+  gap: var(--kt-abstand-5);
+}
+.kt-spalte { min-width: 0; }
+.kt-spalte > :first-child { margin-top: 0; }
+.kt-spalte > :last-child { margin-bottom: 0; }
+@container (max-width: 30rem) {
+  .kt-spalten { grid-template-columns: minmax(0, 1fr); }
+}
+.kt-spalten-leiste-ort {
+  position: absolute;
+  bottom: calc(100% + var(--kt-abstand-2));
+  left: 0;
+  z-index: 20;
+  display: none;
+  max-width: 100%;
+}
+.kt-spalten-block.kt-aktiv > .kt-spalten-leiste-ort { display: block; }
+.kt-spalten-leiste-ort .kt-medien-leiste { position: static; display: flex; }
+.kt-spalten-vorschau {
+  display: grid;
+  gap: 2px;
+  width: 1.1rem;
+  height: 0.8rem;
+}
+.kt-spalten-vorschau > span { border-radius: 1px; background: currentColor; opacity: 0.75; }
+.kt-spalten-leiste-ort .kt-segment > button { min-width: var(--kt-knopf); justify-content: center; }
+
+/* ---------- Vollbild-Dialog (Skizze, Zeichnung) ---------- */
+
+.kt-medien-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: var(--kt-flaeche-inhalt);
+  color: var(--kt-text);
+}
+.kt-medien-dialog-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kt-abstand-3);
+  min-height: var(--kt-kopf);
+  padding: 0 var(--kt-abstand-3) 0 var(--kt-abstand-4);
+  border-bottom: 1px solid var(--kt-linie);
+  background: var(--kt-flaeche-leiste);
+}
+.kt-medien-dialog-titel { font-weight: 600; }
+.kt-medien-dialog-aktionen { display: flex; align-items: center; flex-wrap: wrap; gap: var(--kt-abstand-2); }
+.kt-medien-dialog-koerper { position: relative; flex: 1; min-height: 0; }
+.kt-zeichnung-rahmen { display: block; width: 100%; height: 100%; border: 0; }
+
+/* ---------- Bild im Vollbild ---------- */
+
+.kt-medien-vollbild {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kt-abstand-5);
+  background: var(--kt-abdunkeln);
+  cursor: zoom-out;
+}
+.kt-medien-vollbild-bild { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; }
+.kt-medien-vollbild-zu {
+  position: absolute;
+  top: var(--kt-abstand-3);
+  right: var(--kt-abstand-3);
+  background: var(--kt-flaeche-schwebend);
+  color: var(--kt-text);
+}
+
+/* ---------- Lesen und Drucken ---------- */
+
+.ProseMirror[contenteditable='false'] .kt-medien-leiste,
+.ProseMirror[contenteditable='false'] .kt-medien-griff,
+.ProseMirror[contenteditable='false'] .kt-spalten-leiste-ort,
+.ProseMirror[contenteditable='false'] .kt-nur-bearbeiten { display: none; }
+
+@media print {
+  .kt-medien-leiste, .kt-medien-griff, .kt-anhang-aktionen, .kt-spalten-leiste-ort { display: none; }
+}
+
+/* ---------- Karte als Bild ---------- */
+
+/* Rahmen so breit wie das Bild: vergrößert würden die Kacheln unscharf. */
+.kt-rahmen-block > .kt-medium-rahmen:has(.kt-kartenbild) { width: fit-content; max-width: 100%; }
+.kt-kartenbild { position: relative; max-width: 100%; }
+.kt-kartenbild-flaeche {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 4px 4px;
+  background: var(--kt-flaeche-leiste);
+  cursor: pointer;
+  overflow: hidden;
+}
+.kt-kartenbild-bild { display: block; width: 100%; height: 100%; object-fit: cover; }
+.kt-kartenbild-flaeche:hover .kt-kartenbild-bild,
+.kt-kartenbild-flaeche:focus-visible .kt-kartenbild-bild { opacity: 0.92; }
+.kt-kartenbild-flaeche:focus-visible { outline: none; }
+/* Der Vermerk liegt auf den Kacheln, die immer hell sind: darum eine feste helle Fläche, unabhängig vom Schema. */
+.kt-kartenbild-vermerk {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 1px var(--kt-abstand-2);
+  border-radius: 4px 0 4px 0;
+  background: rgb(255 255 255 / 0.8);
+  color: #333;
+  font-family: var(--kt-schrift-ui);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  pointer-events: none;
+}

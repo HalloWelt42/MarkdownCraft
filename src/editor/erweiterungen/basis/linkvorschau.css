@@ -1,0 +1,160 @@
+/*
+ * Karte der Linkvorschau unter einem Absatz mit genau einem Link: eine Linie als Rand, kleine Ecken,
+ * knappe Abstände, Farben nur über --kt-*. Auswahl und Fokus zeigen sich über die Fläche, nie über einen Leuchtrahmen.
+ */
+.kt-linkvorschau {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: var(--kt-abstand-1);
+  max-width: 36rem;
+  margin: calc(var(--kt-abstand-1) * -1) 0 var(--kt-abstand-3);
+  border: 1px solid var(--kt-linie);
+  border-radius: 4px;
+  background: var(--kt-flaeche-inhalt);
+  font-family: var(--kt-schrift-ui);
+  user-select: none;
+}
+.kt-linkvorschau-flaeche {
+  display: flex;
+  align-items: stretch;
+  gap: var(--kt-abstand-3);
+  flex: 1;
+  min-width: 0;
+  padding: var(--kt-abstand-2) var(--kt-abstand-3);
+  border-radius: 3px;
+  color: var(--kt-text);
+  cursor: pointer;
+}
+.kt-linkvorschau-flaeche:hover,
+.kt-linkvorschau-flaeche:focus-visible {
+  background: var(--kt-flaeche-hover);
+  outline: none;
+}
+.kt-linkvorschau-bild {
+  flex: none;
+  align-self: center;
+  width: 7.5rem;
+  max-height: 5.5rem;
+  object-fit: cover;
+  border-radius: 3px;
+  background: var(--kt-flaeche-leiste);
+}
+.kt-linkvorschau-bild[hidden] { display: none; }
+.kt-linkvorschau[data-art='seite'] .kt-linkvorschau-bild { object-fit: contain; }
+.kt-linkvorschau-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kt-linkvorschau-titel {
+  font-weight: 600;
+  line-height: 1.35;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.kt-linkvorschau-beschreibung {
+  color: var(--kt-text-gedimmt);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.kt-linkvorschau-beschreibung[hidden] { display: none; }
+.kt-linkvorschau-fuss {
+  display: flex;
+  align-items: baseline;
+  gap: var(--kt-abstand-2);
+  min-width: 0;
+  margin-top: 2px;
+  color: var(--kt-text-gedimmt);
+  font-size: 0.8rem;
+}
+.kt-linkvorschau-fuss[hidden] { display: none; }
+/* Dienstkarte: kurze Angaben mit Symbol, umbrechend statt abgeschnitten (auch bei großer Schrift). */
+.kt-linkvorschau-angaben {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--kt-abstand-3);
+  min-width: 0;
+  color: var(--kt-text-gedimmt);
+  font-size: 0.85rem;
+}
+.kt-linkvorschau-angaben[hidden] { display: none; }
+.kt-linkvorschau-angabe {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--kt-abstand-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kt-linkvorschau-angabe i { flex: none; color: var(--kt-symbol); font-size: 0.75rem; }
+.kt-linkvorschau[data-dienst] .kt-linkvorschau-bild { width: 9rem; max-height: 6rem; }
+/* Ohne Bild steht an seiner Stelle das Symbol der Dateiart, auf derselben Fläche wie ein Bild. */
+.kt-linkvorschau-symbol {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 9rem;
+  aspect-ratio: 16 / 10;
+  border-radius: 3px;
+  background: var(--kt-flaeche-leiste);
+  color: var(--kt-symbol);
+  font-size: 2rem;
+}
+.kt-linkvorschau-symbol[hidden] { display: none; }
+.kt-linkvorschau[data-dienst='bildarchiv'] .kt-linkvorschau-bild { object-fit: contain; }
+/* Die Adresse steht nur auf Papier (Druckansicht und Druck), am Bildschirm führt der Klick dorthin. */
+.kt-linkvorschau-adresse { display: none; }
+.kt-linkvorschau-fuss-symbol { flex: none; color: var(--kt-symbol); font-size: 0.75rem; }
+.kt-linkvorschau-fuss-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kt-linkvorschau[data-zustand='leer'] .kt-linkvorschau-titel,
+.kt-linkvorschau[data-zustand='laedt'] .kt-linkvorschau-titel,
+.kt-linkvorschau[data-zustand='fehlt'] .kt-linkvorschau-titel { font-weight: 500; color: var(--kt-text-gedimmt); }
+.kt-linkvorschau-werkzeuge {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+  padding: var(--kt-abstand-1);
+}
+.kt-linkvorschau-werkzeuge [hidden] { display: none; }
+.kt-linkvorschau-werkzeuge .laeuft i { animation: fa-spin 1s linear infinite; }
+
+/* Schmale Fenster: Bild über dem Text, damit nichts abgeschnitten wird. */
+@media (max-width: 30rem) {
+  .kt-linkvorschau-flaeche { flex-direction: column; }
+  .kt-linkvorschau-bild,
+  .kt-linkvorschau[data-dienst] .kt-linkvorschau-bild { width: 100%; max-height: 9rem; }
+  .kt-linkvorschau-symbol { width: 100%; aspect-ratio: auto; height: 5rem; }
+}
+
+/* Abzug: in der Druckansicht schon beim Vermessen am Bildschirm, damit die Seitenumbrüche zum Papier passen. */
+.kt-linkvorschau[data-druck] .kt-linkvorschau-adresse:not([hidden]) {
+  display: block;
+  margin-top: 2px;
+  color: var(--kt-text-gedimmt);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .kt-linkvorschau { break-inside: avoid; }
+  .kt-linkvorschau-adresse:not([hidden]) {
+    display: block;
+    margin-top: 2px;
+    color: var(--kt-text-gedimmt);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+}

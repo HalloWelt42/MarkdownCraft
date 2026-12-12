@@ -1,0 +1,105 @@
+/*
+ * Gemeinsame Gestaltung der Editor-Menüs, die nicht in einer Komponente liegt:
+ * Rahmen schwebender Fenster, Suchtreffer, markierter Linkbereich, Griff. Die Ablagelinie färbt das Basis-Paket.
+ */
+
+/* Der Rahmen bekommt bei wenig Platz eine Höchsthöhe; der Inhalt schrumpft mit und rollt selbst. */
+.kt-schwebe-rahmen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+.kt-schwebe-rahmen > * {
+  min-height: 0;
+}
+
+.kt-blase-rahmen {
+  z-index: 40;
+}
+
+/* Suchtreffer: alle in Markierungsgelb, der aktuelle kräftiger */
+.kt-suchtreffer {
+  background: var(--kt-mark-gelb);
+  border-radius: 2px;
+}
+.kt-suchtreffer.aktuell {
+  background: color-mix(in srgb, var(--kt-farbe-gelb) 45%, var(--kt-mark-gelb));
+}
+
+/* Kommentierte Stellen: dezent hinterlegt, die gewählte kräftiger; ohne Rahmen */
+.kt-kommentar {
+  background: var(--kt-kommentar);
+  border-radius: 2px;
+}
+.kt-kommentar.aktiv {
+  background: var(--kt-kommentar-aktiv);
+}
+
+/* Bereich, für den das Link-Fenster offen ist (der Fokus liegt dann im Adressfeld) */
+.kt-link-markierung {
+  background: var(--kt-textauswahl);
+}
+
+/*
+ * Griff: mit Zeiger beim Überfahren, auf schmalen Fenstern ohne Rand für ihn ausgeblendet. Mit dem Finger
+ * steht er am Block der Schreibmarke in der Rinne links vom Text (--kt-griff-rinne).
+ */
+.kt-griff-rahmen {
+  transition: opacity 0.12s;
+}
+.kt-griff-rahmen[data-dragging='true'] {
+  opacity: 0.4;
+}
+@media (max-width: 37.5rem) and (pointer: fine) {
+  .kt-griff-rahmen {
+    display: none;
+  }
+}
+/* Telefon: Der Griff steht nur, solange langes Drücken ein Menü für seinen Block geöffnet hat. */
+.kt-griff-auf-abruf:not(.kt-griff-gezeigt) {
+  display: none;
+}
+.kt-griff-auf-abruf.kt-griff-gezeigt {
+  border-radius: 4px;
+  background: var(--kt-flaeche-schwebend);
+  box-shadow: var(--kt-schatten);
+}
+
+/* Vorschlagsmarkierung beim Tippen von "/", "[[" und "@" */
+.kt-vorschlag {
+  border-radius: 2px;
+  background: var(--kt-flaeche-hover);
+}
+
+/* Vorschlag beim Schreiben: bekannter Begriff oder Seitentitel, noch ohne Link */
+.kt-linkvorschlag {
+  text-decoration: underline dotted var(--kt-text-gedimmt);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/*
+ * Kontextmenü am Finger (/39): Solange der Finger auf dem Rand oder einem Block ohne Text liegt, markiert das
+ * Gerät keinen Text und zeigt kein eigenes Menü; danach ist der Block kurz getönt. Ebenso auf einem Wiki-Link, dessen
+ * Karte langes Drücken zeigt.
+ */
+body.kt-block-langdruck .kt-inhalt,
+body.kt-block-langdruck .kt-inhalt *,
+body.kt-link-langdruck .kt-inhalt,
+body.kt-link-langdruck .kt-inhalt * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.kt-block-toenung {
+  position: fixed;
+  z-index: 29;
+  pointer-events: none;
+  background: var(--kt-auswahl);
+}
+.kt-block-toenung[hidden] {
+  display: none;
+}

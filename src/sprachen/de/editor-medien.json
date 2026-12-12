@@ -1,0 +1,388 @@
+{
+  "STATUS_FARB_TITEL.grau": "Grau",
+  "STATUS_FARB_TITEL.blau": "Blau",
+  "STATUS_FARB_TITEL.gruen": "Grün",
+  "STATUS_FARB_TITEL.gelb": "Gelb",
+  "STATUS_FARB_TITEL.rot": "Rot",
+  "STATUS_FARB_TITEL.lila": "Lila",
+  "TEXTE_MEDIEN.slash.bild.titel": "Bild",
+  "TEXTE_MEDIEN.slash.bild.beschreibung": "Bild hochladen",
+  "TEXTE_MEDIEN.slash.bild.suchwoerter": [
+    "bild",
+    "foto",
+    "grafik",
+    "image",
+    "photo",
+    "picture",
+    "png",
+    "jpg"
+  ],
+  "TEXTE_MEDIEN.slash.video.titel": "Video",
+  "TEXTE_MEDIEN.slash.video.beschreibung": "Videodatei einfügen",
+  "TEXTE_MEDIEN.slash.video.suchwoerter": [
+    "video",
+    "film",
+    "mp4",
+    "webm",
+    "media"
+  ],
+  "TEXTE_MEDIEN.slash.audio.titel": "Audio",
+  "TEXTE_MEDIEN.slash.audio.beschreibung": "Tondatei einfügen",
+  "TEXTE_MEDIEN.slash.audio.suchwoerter": [
+    "audio",
+    "ton",
+    "musik",
+    "sound",
+    "mp3",
+    "podcast"
+  ],
+  "TEXTE_MEDIEN.slash.pdf.titel": "PDF",
+  "TEXTE_MEDIEN.slash.pdf.beschreibung": "PDF im Text anzeigen",
+  "TEXTE_MEDIEN.slash.pdf.suchwoerter": [
+    "pdf",
+    "dokument",
+    "document"
+  ],
+  "TEXTE_MEDIEN.slash.anhang.titel": "Datei",
+  "TEXTE_MEDIEN.slash.anhang.beschreibung": "Datei als Anhang",
+  "TEXTE_MEDIEN.slash.anhang.suchwoerter": [
+    "datei",
+    "anhang",
+    "attachment",
+    "file",
+    "upload",
+    "zip",
+    "csv"
+  ],
+  "TEXTE_MEDIEN.slash.einbetten.titel": "Einbetten",
+  "TEXTE_MEDIEN.slash.einbetten.beschreibung": "Video, Karte, Tabelle und mehr per Link",
+  "TEXTE_MEDIEN.slash.einbetten.suchwoerter": [
+    "einbetten",
+    "embed",
+    "iframe",
+    "link",
+    "webseite"
+  ],
+  "TEXTE_MEDIEN.slash.videoarchiv.titel": "Videoarchiv",
+  "TEXTE_MEDIEN.slash.videoarchiv.beschreibung": "Video als Karte",
+  "TEXTE_MEDIEN.slash.videoarchiv.suchwoerter": [
+    "videoarchiv",
+    "video",
+    "film",
+    "karte",
+    "link"
+  ],
+  "TEXTE_MEDIEN.slash.cloud-dateien.titel": "Cloud-Datei",
+  "TEXTE_MEDIEN.slash.cloud-dateien.beschreibung": "Datei als Karte",
+  "TEXTE_MEDIEN.slash.cloud-dateien.suchwoerter": [
+    "cloud",
+    "datei",
+    "dokument",
+    "wolke",
+    "karte",
+    "link"
+  ],
+  "TEXTE_MEDIEN.slash.bildarchiv.titel": "Bildarchiv",
+  "TEXTE_MEDIEN.slash.bildarchiv.beschreibung": "Bild als Karte",
+  "TEXTE_MEDIEN.slash.bildarchiv.suchwoerter": [
+    "bildarchiv",
+    "bild",
+    "foto",
+    "karte",
+    "link"
+  ],
+  "TEXTE_MEDIEN.slash.skizze.titel": "Skizze",
+  "TEXTE_MEDIEN.slash.skizze.beschreibung": "Freihand zeichnen",
+  "TEXTE_MEDIEN.slash.skizze.suchwoerter": [
+    "skizze",
+    "zeichnen",
+    "whiteboard",
+    "sketch",
+    "draw",
+    "excalidraw",
+    "tafel"
+  ],
+  "TEXTE_MEDIEN.slash.zeichnung.titel": "Zeichnung",
+  "TEXTE_MEDIEN.slash.zeichnung.beschreibung": "Diagramm mit Formen",
+  "TEXTE_MEDIEN.slash.zeichnung.suchwoerter": [
+    "zeichnung",
+    "diagramm",
+    "drawio",
+    "diagrams",
+    "uml",
+    "flussdiagramm",
+    "organigramm"
+  ],
+  "TEXTE_MEDIEN.slash.handschrift.titel": "Handschrift",
+  "TEXTE_MEDIEN.slash.handschrift.beschreibung": "Mit dem Stift schreiben",
+  "TEXTE_MEDIEN.slash.handschrift.suchwoerter": [
+    "handschrift",
+    "stift",
+    "notiz",
+    "schreiben",
+    "pen",
+    "ink",
+    "zettel"
+  ],
+  "TEXTE_MEDIEN.slash.handschriftEinbinden.titel": "Handschrift einbinden",
+  "TEXTE_MEDIEN.slash.handschriftEinbinden.beschreibung": "Vorhandene Notiz zeigen",
+  "TEXTE_MEDIEN.slash.handschriftEinbinden.suchwoerter": [
+    "handschrift",
+    "notiz",
+    "einbinden",
+    "heft",
+    "stapel",
+    "zettel",
+    "stift"
+  ],
+  "TEXTE_MEDIEN.slash.status.titel": "Status",
+  "TEXTE_MEDIEN.slash.status.beschreibung": "Farbige Plakette",
+  "TEXTE_MEDIEN.slash.status.suchwoerter": [
+    "status",
+    "plakette",
+    "badge",
+    "label",
+    "etikett",
+    "stand"
+  ],
+  "TEXTE_MEDIEN.slash.emoji.titel": "Emoji",
+  "TEXTE_MEDIEN.slash.emoji.beschreibung": "Zeichen auswählen",
+  "TEXTE_MEDIEN.slash.emoji.suchwoerter": [
+    "emoji",
+    "smiley",
+    "symbol",
+    "icon",
+    "gesicht"
+  ],
+  "TEXTE_MEDIEN.slash.datum.titel": "Datum",
+  "TEXTE_MEDIEN.slash.datum.beschreibung": "Heutiges Datum",
+  "TEXTE_MEDIEN.slash.datum.suchwoerter": [
+    "datum",
+    "heute",
+    "tag",
+    "date",
+    "today"
+  ],
+  "TEXTE_MEDIEN.slash.spalten2.titel": "2 Spalten",
+  "TEXTE_MEDIEN.slash.spalten2.beschreibung": "Zwei Spalten nebeneinander",
+  "TEXTE_MEDIEN.slash.spalten2.suchwoerter": [
+    "spalten",
+    "columns",
+    "layout",
+    "zwei",
+    "nebeneinander"
+  ],
+  "TEXTE_MEDIEN.slash.spalten3.titel": "3 Spalten",
+  "TEXTE_MEDIEN.slash.spalten3.beschreibung": "Drei Spalten nebeneinander",
+  "TEXTE_MEDIEN.slash.spalten3.suchwoerter": [
+    "spalten",
+    "columns",
+    "layout",
+    "drei",
+    "nebeneinander"
+  ],
+  "TEXTE_MEDIEN.slash.spalten4.titel": "4 Spalten",
+  "TEXTE_MEDIEN.slash.spalten4.beschreibung": "Vier Spalten nebeneinander",
+  "TEXTE_MEDIEN.slash.spalten4.suchwoerter": [
+    "spalten",
+    "columns",
+    "layout",
+    "vier",
+    "nebeneinander"
+  ],
+  "TEXTE_MEDIEN.leiste.links": "Links",
+  "TEXTE_MEDIEN.leiste.mitte": "Mitte",
+  "TEXTE_MEDIEN.leiste.rechts": "Rechts",
+  "TEXTE_MEDIEN.leiste.unterschrift": "Bildunterschrift",
+  "TEXTE_MEDIEN.leiste.altText": "Alt-Text",
+  "TEXTE_MEDIEN.leiste.ersetzen": "Ersetzen",
+  "TEXTE_MEDIEN.leiste.herunterladen": "Herunterladen",
+  "TEXTE_MEDIEN.leiste.beiSeiteSpeichern": "Bei der Seite speichern",
+  "TEXTE_MEDIEN.leiste.oeffnen": "Öffnen",
+  "TEXTE_MEDIEN.leiste.loeschen": "Löschen",
+  "TEXTE_MEDIEN.leiste.bearbeiten": "Bearbeiten",
+  "TEXTE_MEDIEN.leiste.vollbild": "Vollbild",
+  "TEXTE_MEDIEN.leiste.alsAnhang": "Als Datei zeigen",
+  "TEXTE_MEDIEN.leiste.alsPdf": "Als PDF zeigen",
+  "TEXTE_MEDIEN.leiste.alsLink": "Als Link zeigen",
+  "TEXTE_MEDIEN.leiste.adresse": "Link ändern",
+  "TEXTE_MEDIEN.leiste.groesse": "Größe",
+  "TEXTE_MEDIEN.leiste.groesseZiehen": "Größe ziehen",
+  "TEXTE_MEDIEN.leiste.originalgroesse": "Originalgröße",
+  "TEXTE_MEDIEN.leiste.textgroesse": "Textgröße",
+  "TEXTE_MEDIEN.leiste.hoehe": "Höhe ziehen",
+  "TEXTE_MEDIEN.eingabe.unterschrift": "Bildunterschrift",
+  "TEXTE_MEDIEN.eingabe.altText": "Beschreibung für Bildschirmleser",
+  "TEXTE_MEDIEN.eingabe.uebernehmen": "Übernehmen",
+  "TEXTE_MEDIEN.eingabe.abbrechen": "Abbrechen",
+  "TEXTE_MEDIEN.bild.fehlt": "Bild nicht gefunden",
+  "TEXTE_MEDIEN.handschrift.schreiben": "Mit dem Stift schreiben",
+  "TEXTE_MEDIEN.handschrift.ansehen": "Notiz ansehen",
+  "TEXTE_MEDIEN.handschrift.leer": "Leere Notiz. Tippe, um zu schreiben.",
+  "TEXTE_MEDIEN.handschrift.leerLesen": "Leere Notiz",
+  "TEXTE_MEDIEN.handschrift.fehlt": "Notiz nicht gefunden",
+  "TEXTE_MEDIEN.handschrift.unlesbar": "Diese Datei lässt sich nicht als Notiz lesen.",
+  "TEXTE_MEDIEN.medium.fehlt": "Datei nicht gefunden",
+  "TEXTE_MEDIEN.kontext.bild": "Bild",
+  "TEXTE_MEDIEN.kontext.handschrift": "Handschrift",
+  "TEXTE_MEDIEN.kontext.einfuegen": "Einfügen",
+  "TEXTE_MEDIEN.kontext.bildImText": "Bild",
+  "TEXTE_MEDIEN.kontext.video": "Video",
+  "TEXTE_MEDIEN.kontext.audio": "Audio",
+  "TEXTE_MEDIEN.kontext.pdf": "PDF",
+  "TEXTE_MEDIEN.kontext.anhang": "Datei",
+  "TEXTE_MEDIEN.kontext.einbettung": "Einbettung",
+  "TEXTE_MEDIEN.kontext.status": "Status",
+  "TEXTE_MEDIEN.kontext.spalten": "Spalten",
+  "TEXTE_MEDIEN.kontext.spalte": "Spalten",
+  "TEXTE_MEDIEN.einbettung.platzhalter": "Link einfügen",
+  "TEXTE_MEDIEN.einbettung.knopf": "Einbetten",
+  "TEXTE_MEDIEN.einbettung.ohneNetz": "Geht nur mit Netz",
+  "TEXTE_MEDIEN.einbettung.linkOeffnen": "Link öffnen",
+  "TEXTE_MEDIEN.einbettung.ungueltig": "Dieser Link lässt sich nicht einbetten. Er muss mit https:// beginnen.",
+  "TEXTE_MEDIEN.einbettung.angebot": "Einbetten",
+  "TEXTE_MEDIEN.einbettung.alsKarte": "Als Karte",
+  "TEXTE_MEDIEN.einbettung.alsKarteTitel": "Als Karte aus {dienst} zeigen",
+  "TEXTE_MEDIEN.einbettung.karteWirdGeholt": "Karte wird geholt",
+  "TEXTE_MEDIEN.einbettung.karteFehler": "Die Karte konnte nicht geholt werden. Der Link bleibt, wie er ist.",
+  "TEXTE_MEDIEN.einbettung.arten.video": "Video",
+  "TEXTE_MEDIEN.einbettung.arten.audio": "Audio",
+  "TEXTE_MEDIEN.einbettung.arten.design": "Entwurf",
+  "TEXTE_MEDIEN.einbettung.arten.whiteboard": "Whiteboard",
+  "TEXTE_MEDIEN.einbettung.arten.tabelle": "Tabelle",
+  "TEXTE_MEDIEN.einbettung.arten.dokument": "Dokument",
+  "TEXTE_MEDIEN.einbettung.arten.praesentation": "Präsentation",
+  "TEXTE_MEDIEN.einbettung.arten.formular": "Formular",
+  "TEXTE_MEDIEN.einbettung.arten.karte": "Karte",
+  "TEXTE_MEDIEN.einbettung.arten.code": "Code",
+  "TEXTE_MEDIEN.einbettung.arten.seite": "Webseite",
+  "TEXTE_MEDIEN.einbettung.karte.oeffnen": "Karte öffnen",
+  "TEXTE_MEDIEN.einbettung.karte.aktualisieren": "Kartenbild aktualisieren",
+  "TEXTE_MEDIEN.einbettung.karte.wirdGeholt": "Kartenbild wird geholt",
+  "TEXTE_MEDIEN.einbettung.karte.vermerk": "© OpenStreetMap-Mitwirkende",
+  "TEXTE_MEDIEN.einbettung.karte.ohneDienst": "Als Bild siehst du die Karte nur mit dem Sync-Dienst. Über den Link kommst du zur Karte.",
+  "TEXTE_MEDIEN.einbettung.karte.nichtAbgelegt": "Für diese Karte ist noch kein Bild gespeichert. Über den Link kommst du zur Karte.",
+  "TEXTE_MEDIEN.einbettung.karte.bildFehlt": "Das gespeicherte Bild der Karte fehlt. Über den Link kommst du zur Karte.",
+  "TEXTE_MEDIEN.einbettung.karte.fehler": "Das Bild der Karte konnte nicht geholt werden. Über den Link kommst du zur Karte.",
+  "TEXTE_MEDIEN.dateiname.skizze": "skizze",
+  "TEXTE_MEDIEN.dateiname.zeichnung": "zeichnung",
+  "TEXTE_MEDIEN.dialog.skizze": "Skizze",
+  "TEXTE_MEDIEN.dialog.zeichnung": "Zeichnung",
+  "TEXTE_MEDIEN.dialog.speichern": "Speichern",
+  "TEXTE_MEDIEN.dialog.schliessen": "Schließen",
+  "TEXTE_MEDIEN.dialog.verwerfenFrage": "Änderungen verwerfen?",
+  "TEXTE_MEDIEN.dialog.verwerfen": "Verwerfen",
+  "TEXTE_MEDIEN.dialog.weiter": "Weiter bearbeiten",
+  "TEXTE_MEDIEN.dialog.laedt": "Lädt",
+  "TEXTE_MEDIEN.dialog.speichert": "Speichert",
+  "TEXTE_MEDIEN.status.titel": "Status",
+  "TEXTE_MEDIEN.status.platzhalter": "Status",
+  "TEXTE_MEDIEN.status.farbe": "Farbe",
+  "TEXTE_MEDIEN.emoji.keineTreffer": "Keine Treffer",
+  "TEXTE_MEDIEN.emoji.zuletzt": "Zuletzt",
+  "TEXTE_MEDIEN.emoji.gesichter": "Gesichter",
+  "TEXTE_MEDIEN.spalten.anzahl": "Spalten",
+  "TEXTE_MEDIEN.spalten.gleich": "Gleich breit",
+  "TEXTE_MEDIEN.spalten.linksSchmal": "Links schmal",
+  "TEXTE_MEDIEN.spalten.rechtsSchmal": "Rechts schmal",
+  "TEXTE_MEDIEN.spalten.mitteBreit": "Mitte breit",
+  "TEXTE_MEDIEN.spalten.loeschen": "Spalten löschen",
+  "TEXTE_MEDIEN.meldung.ablegenFehler": "MarkdownCraft konnte die Datei nicht speichern, deshalb ist sie nicht eingefügt.",
+  "TEXTE_MEDIEN.meldung.speichernFehler": "Speichern hat nicht geklappt. Deine Änderungen sind noch da.",
+  "TEXTE_MEDIEN.meldung.skizzeLadenFehler": "Die Skizze konnte nicht geladen werden. Sie ist unverändert.",
+  "TEXTE_MEDIEN.meldung.zeichnungLadenFehler": "Die Zeichnung konnte nicht geladen werden. Sie ist unverändert.",
+  "TEXTE_MEDIEN.meldung.zeichnungKeineVerbindung": "Die Zeichnungs-Anwendung antwortet nicht. Prüf ihre Adresse in den Einstellungen.",
+  "TEXTE_MEDIEN.meldung.herunterladenFehler": "Die Datei ist gerade nicht erreichbar. Es wurde nichts heruntergeladen.",
+  "TEXTE_MEDIEN.meldung.netzbildGespeichert": "Das Bild liegt jetzt unter {pfad}.",
+  "TEXTE_MEDIEN.meldung.netzbildSchonDa": "Das Bild liegt schon unter {pfad}.",
+  "TEXTE_MEDIEN.meldung.netzbildLaeuft": "Das Bild wird gerade gespeichert.",
+  "TEXTE_MEDIEN.meldung.netzbildFehler": "Das Bild ließ sich nicht speichern. Es bleibt unter seiner Adresse im Netz.",
+  "TEXTE_MEDIEN.meldung.svgZuGross": "{name} ist größer als {grenze} und kommt deshalb als Bild in die Seite.",
+  "TEXTE_MEDIEN.meldung.svgNichtLesbar": "In {name} steckt keine lesbare SVG-Grafik. Die Datei kommt deshalb als Anhang in die Seite.",
+  "TEXTE_MEDIEN.meldung.svgMitVerlust": "{name} enthält Teile, die eine SVG-Grafik in der Seite weglassen würde, und kommt deshalb als Bild in die Seite.",
+  "EINBETTUNG_SUCHWOERTER.loom": [
+    "bildschirmaufnahme"
+  ],
+  "EINBETTUNG_SUCHWOERTER.spotify": [
+    "musik"
+  ],
+  "EINBETTUNG_SUCHWOERTER.soundcloud": [
+    "musik"
+  ],
+  "EINBETTUNG_SUCHWOERTER.figma": [
+    "entwurf",
+    "prototyp"
+  ],
+  "EINBETTUNG_SUCHWOERTER.canva": [
+    "entwurf",
+    "grafik"
+  ],
+  "EINBETTUNG_SUCHWOERTER.framer": [
+    "prototyp"
+  ],
+  "EINBETTUNG_SUCHWOERTER.miro": [
+    "tafel"
+  ],
+  "EINBETTUNG_SUCHWOERTER.excalidraw": [
+    "skizze"
+  ],
+  "EINBETTUNG_SUCHWOERTER.googleTabellen": [
+    "tabelle",
+    "tabellenkalkulation"
+  ],
+  "EINBETTUNG_SUCHWOERTER.airtable": [
+    "tabelle",
+    "datenbank"
+  ],
+  "EINBETTUNG_SUCHWOERTER.googleDokumente": [
+    "dokument",
+    "text"
+  ],
+  "EINBETTUNG_SUCHWOERTER.googleAblage": [
+    "datei"
+  ],
+  "EINBETTUNG_SUCHWOERTER.onedrive": [
+    "dokument"
+  ],
+  "EINBETTUNG_SUCHWOERTER.googlePraesentation": [
+    "präsentation",
+    "folien"
+  ],
+  "EINBETTUNG_SUCHWOERTER.pitch": [
+    "präsentation",
+    "folien"
+  ],
+  "EINBETTUNG_SUCHWOERTER.googleFormulare": [
+    "formular",
+    "umfrage"
+  ],
+  "EINBETTUNG_SUCHWOERTER.typeform": [
+    "formular",
+    "umfrage"
+  ],
+  "EINBETTUNG_SUCHWOERTER.tally": [
+    "formular",
+    "umfrage"
+  ],
+  "EINBETTUNG_SUCHWOERTER.openstreetmap": [
+    "karte",
+    "ort",
+    "stadtplan"
+  ],
+  "EINBETTUNG_SUCHWOERTER.codepen": [
+    "spielwiese"
+  ],
+  "EINBETTUNG_SUCHWOERTER.codesandbox": [
+    "spielwiese"
+  ],
+  "EINBETTUNG_SUCHWOERTER.stackblitz": [
+    "spielwiese"
+  ],
+  "EINBETTUNG_SUCHWOERTER.jsfiddle": [
+    "spielwiese"
+  ],
+  "EINBETTUNG_SUCHWOERTER.seite": [
+    "webseite",
+    "seite"
+  ]
+}

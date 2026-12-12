@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<title>Feder auf Blatt</title>
+<defs><radialGradient id="g" cx="0.35" cy="0.3" r="0.9"><stop offset="0" stop-color="#2a4176"/><stop offset="1" stop-color="#05080f"/></radialGradient><linearGradient id="p" x1="0" y1="0" x2="1" y2="0.3"><stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#ebe0c9"/></linearGradient><linearGradient id="o" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b07f22"/><stop offset="0.16" stop-color="#f6d991"/><stop offset="0.3" stop-color="#fff3cf"/><stop offset="0.5" stop-color="#e0ae4c"/><stop offset="0.8" stop-color="#b07f22"/><stop offset="1" stop-color="#6c4a08"/></linearGradient><linearGradient id="l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#04060b"/><stop offset="0.1" stop-color="#161d2e"/><stop offset="0.22" stop-color="#7d889e"/><stop offset="0.29" stop-color="#eef2f8"/><stop offset="0.36" stop-color="#6a7590"/><stop offset="0.52" stop-color="#161d2e"/><stop offset="0.8" stop-color="#07090f"/><stop offset="0.93" stop-color="#2a3552"/><stop offset="1" stop-color="#0e1320"/></linearGradient></defs>
+<rect width="64" height="64" rx="14" fill="url(#g)"/>
+<g transform="rotate(-4 32 32)"><rect x="13" y="11" width="34" height="42" rx="2.5" fill="url(#p)"/>
+<path d="M18 18H32M18 24H41M18 30H38" stroke="#b4bccb" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M18 18H32" stroke="#1c2d55" stroke-width="3.4" stroke-linecap="round"/></g>
+<path d="M17 45Q20 39 22 44T27 43T31 44" fill="none" stroke="#1d3a8c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(31 44) rotate(30)">
+<path d="M0 1L4.600 -10H-4.600Z" fill="url(#o)"/>
+<path d="M-5 -10V-35Q-5 -40 0 -40Q5 -40 5 -35V-10Z" fill="url(#l)"/>
+<rect x="-5" y="-13" width="10" height="2.600" fill="url(#o)"/>
+<path d="M0 -19V-35" stroke="#e0ae4c" stroke-width="1.300" stroke-linecap="round"/>
+</g>
+</svg>

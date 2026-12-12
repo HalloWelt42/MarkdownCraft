@@ -1,0 +1,38 @@
+/*
+ * Links im Inhalt: intern in Linkfarbe mit deutlicher, ruhiger Unterkante (--kt-unterkante aus inhalt.css),
+ * beim Überfahren in Textfarbe; extern zusätzlich mit kleinem Pfeil; fehlendes Ziel gestrichelt in Gefahrfarbe.
+ * Farben nur über --kt-*; Kontrast der Unterkanten geprüft in tests/markdown-linkkontrast.test.ts.
+ * Die Grundform gilt für jeden Link im Inhalt (auch die Ersatzlinks der Medien), die Zustände für Seitenlinks.
+ */
+.kt-inhalt a {
+  color: var(--kt-link);
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-color: var(--kt-unterkante);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.kt-inhalt a:hover { text-decoration-color: var(--kt-text); }
+.kt-inhalt a.kt-link:has(.kt-link-fehlt) {
+  text-decoration-style: dashed;
+  text-decoration-color: var(--kt-gefahr);
+}
+.kt-inhalt .kt-link-pfeil {
+  margin-left: 0.15em;
+  font-size: 0.6em;
+  vertical-align: 0.2em;
+  color: var(--kt-text-gedimmt);
+}
+
+@media print {
+  .kt-inhalt a { color: inherit; text-decoration-color: currentColor; }
+}
+
+/* Angebot "Seite anlegen" an einem Link mit fehlendem Ziel */
+/* Lage aus menues/lage.ts (Abstand dort, kein Rand hier), über Griffen und Rand der Tabelle. */
+.kt-link-anlegen {
+  position: fixed;
+  z-index: 40;
+  font-family: var(--kt-schrift-ui);
+}
+.kt-link-anlegen .kt-menue-eintrag > i { color: var(--kt-symbol); }

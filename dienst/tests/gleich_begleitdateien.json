@@ -1,0 +1,609 @@
+{
+  "hinweis": "Der Spiegel der Seiten (Kommentare unter .klartext/kommentare) folgt im Sync-Dienst, in Ordnern im Browser, in der App und ohne Netz im Gerät derselben Regel (docs/SYNC.md, \"Was zu einer Seite gehört\"). Jeder Fall nennt, was vorher im Bereich liegt, die Handlungen der Reihe nach und was danach außerhalb von .klartext/papierkorb liegt; `beiseite` nennt die Spiegeldateien, die in .klartext/papierkorb/<zeitstempel>/ gekommen sind. pytest (tests/test_begleitdateien.py) und vitest (tests/gleich-begleitdateien.test.ts) spielen jeden Fall durch.",
+  "faelle": [
+    {
+      "name": "Umbenennen nimmt die Kommentare mit",
+      "vorher": {
+        "A.md": "# A\n",
+        ".klartext/kommentare/A.md.json": "a"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "A.md",
+          "nach": "B.md"
+        }
+      ],
+      "nachher": {
+        "B.md": "# A\n",
+        ".klartext/kommentare/B.md.json": "a"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Am Ziel liegen Kommentare einer früheren Seite: Sie kommen beiseite",
+      "vorher": {
+        "A.md": "# A\n",
+        ".klartext/kommentare/A.md.json": "a",
+        ".klartext/kommentare/B.md.json": "alt"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "A.md",
+          "nach": "B.md"
+        }
+      ],
+      "nachher": {
+        "B.md": "# A\n",
+        ".klartext/kommentare/B.md.json": "a"
+      },
+      "beiseite": {
+        ".klartext/kommentare/B.md.json": "alt"
+      }
+    },
+    {
+      "name": "Ohne eigene Kommentare beginnt die Seite am Ziel ohne",
+      "vorher": {
+        "A.md": "# A\n",
+        ".klartext/kommentare/B.md.json": "alt"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "A.md",
+          "nach": "B.md"
+        }
+      ],
+      "nachher": {
+        "B.md": "# A\n"
+      },
+      "beiseite": {
+        ".klartext/kommentare/B.md.json": "alt"
+      }
+    },
+    {
+      "name": "Ordner umbenennen nimmt alle Kommentare darunter mit, auch an Seiten ohne lesbaren Text",
+      "vorher": {
+        "P/Plan.md": "# Plan\n",
+        "P/Liste.txt": "eins\n",
+        "P/Bild.png": "png",
+        ".klartext/kommentare/P/Plan.md.json": "plan",
+        ".klartext/kommentare/P/Liste.txt.json": "liste",
+        ".klartext/kommentare/P/Bild.png.json": "bild"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "P",
+          "nach": "Q"
+        }
+      ],
+      "nachher": {
+        "Q/Plan.md": "# Plan\n",
+        "Q/Liste.txt": "eins\n",
+        "Q/Bild.png": "png",
+        ".klartext/kommentare/Q/Plan.md.json": "plan",
+        ".klartext/kommentare/Q/Liste.txt.json": "liste",
+        ".klartext/kommentare/Q/Bild.png.json": "bild"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Die Seite ohne Text eines Ordners zieht mit dem Ordner um",
+      "vorher": {
+        "O/Kind.md": "# Kind\n",
+        ".klartext/kommentare/O.md.json": "o",
+        ".klartext/kommentare/O/Kind.md.json": "kind"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "O",
+          "nach": "N"
+        }
+      ],
+      "nachher": {
+        "N/Kind.md": "# Kind\n",
+        ".klartext/kommentare/N.md.json": "o",
+        ".klartext/kommentare/N/Kind.md.json": "kind"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Seite mit Text: Erst der Ordner, dann die Seite, jeder nimmt nur seins mit",
+      "vorher": {
+        "S.md": "# S\n",
+        "S/Kind.md": "# Kind\n",
+        ".klartext/kommentare/S.md.json": "s",
+        ".klartext/kommentare/S/Kind.md.json": "kind"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "S",
+          "nach": "N"
+        },
+        {
+          "art": "verschieben",
+          "von": "S.md",
+          "nach": "N.md"
+        }
+      ],
+      "nachher": {
+        "N.md": "# S\n",
+        "N/Kind.md": "# Kind\n",
+        ".klartext/kommentare/N.md.json": "s",
+        ".klartext/kommentare/N/Kind.md.json": "kind"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Seite mit Text: Erst die Seite, dann der Ordner",
+      "vorher": {
+        "S.md": "# S\n",
+        "S/Kind.md": "# Kind\n",
+        ".klartext/kommentare/S.md.json": "s",
+        ".klartext/kommentare/S/Kind.md.json": "kind"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "S.md",
+          "nach": "N.md"
+        },
+        {
+          "art": "verschieben",
+          "von": "S",
+          "nach": "N"
+        }
+      ],
+      "nachher": {
+        "N.md": "# S\n",
+        "N/Kind.md": "# Kind\n",
+        ".klartext/kommentare/N.md.json": "s",
+        ".klartext/kommentare/N/Kind.md.json": "kind"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Kette a nach b nach c",
+      "vorher": {
+        "a.md": "# a\n",
+        ".klartext/kommentare/a.md.json": "a"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "a.md",
+          "nach": "b.md"
+        },
+        {
+          "art": "verschieben",
+          "von": "b.md",
+          "nach": "c.md"
+        }
+      ],
+      "nachher": {
+        "c.md": "# a\n",
+        ".klartext/kommentare/c.md.json": "a"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Hin und zurück",
+      "vorher": {
+        "a.md": "# a\n",
+        ".klartext/kommentare/a.md.json": "a"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "a.md",
+          "nach": "b.md"
+        },
+        {
+          "art": "verschieben",
+          "von": "b.md",
+          "nach": "a.md"
+        }
+      ],
+      "nachher": {
+        "a.md": "# a\n",
+        ".klartext/kommentare/a.md.json": "a"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Erst eine Seite im Ordner, dann der Ordner",
+      "vorher": {
+        "P/x.md": "# x\n",
+        ".klartext/kommentare/P/x.md.json": "x"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "P/x.md",
+          "nach": "P/y.md"
+        },
+        {
+          "art": "verschieben",
+          "von": "P",
+          "nach": "Q"
+        }
+      ],
+      "nachher": {
+        "Q/y.md": "# x\n",
+        ".klartext/kommentare/Q/y.md.json": "x"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Eine Seite in einen anderen Ordner verschieben",
+      "vorher": {
+        "A.md": "# A\n",
+        "Q/x.md": "# x\n",
+        ".klartext/kommentare/A.md.json": "a"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "A.md",
+          "nach": "Q/A.md"
+        }
+      ],
+      "nachher": {
+        "Q/A.md": "# A\n",
+        "Q/x.md": "# x\n",
+        ".klartext/kommentare/Q/A.md.json": "a"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Nur Groß- und Kleinschreibung: Die Datei zieht mit, nichts kommt beiseite",
+      "vorher": {
+        "notiz.md": "# n\n",
+        ".klartext/kommentare/notiz.md.json": "n"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "notiz.md",
+          "nach": "Notiz.md"
+        }
+      ],
+      "nachher": {
+        "Notiz.md": "# n\n",
+        ".klartext/kommentare/Notiz.md.json": "n"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Umbenennen auf einen Namen, den vorher eine andere Seite hatte",
+      "vorher": {
+        "A.md": "# A\n",
+        "B.md": "# B\n",
+        ".klartext/kommentare/A.md.json": "a",
+        ".klartext/kommentare/B.md.json": "b"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "B.md",
+          "nach": "C.md"
+        },
+        {
+          "art": "verschieben",
+          "von": "A.md",
+          "nach": "B.md"
+        }
+      ],
+      "nachher": {
+        "B.md": "# A\n",
+        "C.md": "# B\n",
+        ".klartext/kommentare/B.md.json": "a",
+        ".klartext/kommentare/C.md.json": "b"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Eine neue Seite beginnt ohne die Kommentare einer früheren gleichen Namens",
+      "vorher": {
+        "Start.md": "# Start\n",
+        ".klartext/kommentare/Neu.md.json": "alt"
+      },
+      "handlungen": [
+        {
+          "art": "neue_seite",
+          "pfad": "Neu.md",
+          "text": "# Neu\n"
+        }
+      ],
+      "nachher": {
+        "Start.md": "# Start\n",
+        "Neu.md": "# Neu\n"
+      },
+      "beiseite": {
+        ".klartext/kommentare/Neu.md.json": "alt"
+      }
+    },
+    {
+      "name": "Nach dem Umbenennen entsteht unter dem alten Namen eine neue Seite",
+      "vorher": {
+        "A.md": "# A\n",
+        ".klartext/kommentare/A.md.json": "a"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "A.md",
+          "nach": "B.md"
+        },
+        {
+          "art": "neue_seite",
+          "pfad": "A.md",
+          "text": "# Neu\n"
+        }
+      ],
+      "nachher": {
+        "A.md": "# Neu\n",
+        "B.md": "# A\n",
+        ".klartext/kommentare/B.md.json": "a"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Das erste Speichern der Seite ohne Text behält ihre Kommentare",
+      "vorher": {
+        "O/Kind.md": "# Kind\n",
+        ".klartext/kommentare/O.md.json": "o"
+      },
+      "handlungen": [
+        {
+          "art": "schreiben",
+          "pfad": "O.md",
+          "text": "Text\n"
+        }
+      ],
+      "nachher": {
+        "O.md": "Text\n",
+        "O/Kind.md": "# Kind\n",
+        ".klartext/kommentare/O.md.json": "o"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Eine Kopie beginnt ohne Kommentare, das Original behält seine",
+      "vorher": {
+        "A.md": "# A\n",
+        "A/Kind.md": "# Kind\n",
+        ".klartext/kommentare/A.md.json": "a",
+        ".klartext/kommentare/A/Kind.md.json": "kind",
+        ".klartext/kommentare/K.md.json": "alt",
+        ".klartext/kommentare/K/Kind.md.json": "alt kind"
+      },
+      "handlungen": [
+        {
+          "art": "kopieren",
+          "von": "A.md",
+          "nach": "K.md"
+        },
+        {
+          "art": "kopieren",
+          "von": "A",
+          "nach": "K"
+        }
+      ],
+      "nachher": {
+        "A.md": "# A\n",
+        "A/Kind.md": "# Kind\n",
+        "K.md": "# A\n",
+        "K/Kind.md": "# Kind\n",
+        ".klartext/kommentare/A.md.json": "a",
+        ".klartext/kommentare/A/Kind.md.json": "kind"
+      },
+      "beiseite": {
+        ".klartext/kommentare/K.md.json": "alt",
+        ".klartext/kommentare/K/Kind.md.json": "alt kind"
+      }
+    },
+    {
+      "name": "Der Papierkorb lässt die Kommentare liegen",
+      "vorher": {
+        "A.md": "# A\n",
+        "B.md": "# B\n",
+        ".klartext/kommentare/A.md.json": "a"
+      },
+      "handlungen": [
+        {
+          "art": "papierkorb",
+          "pfad": "A.md"
+        }
+      ],
+      "nachher": {
+        "B.md": "# B\n",
+        ".klartext/kommentare/A.md.json": "a"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Nach dem Papierkorb entsteht eine neue Seite gleichen Namens",
+      "vorher": {
+        "A.md": "# A\n",
+        ".klartext/kommentare/A.md.json": "a"
+      },
+      "handlungen": [
+        {
+          "art": "papierkorb",
+          "pfad": "A.md"
+        },
+        {
+          "art": "neue_seite",
+          "pfad": "A.md",
+          "text": "# Neu\n"
+        }
+      ],
+      "nachher": {
+        "A.md": "# Neu\n"
+      },
+      "beiseite": {
+        ".klartext/kommentare/A.md.json": "a"
+      }
+    },
+    {
+      "name": "Umbenennen auf den Namen einer Seite im Papierkorb",
+      "vorher": {
+        "A.md": "# A\n",
+        "B.md": "# B\n",
+        ".klartext/kommentare/A.md.json": "a",
+        ".klartext/kommentare/B.md.json": "b"
+      },
+      "handlungen": [
+        {
+          "art": "papierkorb",
+          "pfad": "B.md"
+        },
+        {
+          "art": "verschieben",
+          "von": "A.md",
+          "nach": "B.md"
+        }
+      ],
+      "nachher": {
+        "B.md": "# A\n",
+        ".klartext/kommentare/B.md.json": "a"
+      },
+      "beiseite": {
+        ".klartext/kommentare/B.md.json": "b"
+      }
+    },
+    {
+      "name": "Ordner umbenennen nimmt die Kommentare einer Seite im Papierkorb mit",
+      "vorher": {
+        "P/x.md": "# x\n",
+        "P/y.md": "# y\n",
+        ".klartext/kommentare/P/x.md.json": "x",
+        ".klartext/kommentare/P/y.md.json": "y"
+      },
+      "handlungen": [
+        {
+          "art": "papierkorb",
+          "pfad": "P/y.md"
+        },
+        {
+          "art": "verschieben",
+          "von": "P",
+          "nach": "Q"
+        }
+      ],
+      "nachher": {
+        "Q/x.md": "# x\n",
+        ".klartext/kommentare/Q/x.md.json": "x",
+        ".klartext/kommentare/Q/y.md.json": "y"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Ordner ohne Seite mit Text auf einen Namen mit Kommentaren einer früheren Seite",
+      "vorher": {
+        "O/Kind.md": "# Kind\n",
+        ".klartext/kommentare/O.md.json": "o",
+        ".klartext/kommentare/N.md.json": "alt"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "O",
+          "nach": "N"
+        }
+      ],
+      "nachher": {
+        "N/Kind.md": "# Kind\n",
+        ".klartext/kommentare/N.md.json": "o"
+      },
+      "beiseite": {
+        ".klartext/kommentare/N.md.json": "alt"
+      }
+    },
+    {
+      "name": "Ordner ohne eigene Kommentare auf einen Namen mit Kommentaren einer früheren Seite",
+      "vorher": {
+        "O/Kind.md": "# Kind\n",
+        ".klartext/kommentare/N.md.json": "alt"
+      },
+      "handlungen": [
+        {
+          "art": "verschieben",
+          "von": "O",
+          "nach": "N"
+        }
+      ],
+      "nachher": {
+        "N/Kind.md": "# Kind\n"
+      },
+      "beiseite": {
+        ".klartext/kommentare/N.md.json": "alt"
+      }
+    },
+    {
+      "name": "Ein neuer Ordner beginnt ohne die Kommentare einer früheren Seite gleichen Namens",
+      "vorher": {
+        "A.md": "# A\n",
+        ".klartext/kommentare/N.md.json": "alt"
+      },
+      "handlungen": [
+        {
+          "art": "ordner_anlegen",
+          "pfad": "N"
+        }
+      ],
+      "nachher": {
+        "A.md": "# A\n"
+      },
+      "beiseite": {
+        ".klartext/kommentare/N.md.json": "alt"
+      }
+    },
+    {
+      "name": "Der Ordner für Unterseiten einer Seite mit Text lässt ihre Kommentare",
+      "vorher": {
+        "P.md": "# P\n",
+        ".klartext/kommentare/P.md.json": "p"
+      },
+      "handlungen": [
+        {
+          "art": "ordner_anlegen",
+          "pfad": "P"
+        }
+      ],
+      "nachher": {
+        "P.md": "# P\n",
+        ".klartext/kommentare/P.md.json": "p"
+      },
+      "beiseite": {}
+    },
+    {
+      "name": "Die Kopie eines Ordners ohne Seite mit Text beginnt ohne Kommentare",
+      "vorher": {
+        "O/Kind.md": "# Kind\n",
+        ".klartext/kommentare/O.md.json": "o",
+        ".klartext/kommentare/K.md.json": "alt"
+      },
+      "handlungen": [
+        {
+          "art": "kopieren",
+          "von": "O",
+          "nach": "K"
+        }
+      ],
+      "nachher": {
+        "O/Kind.md": "# Kind\n",
+        "K/Kind.md": "# Kind\n",
+        ".klartext/kommentare/O.md.json": "o"
+      },
+      "beiseite": {
+        ".klartext/kommentare/K.md.json": "alt"
+      }
+    }
+  ]
+}

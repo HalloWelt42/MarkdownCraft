@@ -1,0 +1,323 @@
+/*
+ * Blöcke: Tabellen, Code, Formeln, Diagramme aus Text, SVG.
+ * Farben nur über --kt-*, Maße in rem oder über die Dichte. Auswahl und Fokus über Fläche, nie über Rahmen.
+ */
+
+/* ---------- Werkzeuge beim Überfahren ---------- */
+
+/* Oben und rechts derselbe Abstand: quelltext-ansicht.ts misst ihn rechts, um niedrige Grafiken zu erkennen. */
+.kt-block-werkzeuge {
+  position: absolute; top: var(--kt-abstand-2); right: var(--kt-abstand-2); z-index: 5;
+  opacity: 0; pointer-events: none; transition: opacity 0.12s;
+}
+:hover > .kt-block-werkzeuge, :focus-within > .kt-block-werkzeuge,
+[data-dichte='dicht'] .kt-block-werkzeuge { opacity: 1; pointer-events: auto; }
+.kt-block-werkzeuge .kt-symbolknopf { width: calc(var(--kt-knopf) - 0.25rem); height: calc(var(--kt-knopf) - 0.25rem); font-size: 0.8rem; }
+
+.kt-block-schwebend { z-index: 40; }
+/* Lange Menüs (Kontextmenü, Blockmenü) rollen in sich, statt aus dem Bild zu ragen. */
+.kt-block-schwebend.kt-menue { max-height: calc(var(--kt-sichtbar-hoehe, 100dvh) - 0.5rem); overflow-y: auto; overscroll-behavior: contain; }
+.kt-menue-gruppe { padding-left: var(--kt-abstand-4); }
+.kt-menue-gruppe[hidden] { display: none; }
+.kt-menue-kuerzel { font-variant-numeric: tabular-nums; }
+.kt-block-menue-reihe { display: flex; flex-wrap: wrap; gap: 2px; padding: 0 var(--kt-abstand-2) var(--kt-abstand-1); }
+.kt-block-farbknopf {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.625rem; height: 1.625rem; padding: 0; border: 0; border-radius: 4px; background: transparent;
+}
+.kt-block-farbknopf:hover, .kt-block-farbknopf:focus-visible { background: var(--kt-flaeche-hover); }
+.kt-block-farbknopf.aktiv { background: var(--kt-flaeche-aktiv); }
+.kt-block-farbmuster { width: 1rem; height: 1rem; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--kt-linie); }
+.kt-block-farbmuster.ohne {
+  background: linear-gradient(135deg, transparent 44%, var(--kt-gefahr) 44%, var(--kt-gefahr) 56%, transparent 56%), var(--kt-flaeche-inhalt);
+}
+
+/* ---------- Tabellen ---------- */
+
+.tableWrapper { overflow-x: auto; margin: var(--kt-block-abstand) 0; padding: 0.125rem 0; }
+table.kt-tabelle { border-collapse: collapse; table-layout: fixed; margin: 0; }
+table.kt-tabelle td, table.kt-tabelle th {
+  position: relative; min-width: 3rem; padding: var(--kt-abstand-1) var(--kt-abstand-2);
+  border: 1px solid var(--kt-linie-stark); vertical-align: top; text-align: left; box-sizing: border-box;
+}
+table.kt-tabelle th { background: var(--kt-flaeche-leiste); font-weight: 600; }
+table.kt-tabelle td > *:first-child, table.kt-tabelle th > *:first-child { margin-top: 0; }
+table.kt-tabelle td > *:last-child, table.kt-tabelle th > *:last-child { margin-bottom: 0; }
+table.kt-tabelle p { margin: 0; }
+
+table.kt-tabelle .kt-zelle-grau { background: var(--kt-mark-grau); }
+table.kt-tabelle .kt-zelle-braun { background: var(--kt-mark-braun); }
+table.kt-tabelle .kt-zelle-orange { background: var(--kt-mark-orange); }
+table.kt-tabelle .kt-zelle-gelb { background: var(--kt-mark-gelb); }
+table.kt-tabelle .kt-zelle-gruen { background: var(--kt-mark-gruen); }
+table.kt-tabelle .kt-zelle-blau { background: var(--kt-mark-blau); }
+table.kt-tabelle .kt-zelle-lila { background: var(--kt-mark-lila); }
+table.kt-tabelle .kt-zelle-pink { background: var(--kt-mark-pink); }
+table.kt-tabelle .kt-zelle-rot { background: var(--kt-mark-rot); }
+
+table.kt-tabelle .selectedCell::after {
+  content: ''; position: absolute; inset: 0; background: var(--kt-auswahl); pointer-events: none;
+}
+table.kt-tabelle .column-resize-handle {
+  position: absolute; top: 0; right: -2px; bottom: -1px; width: 3px; background: var(--kt-ablage-linie); pointer-events: none;
+}
+.ProseMirror.resize-cursor { cursor: col-resize; }
+
+table.kt-kopf-haftet > tbody > tr:first-child { position: relative; z-index: 2; transform: translateY(var(--kt-kopf-versatz, 0)); }
+
+.kt-tabelle-griff, .kt-tabelle-rand {
+  position: fixed; z-index: 30; display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 4px; background: var(--kt-flaeche-hover); color: var(--kt-symbol);
+  font-size: 0.6rem; line-height: 1;
+}
+.kt-tabelle-griff[hidden], .kt-tabelle-rand[hidden] { display: none; }
+.kt-tabelle-griff { z-index: 31; }
+.kt-tabelle-griff:hover, .kt-tabelle-griff:focus-visible,
+.kt-tabelle-rand:hover, .kt-tabelle-rand:focus-visible { background: var(--kt-flaeche-aktiv); color: var(--kt-text); }
+.kt-tabelle-griff.spalte { width: 1.5rem; height: 0.875rem; }
+.kt-tabelle-griff.zeile { width: 0.875rem; height: 1.5rem; }
+.kt-tabelle-griff.spalte, .kt-tabelle-griff.zeile { cursor: grab; touch-action: none; }
+.kt-tabelle-griff.zelle { z-index: 32; width: 1.125rem; height: 1.125rem; background: var(--kt-flaeche-schwebend); }
+.kt-tabelle-griff.zelle:hover { background: var(--kt-flaeche-hover); }
+.kt-tabelle-griff.weg { width: 0.875rem; height: 0.875rem; background: transparent; }
+.kt-tabelle-griff.weg:hover, .kt-tabelle-griff.weg:focus-visible { background: var(--kt-flaeche-hover); color: var(--kt-gefahr); }
+
+/*
+ * Rand beim Bearbeiten: Plus-Leisten unten und rechts, Ecke zum Ziehen der Größe. Der Tabellenrahmen hält
+ * ihren Platz frei, damit sie mitrollen und nichts verdecken; mit dem Finger ist er so dick wie ein Tippziel.
+ */
+:root { --kt-tabelle-rand: max(0.875rem, var(--kt-tippziel)); }
+.ProseMirror[contenteditable='true'] .tableWrapper {
+  padding-right: calc(var(--kt-tabelle-rand) + 0.25rem); padding-bottom: calc(var(--kt-tabelle-rand) + 0.25rem);
+}
+.kt-tabelle-rand { opacity: 0.75; }
+.kt-tabelle-rand:hover, .kt-tabelle-rand:focus-visible { opacity: 1; }
+.kt-tabelle-rand.unten { height: var(--kt-tabelle-rand); }
+.kt-tabelle-rand.rechts { width: var(--kt-tabelle-rand); }
+.kt-tabelle-rand.ecke { cursor: nwse-resize; touch-action: none; }
+
+/* Mit dem Finger: Griffe, Papierkorb und Rand treffen auf voller Tippfläche, ohne größer auszusehen */
+@media (pointer: coarse) {
+  .kt-tabelle-rand { background-clip: content-box; }
+  .kt-tabelle-rand.unten, .kt-tabelle-rand.ecke { padding-bottom: calc(var(--kt-tabelle-rand) - 1.25rem); }
+  .kt-tabelle-rand.rechts, .kt-tabelle-rand.ecke { padding-right: calc(var(--kt-tabelle-rand) - 1.25rem); }
+  .kt-tabelle-griff::before {
+    content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: max(100%, var(--kt-tippziel)); height: max(100%, var(--kt-tippziel));
+  }
+}
+
+/*
+ * Mit dem Finger: Spaltengriff und Papierkorb stehen mit voller Tippfläche über der Tabelle. Der Rahmen hält
+ * diesen Streifen beim Bearbeiten immer frei, wie rechts und unten den Rand. So verdecken die Griffe nie die Zeile
+ * darüber, und nichts springt, wenn die Schreibmarke in die Tabelle kommt oder sie verlässt. Der Streifen ersetzt den
+ * Blockabstand, damit es nicht mehr Luft wird als nötig.
+ */
+@media screen and (pointer: coarse) {
+  .ProseMirror[contenteditable='true'] .tableWrapper { margin-top: 0; padding-top: var(--kt-tippziel); }
+}
+/* Langes Drücken auf eine Zelle öffnet ihr Menü: so lange weder Textauswahl noch Menü des Geräts */
+body.kt-tabelle-langdruck .ProseMirror :is(td, th) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.kt-tabelle-zell-toenung { position: fixed; z-index: 29; pointer-events: none; background: var(--kt-auswahl); }
+.kt-tabelle-zell-toenung[hidden] { display: none; }
+/* Zellauswahl am Finger: Leiste unten, über der Bildschirmtastatur und dem sicheren Rand */
+.kt-tabelle-zellwahl {
+  position: fixed; z-index: 45; left: var(--kt-abstand-3); right: var(--kt-abstand-3);
+  bottom: calc(var(--kt-tastatur, 0px) + env(safe-area-inset-bottom, 0px) + var(--kt-abstand-3));
+  width: max-content; max-width: calc(100% - 2 * var(--kt-abstand-3)); margin: 0 auto; overflow-x: auto;
+}
+.kt-tabelle-zellwahl-anzahl { padding: 0 var(--kt-abstand-2); font-size: 0.875rem; white-space: nowrap; color: var(--kt-text-gedimmt); font-variant-numeric: tabular-nums; }
+.kt-tabelle-zellwahl .kt-knopf { flex: none; }
+
+/* Beim Ziehen: Vorschau, Einfügelinie, neue Größe, und was der Papierkorb entfernt */
+.kt-tabelle-vorschau {
+  position: fixed; z-index: 45; pointer-events: none; opacity: 0.6; filter: blur(0.3px);
+  background: var(--kt-flaeche-inhalt); box-shadow: var(--kt-schatten);
+}
+.kt-tabelle-vorschau table.kt-tabelle { table-layout: auto; }
+.kt-tabelle-einfuegelinie { position: fixed; z-index: 46; pointer-events: none; width: 2px; height: 2px; background: var(--kt-ablage-linie); }
+.kt-tabelle-einfuegelinie[hidden] { display: none; }
+.kt-tabelle-groesse-vorschau { position: fixed; z-index: 29; pointer-events: none; background: var(--kt-auswahl); }
+.kt-tabelle-groesse-anzeige {
+  position: fixed; z-index: 46; pointer-events: none; padding: var(--kt-abstand-1) var(--kt-abstand-2);
+  font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.kt-tabelle-weg-vorschau {
+  position: fixed; z-index: 29; pointer-events: none; background: var(--kt-gefahr-flaeche); opacity: 0.7;
+}
+.kt-tabelle-weg-vorschau[hidden] { display: none; }
+body.kt-tabelle-zieht, body.kt-tabelle-zieht * { cursor: grabbing; user-select: none; }
+body.kt-tabelle-zieht-ecke, body.kt-tabelle-zieht-ecke * { cursor: nwse-resize; }
+
+/* Raster beim Anlegen: Größe antippen, Kopfzeile darunter */
+.kt-tabellen-raster { display: flex; flex-direction: column; gap: var(--kt-abstand-2); padding: var(--kt-abstand-2); }
+.kt-tabellen-raster-groesse { font-size: 0.8rem; color: var(--kt-text-gedimmt); font-variant-numeric: tabular-nums; }
+.kt-tabellen-raster-feld {
+  --kt-raster-zelle: max(1.25rem, var(--kt-tippziel));
+  display: grid; grid-template-columns: repeat(var(--kt-raster-spalten), var(--kt-raster-zelle)); gap: 2px;
+}
+.kt-tabellen-raster-zelle {
+  width: var(--kt-raster-zelle); height: var(--kt-raster-zelle); padding: 0; border: 0; border-radius: 2px;
+  /* Linienfarbe statt Hover-Fläche: Auf der schwebenden Fläche dunkler Schemata wäre das Raster sonst kaum zu sehen */
+  background: var(--kt-linie);
+}
+.kt-tabellen-raster-zelle.gewaehlt { background: var(--kt-akzent-flaeche); }
+.kt-tabellen-raster-zelle.gewaehlt.ende { background: var(--kt-ablage-linie); }
+.kt-tabellen-raster-kopf { align-self: flex-start; gap: var(--kt-abstand-2); }
+.kt-knopf.kt-tabellen-raster-kopf.aktiv { background: var(--kt-flaeche-aktiv); }
+.kt-tabellen-raster-kopf:not(.aktiv) .fa-check { visibility: hidden; }
+
+/* ---------- Code ---------- */
+
+.kt-code { position: relative; margin: var(--kt-block-abstand) 0; }
+/*
+ * Zeilenumbruch je Block: Vorgabe ist Umbruch, wie ProseMirror ihn für jedes pre setzt (`.ProseMirror pre`,
+ * gleich spezifisch und erst zur Laufzeit eingefügt; darum widerspricht ihm die Grundregel nicht). Nur ein Block, der
+ * seitlich rollt, trägt eine Klasse, und die Regel dafür ist spezifischer.
+ */
+.kt-code pre {
+  margin: 0; padding: var(--kt-abstand-3) var(--kt-abstand-4); border-radius: 4px; overflow-x: auto;
+  background: var(--kt-flaeche-code); color: var(--kt-syn-text);
+  font-family: var(--kt-schrift-code); font-size: 0.85em; line-height: 1.55; tab-size: 2;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.kt-code.rollt pre { white-space: pre; overflow-wrap: normal; }
+.kt-code pre code { font: inherit; color: inherit; background: none; padding: 0; }
+.kt-code-sprache { min-height: calc(var(--kt-knopf) - 0.25rem); padding: 0 var(--kt-abstand-2); font-size: 0.8rem; color: var(--kt-text-gedimmt); }
+.kt-code-sprachwahl { width: 14rem; display: flex; flex-direction: column; gap: var(--kt-abstand-1); }
+.kt-code-sprachliste { max-height: 16rem; overflow-y: auto; }
+
+/* Ausgabe eines Laufs: eigene ruhige Fläche unter dem Block, nicht Teil des Dokuments. */
+.kt-code-ausgabe {
+  margin-top: 2px; padding: var(--kt-abstand-2) var(--kt-abstand-4) var(--kt-abstand-3); border-radius: 4px;
+  background: var(--kt-flaeche-leiste); color: var(--kt-text); font-size: 0.85em; line-height: 1.55;
+}
+.kt-code-ausgabe-kopf {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--kt-abstand-1) var(--kt-abstand-3);
+  min-height: calc(var(--kt-knopf) - 0.25rem); color: var(--kt-text-gedimmt); font-size: 0.8rem;
+}
+.kt-code-ausgabe-titel { display: inline-flex; align-items: center; gap: var(--kt-abstand-2); font-weight: 600; }
+.kt-code-ausgabe-status { display: inline-flex; align-items: center; gap: var(--kt-abstand-2); font-variant-numeric: tabular-nums; }
+.kt-code-ausgabe-aktionen { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+.kt-code-ausgabe-aktionen .kt-knopf { min-height: calc(var(--kt-knopf) - 0.25rem); padding: 0 var(--kt-abstand-2); font-size: 0.8rem; }
+.kt-code-ausgabe-aktionen .kt-symbolknopf { width: calc(var(--kt-knopf) - 0.25rem); height: calc(var(--kt-knopf) - 0.25rem); font-size: 0.8rem; }
+/* Die Regeln für das pre des Blocks (.kt-code pre, .kt-inhalt pre) gelten hier nicht: kein eigener Kasten, Farbe geerbt. */
+.kt-code .kt-code-ausgabe-inhalt > * { margin: var(--kt-abstand-1) 0 0; }
+.kt-code .kt-code-ausgabe pre {
+  max-height: 20rem; margin: 0; padding: 0; border-radius: 0; overflow: auto; background: none; color: inherit;
+  font-family: var(--kt-schrift-code); font-size: 1em; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
+}
+.kt-code .kt-code-ausgabe-inhalt > pre { margin-top: var(--kt-abstand-1); }
+.kt-code .kt-code-ausgabe pre.kt-code-ausgabe-hinweise, .kt-code-ausgabe-hinweis { color: var(--kt-text-gedimmt); }
+.kt-code-ausgabe-hinweis { font-size: 0.9em; }
+.kt-code-ausgabe-fehler { color: var(--kt-gefahr); }
+.kt-knopf.kt-code-ausgabe-zeile {
+  min-height: 0; margin: 0 0 var(--kt-abstand-1) calc(-1 * var(--kt-abstand-2)); padding: 0 var(--kt-abstand-2);
+  color: var(--kt-gefahr); font-size: 0.8rem; font-weight: 600;
+}
+
+.kt-code .hljs-comment, .kt-code .hljs-quote { color: var(--kt-syn-kommentar); font-style: italic; }
+.kt-code .hljs-keyword, .kt-code .hljs-selector-tag, .kt-code .hljs-literal, .kt-code .hljs-doctag { color: var(--kt-syn-schluessel); }
+.kt-code .hljs-string, .kt-code .hljs-regexp, .kt-code .hljs-addition { color: var(--kt-syn-zeichenkette); }
+.kt-code .hljs-number { color: var(--kt-syn-zahl); }
+.kt-code .hljs-title, .kt-code .hljs-section { color: var(--kt-syn-funktion); }
+.kt-code .hljs-type, .kt-code .hljs-built_in, .kt-code .hljs-class { color: var(--kt-syn-typ); }
+.kt-code .hljs-variable, .kt-code .hljs-template-variable, .kt-code .hljs-params { color: var(--kt-syn-variable); }
+.kt-code .hljs-attr, .kt-code .hljs-attribute, .kt-code .hljs-name, .kt-code .hljs-selector-attr,
+.kt-code .hljs-selector-class, .kt-code .hljs-selector-id, .kt-code .hljs-property { color: var(--kt-syn-attribut); }
+.kt-code .hljs-operator, .kt-code .hljs-punctuation, .kt-code .hljs-symbol, .kt-code .hljs-bullet { color: var(--kt-syn-operator); }
+.kt-code .hljs-meta, .kt-code .hljs-tag, .kt-code .hljs-link { color: var(--kt-syn-meta); }
+.kt-code .hljs-deletion { color: var(--kt-gefahr); }
+.kt-code .hljs-emphasis { font-style: italic; }
+.kt-code .hljs-strong { font-weight: 600; }
+
+/* ---------- Diagramme aus Text und SVG ---------- */
+
+.kt-quelltext-block { position: relative; margin: var(--kt-block-abstand) 0; border-radius: 4px; }
+.ProseMirror[contenteditable='true'] .kt-quelltext-grafik { cursor: pointer; }
+.kt-quelltext-grafik { min-height: 2rem; }
+.kt-quelltext-block.bearbeitet {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--kt-abstand-3); align-items: start;
+  padding: var(--kt-abstand-3); background: var(--kt-flaeche-code);
+}
+.kt-quelltext-block.bearbeitet .kt-block-werkzeuge { display: none; }
+/*
+ * Mit dem Finger: Bei einer niedrigen Grafik lägen die Werkzeuge über ihrer Mitte, und das Tippen, das den
+ * Quelltext öffnen soll, träfe einen Knopf. Dann stehen sie über der Grafik in einem Streifen, den der Block frei hält
+ * wie die Tabelle über sich. Der Streifen ersetzt den Blockabstand.
+ */
+@media screen and (pointer: coarse) {
+  .ProseMirror[contenteditable='true'] .kt-quelltext-block.niedrig { margin-top: 0; padding-top: var(--kt-werkzeuge-hoehe); }
+  .kt-quelltext-block.niedrig > .kt-block-werkzeuge { top: 0; }
+}
+.kt-quelltext-bereich { display: flex; flex-direction: column; gap: var(--kt-abstand-2); min-width: 0; }
+/* Code-Editor (src/editor/code-editor): Aussehen im Thema dort, hier nur die Lage im Block. */
+.kt-code-editor { min-width: 0; }
+.kt-code-editor .cm-editor { width: 100%; }
+.kt-quelltext-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--kt-abstand-1); }
+.kt-quelltext-fuss .kt-code-fertig { margin-left: auto; }
+.kt-quelltext-fuss [hidden] { display: none; }
+.kt-code-befunde { display: flex; flex-direction: column; gap: 1px; max-height: 9rem; overflow-y: auto; }
+.kt-code-befunde[hidden] { display: none; }
+.kt-code-befund {
+  display: flex; align-items: baseline; gap: var(--kt-abstand-2); width: 100%; min-height: var(--kt-tippziel);
+  padding: var(--kt-abstand-1) var(--kt-abstand-2); border: 0; border-radius: 4px; background: var(--kt-gefahr-flaeche);
+  color: var(--kt-text); font: inherit; font-size: 0.85rem; line-height: 1.35; text-align: left; cursor: pointer;
+}
+.kt-code-befund.hinweis { background: var(--kt-flaeche-hover); }
+.kt-code-befund:hover { background: var(--kt-flaeche-aktiv); }
+.kt-code-befund-zeile { flex: 0 0 auto; color: var(--kt-gefahr); font-weight: 600; font-variant-numeric: tabular-nums; }
+.kt-code-befund.hinweis .kt-code-befund-zeile { color: var(--kt-warnung); }
+.kt-code-befund-meldung { min-width: 0; overflow-wrap: anywhere; }
+.kt-quelltext-vorschau { display: flex; flex-direction: column; gap: var(--kt-abstand-2); min-width: 0; }
+.kt-quelltext-stand[hidden] { display: none; }
+@media (max-width: 48rem) {
+  .kt-quelltext-block.bearbeitet { grid-template-columns: minmax(0, 1fr); }
+}
+.kt-quelltext-hinweis {
+  padding: var(--kt-abstand-3) var(--kt-abstand-4); border-radius: 4px;
+  background: var(--kt-flaeche-code); color: var(--kt-text-gedimmt); font-size: 0.875rem; line-height: 1.4;
+}
+.kt-quelltext-hinweis.fehler { background: var(--kt-gefahr-flaeche); color: var(--kt-gefahr); }
+
+.kt-diagramm-svg { display: flex; justify-content: center; overflow-x: auto; }
+.kt-diagramm-svg svg { display: block; }
+
+.kt-svg-rahmen { max-width: 100%; margin: 0 auto; line-height: 0; }
+.kt-svg-rahmen[data-ausrichtung='left'] { margin-left: 0; }
+.kt-svg-rahmen[data-ausrichtung='right'] { margin-right: 0; }
+.kt-svg-rahmen.mit-hintergrund { padding: var(--kt-abstand-3); border-radius: 6px; }
+/* Die Grafik selbst liegt abgeschirmt in .kt-svg-flaeche (eigener Stil dort, siehe integration/svg). */
+.kt-svg-rahmen.hinweis {
+  width: auto; padding: var(--kt-abstand-3) var(--kt-abstand-4); border-radius: 4px; line-height: 1.4;
+  background: var(--kt-flaeche-code); color: var(--kt-text-gedimmt); font-size: 0.875rem;
+}
+
+/* ---------- Formeln ---------- */
+
+.kt-formel { border-radius: 4px; }
+.ProseMirror[contenteditable='true'] .kt-formel { cursor: pointer; }
+.ProseMirror[contenteditable='true'] .kt-formel:hover, .kt-formel.bearbeitet { background: var(--kt-flaeche-hover); }
+.kt-formel.ausgewaehlt { background: var(--kt-auswahl); }
+.kt-formel-text { padding: 0 0.0625rem; }
+.kt-formel-block { display: block; margin: var(--kt-block-abstand) 0; padding: var(--kt-abstand-2); text-align: center; overflow-x: auto; }
+.kt-formel.leer { color: var(--kt-platzhalter); font-size: 0.9em; }
+.kt-formel-feld { width: min(28rem, calc(100vw - 2rem)); padding: var(--kt-abstand-2); display: flex; flex-direction: column; gap: var(--kt-abstand-2); }
+/* Wie die anderen Eingabefelder: feste Linie, der Fokus zeigt sich an der Fläche (Thema des Code-Editors). */
+.kt-formel-eingabe .cm-editor { border: 1px solid var(--kt-linie); }
+.kt-formel-vorschau { min-height: 2rem; padding: var(--kt-abstand-1) var(--kt-abstand-2); overflow-x: auto; }
+.kt-formel-fuss { display: flex; align-items: center; gap: var(--kt-abstand-2); }
+.kt-formel-fuss > span { margin-right: auto; }
+
+@media print {
+  .kt-block-werkzeuge, .kt-tabelle-griff, .kt-tabelle-rand { display: none; }
+  .ProseMirror .tableWrapper { padding-right: 0; padding-bottom: 0; }
+  table.kt-kopf-haftet > tbody > tr:first-child { transform: none; }
+  /* Auf Papier rollt nichts, auch beim Drucken über den Browser und im HTML-Export ohne Druckansicht. */
+  .kt-code.rollt pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+/* Lesen: keine Bearbeitungswerkzeuge */
+.ProseMirror[contenteditable='false'] .kt-quelltext-leiste,
+.ProseMirror[contenteditable='false'] .kt-code-sprache,
+.ProseMirror[contenteditable='false'] .kt-code-umbruch { display: none; }

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MarkdownCraft",
+  "version": "../package.json",
+  "identifier": "io.github.hallowelt42.markdowncraft",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1473",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "MarkdownCraft",
+        "width": 1390,
+        "height": 880,
+        "minWidth": 480,
+        "minHeight": 460,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' asset: http://asset.localhost blob: data: https:; media-src 'self' asset: http://asset.localhost blob: https:; connect-src 'self' ipc: http://ipc.localhost blob: data:; frame-src 'self' asset: http://asset.localhost blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'",
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "category": "Productivity",
+    "resources": {
+      "../vendor/zeichnung/": "zeichnung/",
+      "vorbelegung/": "vorbelegung/",
+      "lizenzen/": "lizenzen/"
+    },
+    "shortDescription": "Markdown-Editor für Ordner und einzelne Dokumente",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "fileAssociations": [
+      {
+        "ext": ["md", "markdown"],
+        "name": "Markdown",
+        "description": "Markdown-Dokument",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "text/markdown",
+        "contentTypes": ["net.daringfireball.markdown"]
+      },
+      {
+        "ext": ["txt"],
+        "name": "Text",
+        "description": "Textdokument",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "text/plain",
+        "contentTypes": ["public.plain-text"]
+      }
+    ]
+  }
+}

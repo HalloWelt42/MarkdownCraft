@@ -1,0 +1,1450 @@
+{
+  "hinweis": "Suche, Seitenbaum und Reihenfolge des Dienstes wie in der App, samt Symbolen von Handschrift und Heften. Die Erwartungen schreibt tests/gleich-wie-app.test.ts (SCHREIBEN=1), pytest und vitest vergleichen beide damit.",
+  "seiten": {
+    "Start.md": "---\ntitle: Willkommen\nicon: 🏠\ntags: [Einstieg, Übersicht]\n---\n# Überblick & Ziele\n\nHier beginnt alles. Siehe [[Projekte/Garten]] und [Rezepte](Rezepte/index.md).\n\n## Erste Schritte\n\nLies **zuerst** die Seite über den Garten, dann die Rezepte.\n",
+    "Projekte.md": "# Projekte\n\nAlle laufenden Vorhaben im Haus und im Garten.\n",
+    "Projekte/Garten.md": "---\ntags:\n  - Garten\n  - Draußen\n---\n# Garten\n\n## Beete\n\nTomaten und Zucchini im Hochbeet. Die Tomaten brauchen Stäbe.\n\n## Rasen\n\nMähen am Samstag, düngen im Frühjahr.\n",
+    "Projekte/Garten/Beete.md": "# Beete\n\nDas Hochbeet steht am Zaun. Erde: Kompost und Sand.\n",
+    "Projekte/assets/Notiz.md": "Kurze Notiz im Anhangordner über Gartenschläuche.\n",
+    "Rezepte/index.md": "# Rezepte\n\nApfelkuchen nach Oma, Brot mit Sauerteig.\n",
+    "Rezepte/Brot.txt": "Sauerteig füttern, dann backen. 250 g Roggenmehl, 10 g Salz.\n",
+    "Rezepte/Kuchen.markdown": "# Apfelkuchen\n\n::: details Zutaten\n- 5 Äpfel\n- 200 g Mehl\n:::\n\nBacken bei 180 Grad.\n",
+    "Notizen/Straße und Maße.md": "# Straße\n\nDie Hauptstraße ist 3 Meter breit. Maße prüfen &amp; notieren.\n",
+    "Technik/README.md": "# Technik\n\nSammlung kleiner Werkzeuge.\n",
+    "Technik/Python Tipps.md": "# Python Tipps\n\n```python\ndef gruss(name):\n    return f\"Hallo {name}\"\n```\n\n| Befehl | Wirkung |\n|---|---|\n| pip install | Paket holen |\n\n<b>Fett</b> im HTML und ein Link <https://example.org>.\n",
+    "Archiv/Alt 10.md": "Zehnte alte Notiz.\n",
+    "Archiv/Alt 2.md": "Zweite alte Notiz.\n",
+    "Reise.md": "# Reise\n\nFahrt nach Norden, Zelt und Kocher einpacken.\n",
+    "Reise.assets/Liste.md": "Packliste für die Reise: Zelt, Schlafsack.\n",
+    "Skizzen/Idee.handschrift.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:kt=\"urn:klartext:handschrift\" viewBox=\"0 0 800 600\" width=\"800\" height=\"600\" kt:fassung=\"1\">\n<title>Handschrift</title>\n<metadata><kt:kopf>{\"fassung\":1,\"breite\":800,\"hoehe\":600,\"papier\":{\"art\":\"blanko\",\"zeilenhoehe\":32},\"symbol\":\"✏️\"}</kt:kopf></metadata>\n<g id=\"tinte\" fill-rule=\"nonzero\">\n</g>\n</svg>\n",
+    "Tagebuch/Start.md": "# Start\n\n🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 Heute begann die Mondfahrt mit Countdown und Jubel, danach kam lange nichts. 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 \n",
+    "Tagebuch/Leer.md": "---\ntitle:\ntitel: Zweiter Titel\n---\nNotiz mit Ballonfahrt.\n",
+    "Tagebuch/Zeichen.md": "Segelflugheute \u001cmit﻿Wind und Sonne.\n",
+    "Skizzen/Leerraum.handschrift.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:kt=\"urn:klartext:handschrift\" viewBox=\"0 0 800 600\" width=\"800\" height=\"600\" kt:fassung=\"1\">\n<title>Handschrift</title>\n<metadata><kt:kopf>{\"fassung\":1,\"breite\":800,\"hoehe\":600,\"papier\":{\"art\":\"blanko\",\"zeilenhoehe\":32},\"symbol\":\" \\t🌱 \"}</kt:kopf></metadata>\n<g id=\"tinte\" fill-rule=\"nonzero\">\n</g>\n</svg>\n",
+    "Skizzen/Kaputt.handschrift.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:kt=\"urn:klartext:handschrift\" viewBox=\"0 0 800 600\" width=\"800\" height=\"600\" kt:fassung=\"1\">\n<title>Handschrift</title>\n<metadata><kt:kopf>{\"fassung\":1,\"breite\":800,\"symbol\":\"🔥\"</kt:kopf></metadata>\n<g id=\"tinte\" fill-rule=\"nonzero\">\n</g>\n</svg>\n",
+    "Skizzen/Lang.handschrift.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:kt=\"urn:klartext:handschrift\" viewBox=\"0 0 800 600\" width=\"800\" height=\"600\" kt:fassung=\"1\">\n<title>Handschrift</title>\n<metadata><kt:kopf>{\"fassung\":1,\"breite\":800,\"hoehe\":600,\"symbol\":\"Viel zu langes Symbol\"}</kt:kopf></metadata>\n<g id=\"tinte\" fill-rule=\"nonzero\">\n</g>\n</svg>\n",
+    "Heft Mathe/a1b2.handschrift.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:kt=\"urn:klartext:handschrift\" viewBox=\"0 0 800 600\" width=\"800\" height=\"600\" kt:fassung=\"1\">\n<title>Handschrift</title>\n<metadata><kt:kopf>{\"fassung\":1,\"breite\":595,\"hoehe\":842,\"fest\":true,\"papier\":{\"art\":\"blanko\",\"zeilenhoehe\":32},\"symbol\":\"🔒\"}</kt:kopf></metadata>\n<g id=\"tinte\" fill-rule=\"nonzero\">\n</g>\n</svg>\n",
+    "Skizzen/Unendlich.handschrift.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:kt=\"urn:klartext:handschrift\" viewBox=\"0 0 800 600\" width=\"800\" height=\"600\" kt:fassung=\"1\">\n<title>Handschrift</title>\n<metadata><kt:kopf>{\"fassung\":1,\"breite\":NaN,\"symbol\":\"🧮\"}</kt:kopf></metadata>\n<g id=\"tinte\" fill-rule=\"nonzero\">\n</g>\n</svg>\n"
+  },
+  "dateien": {
+    "Heft Mathe/heft.json": "{\n  \"fassung\": 1,\n  \"format\": \"a4\",\n  \"lage\": \"hoch\",\n  \"papier\": {\n    \"art\": \"kariert\",\n    \"zeilenhoehe\": 32\n  },\n  \"symbol\": \"📐\",\n  \"seiten\": [\n    \"a1b2.handschrift.svg\"\n  ]\n}\n",
+    "Heft Leer/heft.json": "{\"fassung\": 1, \"symbol\": \"📕\", \"seiten\": [\n",
+    "Heft Rechnen/heft.json": "{\"fassung\": 1, \"papier\": {\"zeilenhoehe\": Infinity}, \"symbol\": \"🔢\", \"seiten\": [\"e5f6.handschrift.svg\"]}\n"
+  },
+  "weitere": [
+    "Heft Leer/c3d4.handschrift.svg",
+    "Heft Rechnen/e5f6.handschrift.svg",
+    "Projekte/assets/bild.png",
+    "Reise.assets/karte.png",
+    ".klartext/begriffe.md",
+    "Sortierung/_Vorlagen.md",
+    "Sortierung/!Wichtig.md",
+    "Sortierung/(alt).md",
+    "Sortierung/2024 Plan.md",
+    "Sortierung/Plan 2.md",
+    "Sortierung/Plan-1.md",
+    "Sortierung/Plan_3.md",
+    "Sortierung/Plan.alt.md",
+    "Sortierung/Plan10.md",
+    "Sortierung/Planung.md",
+    "Sortierung/§ 5 Recht.md",
+    "Sortierung/€ Kosten.md",
+    "Sortierung/~Entwurf.md",
+    "Sortierung/🚀 Start.md",
+    "Sortierung/Adler.md",
+    "Sortierung/Ærger.md",
+    "Sortierung/Affe.md",
+    "Sortierung/Ofen.md",
+    "Sortierung/Øl.md",
+    "Sortierung/Ozean.md",
+    "Sortierung/Œuvre.md",
+    "Sortierung/Lob.md",
+    "Sortierung/Łódź.md",
+    "Sortierung/Lupe.md",
+    "Sortierung/a b.md",
+    "Sortierung/a_b.md",
+    "Sortierung/a-b.md",
+    "Sortierung/a.b.md",
+    "Sortierung/ab.md",
+    "Sortierung/a1.md",
+    "Sortierung/Kapitel ½.md",
+    "Sortierung/Kapitel 9.md",
+    "Sortierung/Notiz….md",
+    "Sortierung/Notiz..md",
+    "Sortierung/Notiz­buch.md",
+    "Sortierung/Notizen.md"
+  ],
+  "anfragen": [
+    {
+      "anfrage": "garten",
+      "treffer": [
+        {
+          "pfad": "Projekte/Garten.md",
+          "titel": "Garten",
+          "ausschnitt": "Garten Beete Tomaten und Zucchini im Hochbeet. Die Tomaten brauchen Stäbe. Rasen Mähen am Samstag, düngen im",
+          "anker": "garten"
+        },
+        {
+          "pfad": "Start.md",
+          "titel": "Willkommen",
+          "ausschnitt": "Überblick & Ziele Hier beginnt alles. Siehe Projekte/Garten und Rezepte. Erste Schritte Lies zuerst die Seite über den Garten, dann die Rezepte.",
+          "anker": "überblick--ziele"
+        },
+        {
+          "pfad": "Projekte.md",
+          "titel": "Projekte",
+          "ausschnitt": "Projekte Alle laufenden Vorhaben im Haus und im Garten.",
+          "anker": "projekte"
+        },
+        {
+          "pfad": "Projekte/assets/Notiz.md",
+          "titel": "Notiz",
+          "ausschnitt": "Kurze Notiz im Anhangordner über Gartenschläuche."
+        }
+      ]
+    },
+    {
+      "anfrage": "gärten",
+      "treffer": [
+        {
+          "pfad": "Projekte/Garten.md",
+          "titel": "Garten",
+          "ausschnitt": "Garten Beete Tomaten und Zucchini im Hochbeet. Die Tomaten brauchen Stäbe. Rasen Mähen am Samstag, düngen im",
+          "anker": "garten"
+        },
+        {
+          "pfad": "Start.md",
+          "titel": "Willkommen",
+          "ausschnitt": "Überblick & Ziele Hier beginnt alles. Siehe Projekte/Garten und Rezepte. Erste Schritte Lies zuerst die Seite über den Garten, dann die Rezepte.",
+          "anker": "überblick--ziele"
+        },
+        {
+          "pfad": "Projekte.md",
+          "titel": "Projekte",
+          "ausschnitt": "Projekte Alle laufenden Vorhaben im Haus und im Garten.",
+          "anker": "projekte"
+        }
+      ]
+    },
+    {
+      "anfrage": "Strasse",
+      "treffer": [
+        {
+          "pfad": "Notizen/Straße und Maße.md",
+          "titel": "Straße und Maße",
+          "ausschnitt": "Straße Die Hauptstraße ist 3 Meter breit. Maße prüfen & notieren.",
+          "anker": "straße"
+        }
+      ]
+    },
+    {
+      "anfrage": "Straße",
+      "treffer": [
+        {
+          "pfad": "Notizen/Straße und Maße.md",
+          "titel": "Straße und Maße",
+          "ausschnitt": "Straße Die Hauptstraße ist 3 Meter breit. Maße prüfen & notieren.",
+          "anker": "straße"
+        }
+      ]
+    },
+    {
+      "anfrage": "maße",
+      "treffer": [
+        {
+          "pfad": "Notizen/Straße und Maße.md",
+          "titel": "Straße und Maße",
+          "ausschnitt": "Straße Die Hauptstraße ist 3 Meter breit. Maße prüfen & notieren.",
+          "anker": "straße"
+        }
+      ]
+    },
+    {
+      "anfrage": "tomate",
+      "treffer": [
+        {
+          "pfad": "Projekte/Garten.md",
+          "titel": "Garten",
+          "ausschnitt": "Garten Beete Tomaten und Zucchini im Hochbeet. Die Tomaten brauchen Stäbe. Rasen Mähen am Samstag, düngen im Frühjahr.",
+          "anker": "beete"
+        }
+      ]
+    },
+    {
+      "anfrage": "tomaten zucchini",
+      "treffer": [
+        {
+          "pfad": "Projekte/Garten.md",
+          "titel": "Garten",
+          "ausschnitt": "Garten Beete Tomaten und Zucchini im Hochbeet. Die Tomaten brauchen Stäbe. Rasen Mähen am Samstag, düngen im Frühjahr.",
+          "anker": "beete"
+        }
+      ]
+    },
+    {
+      "anfrage": "tomaten fliegenpilz",
+      "treffer": [
+        {
+          "pfad": "Projekte/Garten.md",
+          "titel": "Garten",
+          "ausschnitt": "Garten Beete Tomaten und Zucchini im Hochbeet. Die Tomaten brauchen Stäbe. Rasen Mähen am Samstag, düngen im Frühjahr.",
+          "anker": "beete"
+        }
+      ]
+    },
+    {
+      "anfrage": "pyhton",
+      "treffer": []
+    },
+    {
+      "anfrage": "Einstieg",
+      "treffer": [
+        {
+          "pfad": "Start.md",
+          "titel": "Willkommen",
+          "ausschnitt": "Überblick & Ziele Hier beginnt alles. Siehe Projekte/Garten und Rezepte. Erste Schritte Lies zuerst die Seite über"
+        }
+      ]
+    },
+    {
+      "anfrage": "willkommen",
+      "treffer": [
+        {
+          "pfad": "Start.md",
+          "titel": "Willkommen",
+          "ausschnitt": "Überblick & Ziele Hier beginnt alles. Siehe Projekte/Garten und Rezepte. Erste Schritte Lies zuerst die Seite über"
+        }
+      ]
+    },
+    {
+      "anfrage": "überblick",
+      "treffer": [
+        {
+          "pfad": "Start.md",
+          "titel": "Willkommen",
+          "ausschnitt": "Überblick & Ziele Hier beginnt alles. Siehe Projekte/Garten und Rezepte. Erste Schritte Lies zuerst die Seite über",
+          "anker": "überblick--ziele"
+        }
+      ]
+    },
+    {
+      "anfrage": "gruss",
+      "treffer": [
+        {
+          "pfad": "Technik/Python Tipps.md",
+          "titel": "Python Tipps",
+          "ausschnitt": "Python Tipps def gruss(name): return f\"Hallo {name}\" Befehl Wirkung --- --- pip install Paket holen Fett im HTML und",
+          "anker": "python-tipps"
+        }
+      ]
+    },
+    {
+      "anfrage": "idee",
+      "treffer": [
+        {
+          "pfad": "Skizzen/Idee.handschrift.svg",
+          "titel": "Idee"
+        }
+      ]
+    },
+    {
+      "anfrage": "gartenschlauch",
+      "treffer": [
+        {
+          "pfad": "Projekte/assets/Notiz.md",
+          "titel": "Notiz",
+          "ausschnitt": "Kurze Notiz im Anhangordner über Gartenschläuche."
+        }
+      ]
+    },
+    {
+      "anfrage": "alt",
+      "treffer": [
+        {
+          "pfad": "Archiv/Alt 10.md",
+          "titel": "Alt 10",
+          "ausschnitt": "Zehnte alte Notiz."
+        },
+        {
+          "pfad": "Archiv/Alt 2.md",
+          "titel": "Alt 2",
+          "ausschnitt": "Zweite alte Notiz."
+        }
+      ]
+    },
+    {
+      "anfrage": "10",
+      "treffer": [
+        {
+          "pfad": "Archiv/Alt 10.md",
+          "titel": "Alt 10",
+          "ausschnitt": "Zehnte alte Notiz."
+        },
+        {
+          "pfad": "Rezepte/Brot.txt",
+          "titel": "Brot",
+          "ausschnitt": "Sauerteig füttern, dann backen. 250 g Roggenmehl, 10 g Salz."
+        }
+      ]
+    },
+    {
+      "anfrage": "kuchen",
+      "treffer": [
+        {
+          "pfad": "Rezepte/Kuchen.markdown",
+          "titel": "Kuchen",
+          "ausschnitt": "Apfelkuchen Zutaten 5 Äpfel 200 g Mehl Backen bei 180 Grad."
+        }
+      ]
+    },
+    {
+      "anfrage": "zelt",
+      "treffer": [
+        {
+          "pfad": "Reise.assets/Liste.md",
+          "titel": "Liste",
+          "ausschnitt": "Packliste für die Reise: Zelt, Schlafsack."
+        },
+        {
+          "pfad": "Reise.md",
+          "titel": "Reise",
+          "ausschnitt": "Reise Fahrt nach Norden, Zelt und Kocher einpacken.",
+          "anker": "reise"
+        }
+      ]
+    },
+    {
+      "anfrage": "a",
+      "treffer": [
+        {
+          "pfad": "Rezepte/Kuchen.markdown",
+          "titel": "Kuchen",
+          "ausschnitt": "Apfelkuchen Zutaten 5 Äpfel 200 g Mehl Backen bei 180 Grad.",
+          "anker": "apfelkuchen"
+        },
+        {
+          "pfad": "Archiv/Alt 10.md",
+          "titel": "Alt 10",
+          "ausschnitt": "Zehnte alte Notiz."
+        },
+        {
+          "pfad": "Archiv/Alt 2.md",
+          "titel": "Alt 2",
+          "ausschnitt": "Zweite alte Notiz."
+        },
+        {
+          "pfad": "Projekte/assets/Notiz.md",
+          "titel": "Notiz",
+          "ausschnitt": "Kurze Notiz im Anhangordner über Gartenschläuche."
+        },
+        {
+          "pfad": "Projekte.md",
+          "titel": "Projekte",
+          "ausschnitt": "Projekte Alle laufenden Vorhaben im Haus und im Garten.",
+          "anker": "projekte"
+        },
+        {
+          "pfad": "Projekte/Garten/Beete.md",
+          "titel": "Beete",
+          "ausschnitt": "Beete Das Hochbeet steht am Zaun. Erde: Kompost und Sand.",
+          "anker": "beete"
+        },
+        {
+          "pfad": "Rezepte/index.md",
+          "titel": "Rezepte",
+          "ausschnitt": "Rezepte Apfelkuchen nach Oma, Brot mit Sauerteig.",
+          "anker": "rezepte"
+        },
+        {
+          "pfad": "Start.md",
+          "titel": "Willkommen",
+          "ausschnitt": "Überblick & Ziele Hier beginnt alles. Siehe Projekte/Garten und Rezepte. Erste Schritte Lies zuerst die Seite über den Garten, dann die Rezepte.",
+          "anker": "überblick--ziele"
+        },
+        {
+          "pfad": "Projekte/Garten.md",
+          "titel": "Garten",
+          "ausschnitt": "im Hochbeet. Die Tomaten brauchen Stäbe. Rasen Mähen am Samstag, düngen im Frühjahr.",
+          "anker": "rasen"
+        }
+      ]
+    },
+    {
+      "anfrage": "&",
+      "treffer": []
+    },
+    {
+      "anfrage": "   ",
+      "treffer": []
+    },
+    {
+      "anfrage": "hochbeet kompost",
+      "treffer": [
+        {
+          "pfad": "Projekte/Garten/Beete.md",
+          "titel": "Beete",
+          "ausschnitt": "Beete Das Hochbeet steht am Zaun. Erde: Kompost und Sand.",
+          "anker": "beete"
+        }
+      ]
+    },
+    {
+      "anfrage": "draussen",
+      "treffer": [
+        {
+          "pfad": "Projekte/Garten.md",
+          "titel": "Garten",
+          "ausschnitt": "Garten Beete Tomaten und Zucchini im Hochbeet. Die Tomaten brauchen Stäbe. Rasen Mähen am Samstag, düngen im"
+        }
+      ]
+    },
+    {
+      "anfrage": "Fett",
+      "treffer": [
+        {
+          "pfad": "Technik/Python Tipps.md",
+          "titel": "Python Tipps",
+          "ausschnitt": "Befehl Wirkung --- --- pip install Paket holen Fett im HTML und ein Link .",
+          "anker": "python-tipps"
+        }
+      ]
+    },
+    {
+      "anfrage": "example",
+      "treffer": []
+    },
+    {
+      "anfrage": "Mondfahrt",
+      "treffer": [
+        {
+          "pfad": "Tagebuch/Start.md",
+          "titel": "Start",
+          "ausschnitt": "🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 Heute begann die Mondfahrt mit Countdown und Jubel, danach kam lange nichts. 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀",
+          "anker": "start"
+        }
+      ]
+    },
+    {
+      "anfrage": "Countdown",
+      "treffer": [
+        {
+          "pfad": "Tagebuch/Start.md",
+          "titel": "Start",
+          "ausschnitt": "🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 Heute begann die Mondfahrt mit Countdown und Jubel, danach kam lange nichts. 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀 🚀",
+          "anker": "start"
+        }
+      ]
+    },
+    {
+      "anfrage": "Ballonfahrt",
+      "treffer": [
+        {
+          "pfad": "Tagebuch/Leer.md",
+          "titel": "Leer",
+          "ausschnitt": "Notiz mit Ballonfahrt."
+        }
+      ]
+    },
+    {
+      "anfrage": "zweiter",
+      "treffer": [
+        {
+          "pfad": "Archiv/Alt 2.md",
+          "titel": "Alt 2",
+          "ausschnitt": "Zweite alte Notiz."
+        }
+      ]
+    },
+    {
+      "anfrage": "Segelflug",
+      "treffer": [
+        {
+          "pfad": "Tagebuch/Zeichen.md",
+          "titel": "Zeichen",
+          "ausschnitt": "Segelflugheute \u001cmit Wind und Sonne."
+        }
+      ]
+    }
+  ],
+  "baeume": [
+    {
+      "anhang": "assets",
+      "reihenfolge": {
+        "": [
+          "Technik",
+          "Start.md"
+        ],
+        "Projekte": [
+          "Garten.md"
+        ]
+      },
+      "baum": [
+        {
+          "titel": "Technik",
+          "art": "seite",
+          "datei": "Technik/README.md",
+          "ordner": "Technik",
+          "kinder": [
+            {
+              "titel": "Python Tipps",
+              "art": "seite",
+              "datei": "Technik/Python Tipps.md",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Willkommen",
+          "art": "seite",
+          "datei": "Start.md",
+          "symbol": "🏠",
+          "kinder": []
+        },
+        {
+          "titel": "Archiv",
+          "art": "seite",
+          "ordner": "Archiv",
+          "kinder": [
+            {
+              "titel": "Alt 2",
+              "art": "seite",
+              "datei": "Archiv/Alt 2.md",
+              "kinder": []
+            },
+            {
+              "titel": "Alt 10",
+              "art": "seite",
+              "datei": "Archiv/Alt 10.md",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Heft Leer",
+          "art": "heft",
+          "ordner": "Heft Leer",
+          "kinder": [
+            {
+              "titel": "c3d4",
+              "art": "handschrift",
+              "datei": "Heft Leer/c3d4.handschrift.svg",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Heft Mathe",
+          "art": "heft",
+          "ordner": "Heft Mathe",
+          "symbol": "📐",
+          "kinder": [
+            {
+              "titel": "a1b2",
+              "art": "handschrift",
+              "datei": "Heft Mathe/a1b2.handschrift.svg",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Heft Rechnen",
+          "art": "heft",
+          "ordner": "Heft Rechnen",
+          "kinder": [
+            {
+              "titel": "e5f6",
+              "art": "handschrift",
+              "datei": "Heft Rechnen/e5f6.handschrift.svg",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Notizen",
+          "art": "seite",
+          "ordner": "Notizen",
+          "kinder": [
+            {
+              "titel": "Straße und Maße",
+              "art": "seite",
+              "datei": "Notizen/Straße und Maße.md",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Projekte",
+          "art": "seite",
+          "datei": "Projekte.md",
+          "ordner": "Projekte",
+          "kinder": [
+            {
+              "titel": "Garten",
+              "art": "seite",
+              "datei": "Projekte/Garten.md",
+              "ordner": "Projekte/Garten",
+              "kinder": [
+                {
+                  "titel": "Beete",
+                  "art": "seite",
+                  "datei": "Projekte/Garten/Beete.md",
+                  "kinder": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "titel": "Reise",
+          "art": "seite",
+          "datei": "Reise.md",
+          "kinder": []
+        },
+        {
+          "titel": "Reise.assets",
+          "art": "seite",
+          "ordner": "Reise.assets",
+          "kinder": [
+            {
+              "titel": "Liste",
+              "art": "seite",
+              "datei": "Reise.assets/Liste.md",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Rezepte",
+          "art": "seite",
+          "datei": "Rezepte/index.md",
+          "ordner": "Rezepte",
+          "kinder": [
+            {
+              "titel": "Brot",
+              "art": "seite",
+              "datei": "Rezepte/Brot.txt",
+              "kinder": []
+            },
+            {
+              "titel": "Kuchen",
+              "art": "seite",
+              "datei": "Rezepte/Kuchen.markdown",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Skizzen",
+          "art": "seite",
+          "ordner": "Skizzen",
+          "kinder": [
+            {
+              "titel": "Idee",
+              "art": "handschrift",
+              "datei": "Skizzen/Idee.handschrift.svg",
+              "symbol": "✏️",
+              "kinder": []
+            },
+            {
+              "titel": "Kaputt",
+              "art": "handschrift",
+              "datei": "Skizzen/Kaputt.handschrift.svg",
+              "kinder": []
+            },
+            {
+              "titel": "Lang",
+              "art": "handschrift",
+              "datei": "Skizzen/Lang.handschrift.svg",
+              "kinder": []
+            },
+            {
+              "titel": "Leerraum",
+              "art": "handschrift",
+              "datei": "Skizzen/Leerraum.handschrift.svg",
+              "symbol": "🌱",
+              "kinder": []
+            },
+            {
+              "titel": "Unendlich",
+              "art": "handschrift",
+              "datei": "Skizzen/Unendlich.handschrift.svg",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Sortierung",
+          "art": "seite",
+          "ordner": "Sortierung",
+          "kinder": [
+            {
+              "titel": "_Vorlagen",
+              "art": "seite",
+              "datei": "Sortierung/_Vorlagen.md",
+              "kinder": []
+            },
+            {
+              "titel": "!Wichtig",
+              "art": "seite",
+              "datei": "Sortierung/!Wichtig.md",
+              "kinder": []
+            },
+            {
+              "titel": "(alt)",
+              "art": "seite",
+              "datei": "Sortierung/(alt).md",
+              "kinder": []
+            },
+            {
+              "titel": "§ 5 Recht",
+              "art": "seite",
+              "datei": "Sortierung/§ 5 Recht.md",
+              "kinder": []
+            },
+            {
+              "titel": "~Entwurf",
+              "art": "seite",
+              "datei": "Sortierung/~Entwurf.md",
+              "kinder": []
+            },
+            {
+              "titel": "🚀 Start",
+              "art": "seite",
+              "datei": "Sortierung/🚀 Start.md",
+              "kinder": []
+            },
+            {
+              "titel": "€ Kosten",
+              "art": "seite",
+              "datei": "Sortierung/€ Kosten.md",
+              "kinder": []
+            },
+            {
+              "titel": "2024 Plan",
+              "art": "seite",
+              "datei": "Sortierung/2024 Plan.md",
+              "kinder": []
+            },
+            {
+              "titel": "a b",
+              "art": "seite",
+              "datei": "Sortierung/a b.md",
+              "kinder": []
+            },
+            {
+              "titel": "a_b",
+              "art": "seite",
+              "datei": "Sortierung/a_b.md",
+              "kinder": []
+            },
+            {
+              "titel": "a-b",
+              "art": "seite",
+              "datei": "Sortierung/a-b.md",
+              "kinder": []
+            },
+            {
+              "titel": "a.b",
+              "art": "seite",
+              "datei": "Sortierung/a.b.md",
+              "kinder": []
+            },
+            {
+              "titel": "a1",
+              "art": "seite",
+              "datei": "Sortierung/a1.md",
+              "kinder": []
+            },
+            {
+              "titel": "ab",
+              "art": "seite",
+              "datei": "Sortierung/ab.md",
+              "kinder": []
+            },
+            {
+              "titel": "Adler",
+              "art": "seite",
+              "datei": "Sortierung/Adler.md",
+              "kinder": []
+            },
+            {
+              "titel": "Ærger",
+              "art": "seite",
+              "datei": "Sortierung/Ærger.md",
+              "kinder": []
+            },
+            {
+              "titel": "Affe",
+              "art": "seite",
+              "datei": "Sortierung/Affe.md",
+              "kinder": []
+            },
+            {
+              "titel": "Kapitel 9",
+              "art": "seite",
+              "datei": "Sortierung/Kapitel 9.md",
+              "kinder": []
+            },
+            {
+              "titel": "Kapitel ½",
+              "art": "seite",
+              "datei": "Sortierung/Kapitel ½.md",
+              "kinder": []
+            },
+            {
+              "titel": "Lob",
+              "art": "seite",
+              "datei": "Sortierung/Lob.md",
+              "kinder": []
+            },
+            {
+              "titel": "Łódź",
+              "art": "seite",
+              "datei": "Sortierung/Łódź.md",
+              "kinder": []
+            },
+            {
+              "titel": "Lupe",
+              "art": "seite",
+              "datei": "Sortierung/Lupe.md",
+              "kinder": []
+            },
+            {
+              "titel": "Notiz.",
+              "art": "seite",
+              "datei": "Sortierung/Notiz..md",
+              "kinder": []
+            },
+            {
+              "titel": "Notiz…",
+              "art": "seite",
+              "datei": "Sortierung/Notiz….md",
+              "kinder": []
+            },
+            {
+              "titel": "Notiz­buch",
+              "art": "seite",
+              "datei": "Sortierung/Notiz­buch.md",
+              "kinder": []
+            },
+            {
+              "titel": "Notizen",
+              "art": "seite",
+              "datei": "Sortierung/Notizen.md",
+              "kinder": []
+            },
+            {
+              "titel": "Œuvre",
+              "art": "seite",
+              "datei": "Sortierung/Œuvre.md",
+              "kinder": []
+            },
+            {
+              "titel": "Ofen",
+              "art": "seite",
+              "datei": "Sortierung/Ofen.md",
+              "kinder": []
+            },
+            {
+              "titel": "Øl",
+              "art": "seite",
+              "datei": "Sortierung/Øl.md",
+              "kinder": []
+            },
+            {
+              "titel": "Ozean",
+              "art": "seite",
+              "datei": "Sortierung/Ozean.md",
+              "kinder": []
+            },
+            {
+              "titel": "Plan 2",
+              "art": "seite",
+              "datei": "Sortierung/Plan 2.md",
+              "kinder": []
+            },
+            {
+              "titel": "Plan_3",
+              "art": "seite",
+              "datei": "Sortierung/Plan_3.md",
+              "kinder": []
+            },
+            {
+              "titel": "Plan-1",
+              "art": "seite",
+              "datei": "Sortierung/Plan-1.md",
+              "kinder": []
+            },
+            {
+              "titel": "Plan.alt",
+              "art": "seite",
+              "datei": "Sortierung/Plan.alt.md",
+              "kinder": []
+            },
+            {
+              "titel": "Plan10",
+              "art": "seite",
+              "datei": "Sortierung/Plan10.md",
+              "kinder": []
+            },
+            {
+              "titel": "Planung",
+              "art": "seite",
+              "datei": "Sortierung/Planung.md",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Tagebuch",
+          "art": "seite",
+          "ordner": "Tagebuch",
+          "kinder": [
+            {
+              "titel": "Leer",
+              "art": "seite",
+              "datei": "Tagebuch/Leer.md",
+              "kinder": []
+            },
+            {
+              "titel": "Start",
+              "art": "seite",
+              "datei": "Tagebuch/Start.md",
+              "kinder": []
+            },
+            {
+              "titel": "Zeichen",
+              "art": "seite",
+              "datei": "Tagebuch/Zeichen.md",
+              "kinder": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "anhang": "{seite}.assets",
+      "reihenfolge": {},
+      "baum": [
+        {
+          "titel": "Archiv",
+          "art": "seite",
+          "ordner": "Archiv",
+          "kinder": [
+            {
+              "titel": "Alt 2",
+              "art": "seite",
+              "datei": "Archiv/Alt 2.md",
+              "kinder": []
+            },
+            {
+              "titel": "Alt 10",
+              "art": "seite",
+              "datei": "Archiv/Alt 10.md",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Heft Leer",
+          "art": "heft",
+          "ordner": "Heft Leer",
+          "kinder": [
+            {
+              "titel": "c3d4",
+              "art": "handschrift",
+              "datei": "Heft Leer/c3d4.handschrift.svg",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Heft Mathe",
+          "art": "heft",
+          "ordner": "Heft Mathe",
+          "symbol": "📐",
+          "kinder": [
+            {
+              "titel": "a1b2",
+              "art": "handschrift",
+              "datei": "Heft Mathe/a1b2.handschrift.svg",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Heft Rechnen",
+          "art": "heft",
+          "ordner": "Heft Rechnen",
+          "kinder": [
+            {
+              "titel": "e5f6",
+              "art": "handschrift",
+              "datei": "Heft Rechnen/e5f6.handschrift.svg",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Notizen",
+          "art": "seite",
+          "ordner": "Notizen",
+          "kinder": [
+            {
+              "titel": "Straße und Maße",
+              "art": "seite",
+              "datei": "Notizen/Straße und Maße.md",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Projekte",
+          "art": "seite",
+          "datei": "Projekte.md",
+          "ordner": "Projekte",
+          "kinder": [
+            {
+              "titel": "assets",
+              "art": "seite",
+              "ordner": "Projekte/assets",
+              "kinder": [
+                {
+                  "titel": "Notiz",
+                  "art": "seite",
+                  "datei": "Projekte/assets/Notiz.md",
+                  "kinder": []
+                }
+              ]
+            },
+            {
+              "titel": "Garten",
+              "art": "seite",
+              "datei": "Projekte/Garten.md",
+              "ordner": "Projekte/Garten",
+              "kinder": [
+                {
+                  "titel": "Beete",
+                  "art": "seite",
+                  "datei": "Projekte/Garten/Beete.md",
+                  "kinder": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "titel": "Reise",
+          "art": "seite",
+          "datei": "Reise.md",
+          "kinder": []
+        },
+        {
+          "titel": "Rezepte",
+          "art": "seite",
+          "datei": "Rezepte/index.md",
+          "ordner": "Rezepte",
+          "kinder": [
+            {
+              "titel": "Brot",
+              "art": "seite",
+              "datei": "Rezepte/Brot.txt",
+              "kinder": []
+            },
+            {
+              "titel": "Kuchen",
+              "art": "seite",
+              "datei": "Rezepte/Kuchen.markdown",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Skizzen",
+          "art": "seite",
+          "ordner": "Skizzen",
+          "kinder": [
+            {
+              "titel": "Idee",
+              "art": "handschrift",
+              "datei": "Skizzen/Idee.handschrift.svg",
+              "symbol": "✏️",
+              "kinder": []
+            },
+            {
+              "titel": "Kaputt",
+              "art": "handschrift",
+              "datei": "Skizzen/Kaputt.handschrift.svg",
+              "kinder": []
+            },
+            {
+              "titel": "Lang",
+              "art": "handschrift",
+              "datei": "Skizzen/Lang.handschrift.svg",
+              "kinder": []
+            },
+            {
+              "titel": "Leerraum",
+              "art": "handschrift",
+              "datei": "Skizzen/Leerraum.handschrift.svg",
+              "symbol": "🌱",
+              "kinder": []
+            },
+            {
+              "titel": "Unendlich",
+              "art": "handschrift",
+              "datei": "Skizzen/Unendlich.handschrift.svg",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Sortierung",
+          "art": "seite",
+          "ordner": "Sortierung",
+          "kinder": [
+            {
+              "titel": "_Vorlagen",
+              "art": "seite",
+              "datei": "Sortierung/_Vorlagen.md",
+              "kinder": []
+            },
+            {
+              "titel": "!Wichtig",
+              "art": "seite",
+              "datei": "Sortierung/!Wichtig.md",
+              "kinder": []
+            },
+            {
+              "titel": "(alt)",
+              "art": "seite",
+              "datei": "Sortierung/(alt).md",
+              "kinder": []
+            },
+            {
+              "titel": "§ 5 Recht",
+              "art": "seite",
+              "datei": "Sortierung/§ 5 Recht.md",
+              "kinder": []
+            },
+            {
+              "titel": "~Entwurf",
+              "art": "seite",
+              "datei": "Sortierung/~Entwurf.md",
+              "kinder": []
+            },
+            {
+              "titel": "🚀 Start",
+              "art": "seite",
+              "datei": "Sortierung/🚀 Start.md",
+              "kinder": []
+            },
+            {
+              "titel": "€ Kosten",
+              "art": "seite",
+              "datei": "Sortierung/€ Kosten.md",
+              "kinder": []
+            },
+            {
+              "titel": "2024 Plan",
+              "art": "seite",
+              "datei": "Sortierung/2024 Plan.md",
+              "kinder": []
+            },
+            {
+              "titel": "a b",
+              "art": "seite",
+              "datei": "Sortierung/a b.md",
+              "kinder": []
+            },
+            {
+              "titel": "a_b",
+              "art": "seite",
+              "datei": "Sortierung/a_b.md",
+              "kinder": []
+            },
+            {
+              "titel": "a-b",
+              "art": "seite",
+              "datei": "Sortierung/a-b.md",
+              "kinder": []
+            },
+            {
+              "titel": "a.b",
+              "art": "seite",
+              "datei": "Sortierung/a.b.md",
+              "kinder": []
+            },
+            {
+              "titel": "a1",
+              "art": "seite",
+              "datei": "Sortierung/a1.md",
+              "kinder": []
+            },
+            {
+              "titel": "ab",
+              "art": "seite",
+              "datei": "Sortierung/ab.md",
+              "kinder": []
+            },
+            {
+              "titel": "Adler",
+              "art": "seite",
+              "datei": "Sortierung/Adler.md",
+              "kinder": []
+            },
+            {
+              "titel": "Ærger",
+              "art": "seite",
+              "datei": "Sortierung/Ærger.md",
+              "kinder": []
+            },
+            {
+              "titel": "Affe",
+              "art": "seite",
+              "datei": "Sortierung/Affe.md",
+              "kinder": []
+            },
+            {
+              "titel": "Kapitel 9",
+              "art": "seite",
+              "datei": "Sortierung/Kapitel 9.md",
+              "kinder": []
+            },
+            {
+              "titel": "Kapitel ½",
+              "art": "seite",
+              "datei": "Sortierung/Kapitel ½.md",
+              "kinder": []
+            },
+            {
+              "titel": "Lob",
+              "art": "seite",
+              "datei": "Sortierung/Lob.md",
+              "kinder": []
+            },
+            {
+              "titel": "Łódź",
+              "art": "seite",
+              "datei": "Sortierung/Łódź.md",
+              "kinder": []
+            },
+            {
+              "titel": "Lupe",
+              "art": "seite",
+              "datei": "Sortierung/Lupe.md",
+              "kinder": []
+            },
+            {
+              "titel": "Notiz.",
+              "art": "seite",
+              "datei": "Sortierung/Notiz..md",
+              "kinder": []
+            },
+            {
+              "titel": "Notiz…",
+              "art": "seite",
+              "datei": "Sortierung/Notiz….md",
+              "kinder": []
+            },
+            {
+              "titel": "Notiz­buch",
+              "art": "seite",
+              "datei": "Sortierung/Notiz­buch.md",
+              "kinder": []
+            },
+            {
+              "titel": "Notizen",
+              "art": "seite",
+              "datei": "Sortierung/Notizen.md",
+              "kinder": []
+            },
+            {
+              "titel": "Œuvre",
+              "art": "seite",
+              "datei": "Sortierung/Œuvre.md",
+              "kinder": []
+            },
+            {
+              "titel": "Ofen",
+              "art": "seite",
+              "datei": "Sortierung/Ofen.md",
+              "kinder": []
+            },
+            {
+              "titel": "Øl",
+              "art": "seite",
+              "datei": "Sortierung/Øl.md",
+              "kinder": []
+            },
+            {
+              "titel": "Ozean",
+              "art": "seite",
+              "datei": "Sortierung/Ozean.md",
+              "kinder": []
+            },
+            {
+              "titel": "Plan 2",
+              "art": "seite",
+              "datei": "Sortierung/Plan 2.md",
+              "kinder": []
+            },
+            {
+              "titel": "Plan_3",
+              "art": "seite",
+              "datei": "Sortierung/Plan_3.md",
+              "kinder": []
+            },
+            {
+              "titel": "Plan-1",
+              "art": "seite",
+              "datei": "Sortierung/Plan-1.md",
+              "kinder": []
+            },
+            {
+              "titel": "Plan.alt",
+              "art": "seite",
+              "datei": "Sortierung/Plan.alt.md",
+              "kinder": []
+            },
+            {
+              "titel": "Plan10",
+              "art": "seite",
+              "datei": "Sortierung/Plan10.md",
+              "kinder": []
+            },
+            {
+              "titel": "Planung",
+              "art": "seite",
+              "datei": "Sortierung/Planung.md",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Tagebuch",
+          "art": "seite",
+          "ordner": "Tagebuch",
+          "kinder": [
+            {
+              "titel": "Leer",
+              "art": "seite",
+              "datei": "Tagebuch/Leer.md",
+              "kinder": []
+            },
+            {
+              "titel": "Start",
+              "art": "seite",
+              "datei": "Tagebuch/Start.md",
+              "kinder": []
+            },
+            {
+              "titel": "Zeichen",
+              "art": "seite",
+              "datei": "Tagebuch/Zeichen.md",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Technik",
+          "art": "seite",
+          "datei": "Technik/README.md",
+          "ordner": "Technik",
+          "kinder": [
+            {
+              "titel": "Python Tipps",
+              "art": "seite",
+              "datei": "Technik/Python Tipps.md",
+              "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Willkommen",
+          "art": "seite",
+          "datei": "Start.md",
+          "symbol": "🏠",
+          "kinder": []
+        }
+      ]
+    }
+  ],
+  "reihenfolgen": [
+    {
+      "text": "{\"\": [\"Technik\", \"Start.md\"], \"Projekte\": [\"Garten.md\"]}",
+      "reihenfolge": {
+        "": [
+          "Technik",
+          "Start.md"
+        ],
+        "Projekte": [
+          "Garten.md"
+        ]
+      }
+    },
+    {
+      "text": "{\"\": [\"b.md\", 3, null, {\"x\": 1}], \"x\": \"y\", \"z\": [\"a.md\"]}",
+      "reihenfolge": {
+        "": [
+          "b.md"
+        ],
+        "z": [
+          "a.md"
+        ]
+      }
+    },
+    {
+      "text": "{\"\": [\"a.md\"], \"\": [\"b.md\"]}",
+      "reihenfolge": {
+        "": [
+          "b.md"
+        ]
+      }
+    },
+    {
+      "text": "{\"\": [\"a.md\"], \"gross\": 1e999}",
+      "reihenfolge": {
+        "": [
+          "a.md"
+        ]
+      }
+    },
+    {
+      "text": "{\"\": [\"b.md\"], \"x\": NaN}",
+      "reihenfolge": {}
+    },
+    {
+      "text": "{\"\": [\"b.md\"], \"x\": [Infinity]}",
+      "reihenfolge": {}
+    },
+    {
+      "text": "{\"\": [\"b.md\"], \"x\": -Infinity}",
+      "reihenfolge": {}
+    },
+    {
+      "text": "﻿{\"\": [\"a.md\"]}",
+      "reihenfolge": {}
+    },
+    {
+      "text": "[\"a.md\"]",
+      "reihenfolge": {}
+    },
+    {
+      "text": "null",
+      "reihenfolge": {}
+    },
+    {
+      "text": "\"a.md\"",
+      "reihenfolge": {}
+    },
+    {
+      "text": "{kaputt",
+      "reihenfolge": {}
+    },
+    {
+      "text": "",
+      "reihenfolge": {}
+    }
+  ]
+}

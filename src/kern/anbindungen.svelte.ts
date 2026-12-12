@@ -1,0 +1,659 @@
+/**
+ * Anbindungen an andere Dienste, alle über den Sync-Dienst (`/api/v1/anbindungen`): Zustand je Anbindung,
+ * Prüfen auf Wunsch, regelmäßig und bei Fensterfokus. Ohne Sync-Dienst gibt es keine Anbindungen; Schlüssel kennt
+ * nur der Dienst. Code ausführen läuft über die Anbindung CodeSandbox.
+ *
+ * Linkvorschau und Kartenbilder holen über die Anbindungen `linkvorschau` und `karte`; der Dienst legt das
+ * Ergebnis im Bereich ab, die Antwort ist der Inhalt der abgelegten Datei. Führt ein Link zu einem Eintrag eines
+ * eigenen Dienstes (Anbindung mit `karten`, etwa Videoarchiv), holt dessen Anbindung die Vorschau als Dienstkarte; sie
+ * sucht auch im Dienst (Einfügen über "/"). Eine abgelegte Dienstkarte frischt nur ihre eigene Anbindung auf.
+ *
+ * PDF setzt der Dienst über die Anbindung `pdfsatz`: Satzpaket hin, PDF oder Fehler des Satzes zurück.
+ *
+ * Bilder aus dem Netz holt im Browser der Dienst über die Anbindung `netzbild`: Adresse hin, das Bild mit
+ * seinem Medientyp zurück; abgelegt wird es im Gerät wie jede abgelegte Datei (`netzbild.ts`).
+ *
+ * Handschrift setzt der Dienst über die Anbindung `handschrift` in Text um: Striche hin, Zeilen und Wörter
+ * mit Lesarten zurück (über die KiZentrale; den Schlüssel kennt nur der Dienst). Derselbe Weg liest Eingabefelder der
+ * Formel-Werkstatt: Bereiche der Art `zeichen` im Auftrag, `zeichen` in der Antwort.
+ *
+ * Der Dienst startet beim ersten Zugriff (`starten` ist wiederholbar und ändert den Zustand erst nach dem Laden).
+ */
+import { APP_KENNUNG, IST_KENNUNG, wegVon, type Anbindung } from '../ablage/anbindung';
+import { anbindungHolen } from '../ablage/index';
+import type { CodeLauf, EditorKontext } from '../editor/vertrag';
+import type { DienstSatz } from '../pdf/erzeuger/typst-dienst';
+import type { Erkannt } from '../handschrift/schreiben/woerter';
+import type { Erkennerwahl } from '../handschrift/schreiben/vorgaben';
+import type { ZeichenBereich } from '../handschrift/schreiben/zeichen';
+import { satzFehlerAus } from '../pdf/paketformat';
+import type { Satzlauf } from '../pdf/satz';
+import { ANBINDUNG_TEXTE as T } from '../texte/kern';
+import type { VorschauArt } from './vorschau';
+import { angebotAus, angebotErkennt, trefferAus, type DienstTreffer, type KartenAngebot } from './dienstkarten';
+import { istNetzMedientyp, type NetzBild } from './netzbild';
+
+export const CODESANDBOX = 'codesandbox';
+/** PDF-Satz im Dienst. */
+export const PDFSATZ = 'pdfsatz';
+/** Handschrift in Text umsetzen. */
+export const HANDSCHRIFT = 'handschrift';
+/** Bilder aus dem Netz für den Browser holen. */
+export const NETZBILD = 'netzbild';
+
+/** Ein Strich für die Erkennung: je Punkt [x, y, t in s ab Beginn, Druck, Azimut, Höhenwinkel] wie die InkML-Kanäle. */
+export interface ErkennenStrich {
+  id: string;
+  punkte: number[][];
+}
+
+/** Auftrag an die Handschrift-Erkennung: Striche, Erkenner, Sprachen und wahlweise Eingabefelder. */
+export interface HandschriftAuftrag {
+  striche: ErkennenStrich[];
+  erkenner: Erkennerwahl;
+  sprachen: readonly string[];
+  bereiche?: ZeichenBereich[];
+}
+
+/** Sätze für Fehler der Handschrift-Erkennung; je Aufrufer, denn was mit den Strichen geschieht, ist verschieden. */
+export interface HandschriftTexte {
+  keineVerbindung: string;
+  dienstFehler(status: number): string;
+  unlesbar: string;
+}
+
+/** Anbindung, die zu einer Vorschau-Art holt. */
+export const VORSCHAU_ANBINDUNG: Record<VorschauArt, string> = { seite: 'linkvorschau', karte: 'karte' };
+
+/** Zustand einer Anbindung, wie der Sync-Dienst ihn meldet. */
+export interface AnbindungZustand {
+  id: string;
+  name: string;
+  /** Adresse und Zugang sind im Dienst gesetzt. */
+  eingerichtet: boolean;
+  /** Der Dienst dahinter antwortet. */
+  erreichbar: boolean;
+  /** Erreichbar und für MarkdownCraft freigegeben. */
+  bereit: boolean;
+  adresse: string;
+  letztePruefung: Date | null;
+  /** Zustand in Klartext, aus dem Dienst. */
+  meldung: string;
+  /** Spricht Dienste außerhalb des Heimnetzes an (nur über den Sync-Dienst, nie eingebettet). */
+  extern: boolean;
+  /** Liefert Einträge eines eigenen Dienstes als Karte: woran ihre Adressen zu erkennen sind; sonst null. */
+  karten: KartenAngebot | null;
+}
+
+/** Ob der Sync-Dienst da ist: noch unbekannt, in dieser Fassung nicht vorhanden, getrennt oder verbunden. */
+export type DienstZustand = 'unbekannt' | 'fehlt' | 'getrennt' | 'verbunden';
+
+export type AnbindungLampe = 'gruen' | 'gelb' | 'rot' | 'grau';
+
+export const ANBINDUNG_VORGABEN = {
+  /** Abstand der regelmäßigen Abfrage, solange das Fenster sichtbar ist. */
+  taktMs: 60_000,
+  /** Fensterfokus fragt höchstens so oft neu. */
+  ruheMs: 5_000,
+};
+
+export interface AnbindungenOptionen {
+  anbindung?: () => Promise<Anbindung | null>;
+  abrufen?: typeof fetch;
+  /** Fenster für Fokus und Sichtbarkeit; ohne Angabe das globale, falls vorhanden. */
+  fenster?: Window;
+  taktMs?: number;
+  ruheMs?: number;
+  jetzt?: () => number;
+}
+
+type CodeAusfuehren = NonNullable<EditorKontext['codeAusfuehren']>;
+
+interface RohZustand {
+  id: string;
+  name: string;
+  eingerichtet: boolean;
+  erreichbar: boolean;
+  bereit: boolean;
+  adresse: string;
+  letzte_pruefung: string | null;
+  meldung: string;
+  extern?: boolean;
+  karten?: unknown;
+}
+
+interface RohLauf {
+  ausgabe?: string;
+  hinweise?: string;
+  fehler?: string | null;
+  fehlerzeile?: number | null;
+  gekuerzt?: boolean;
+  zeitueberschreitung?: boolean;
+  laufzeit_ms?: number;
+}
+
+/** Lampe einer Einrichtungskarte: grün bereit, gelb erreichbar ohne Freigabe, rot nicht erreichbar, grau nicht eingerichtet. */
+export function lampeVon(z: Pick<AnbindungZustand, 'eingerichtet' | 'erreichbar' | 'bereit'>): AnbindungLampe {
+  if (!z.eingerichtet) return 'grau';
+  if (!z.erreichbar) return 'rot';
+  return z.bereit ? 'gruen' : 'gelb';
+}
+
+function zustandAus(roh: RohZustand): AnbindungZustand {
+  const zeit = roh.letzte_pruefung ? new Date(roh.letzte_pruefung) : null;
+  return {
+    id: String(roh.id),
+    name: String(roh.name),
+    eingerichtet: !!roh.eingerichtet,
+    erreichbar: !!roh.erreichbar,
+    bereit: !!roh.bereit,
+    adresse: String(roh.adresse ?? ''),
+    letztePruefung: zeit && !Number.isNaN(zeit.getTime()) ? zeit : null,
+    meldung: String(roh.meldung ?? ''),
+    extern: roh.extern === true,
+    karten: angebotAus(roh.karten),
+  };
+}
+
+export function laufAus(roh: RohLauf): CodeLauf {
+  return {
+    ausgabe: roh.ausgabe ?? '',
+    hinweise: roh.hinweise ?? '',
+    fehler: roh.fehler ?? null,
+    fehlerzeile: typeof roh.fehlerzeile === 'number' ? roh.fehlerzeile : null,
+    gekuerzt: !!roh.gekuerzt,
+    zeitueberschreitung: !!roh.zeitueberschreitung,
+    laufzeitMs: typeof roh.laufzeit_ms === 'number' ? roh.laufzeit_ms : 0,
+  };
+}
+
+/** Fehler eines Aufrufs mit verständlicher Meldung (aus dem Dienst oder aus den Texten). */
+export class AnbindungsFehler extends Error {
+  constructor(
+    meldung: string,
+    readonly status: number | null,
+  ) {
+    super(meldung);
+  }
+}
+
+function istAbbruch(fehler: unknown): boolean {
+  return fehler instanceof DOMException ? fehler.name === 'AbortError' : (fehler as { name?: string } | null)?.name === 'AbortError';
+}
+
+export class AnbindungenDienst {
+  dienst: DienstZustand = $state('unbekannt');
+  liste: AnbindungZustand[] = $state([]);
+  /** Kennungen, die gerade geprüft werden (Knopf "Prüfen"). */
+  prueft: string[] = $state([]);
+  /** Sprachen der CodeSandbox in der Schreibweise der Code-Zäune. */
+  sprachen: string[] = $state([]);
+
+  private readonly o: Required<Omit<AnbindungenOptionen, 'fenster' | 'abrufen'>> & Pick<AnbindungenOptionen, 'fenster' | 'abrufen'>;
+  private schnittstelle: string | null = null;
+  /** Anfragen an den Dienst: eigene Angabe, sonst der Weg der Anbindung (in der App ihr Schema), sonst fetch. */
+  private abrufen: typeof fetch = (...a) => fetch(...a);
+  private gestartet: Promise<void> | null = null;
+  /**
+   * Steigt mit jedem Einrichten (neue Adresse). Eine Antwort, die über einen früheren Weg kommt, ändert
+   * Zustand und Liste nicht mehr: Sie gehört zur vorigen Adresse.
+   */
+  private anbindungNummer = 0;
+  private letzteAbfrage = 0;
+  private abmelden: (() => void) | null = null;
+  private readonly code: CodeAusfuehren = {
+    sprachen: () => [...this.sprachen],
+    ausfuehren: (sprache, code, signal) => this.ausfuehren(sprache, code, signal),
+  };
+
+  constructor(o: AnbindungenOptionen = {}) {
+    this.o = {
+      // Eine Quelle für Web und App: Konfiguration der Auslieferung bzw. Einstellung und Vorbelegung der App.
+      anbindung: o.anbindung ?? (() => anbindungHolen()),
+      abrufen: o.abrufen,
+      fenster: o.fenster ?? (typeof window === 'undefined' ? undefined : window),
+      taktMs: o.taktMs ?? ANBINDUNG_VORGABEN.taktMs,
+      ruheMs: o.ruheMs ?? ANBINDUNG_VORGABEN.ruheMs,
+      jetzt: o.jetzt ?? (() => Date.now()),
+    };
+  }
+
+  /** Lädt die Anbindung an den Sync-Dienst und den Zustand; danach regelmäßig und bei Fensterfokus. */
+  starten(): Promise<void> {
+    this.gestartet ??= this.einrichten();
+    return this.gestartet;
+  }
+
+  /** Beim Öffnen einer Ansicht: startet, oder fragt neu, wenn schon gestartet. */
+  async auffrischen(): Promise<void> {
+    if (!this.gestartet) return this.starten();
+    await this.gestartet;
+    // Ohne Sync-Dienst beim Start: In der App kann inzwischen eine Adresse eingetragen sein.
+    if (this.dienst === 'fehlt') {
+      this.gestartet = this.einrichten();
+      return this.gestartet;
+    }
+    await this.aktualisieren();
+  }
+
+  /**
+   * Liest die Anbindung neu, etwa nach einer neuen Adresse des Sync-Dienstes in der App: Ein Weg nennt sein Ziel
+   *, der zur vorigen Adresse käme nicht mehr durch.
+   */
+  async neuAnbinden(): Promise<void> {
+    if (!this.gestartet) return this.starten();
+    await this.gestartet;
+    this.gestartet = this.einrichten();
+    return this.gestartet;
+  }
+
+  stoppen(): void {
+    this.abmelden?.();
+    this.abmelden = null;
+  }
+
+  nach(id: string): AnbindungZustand | undefined {
+    return this.liste.find((a) => a.id === id);
+  }
+
+  /** Code ausführen für den Editor: nur vorhanden, wenn die CodeSandbox bereit ist und Sprachen nennt. */
+  codeAusfuehren(): CodeAusfuehren | undefined {
+    void this.starten();
+    return this.dienst === 'verbunden' && this.nach(CODESANDBOX)?.bereit && this.sprachen.length > 0 ? this.code : undefined;
+  }
+
+  /** Zustand aller Anbindungen abfragen (der Dienst prüft neu, was älter ist als seine Merkzeit). */
+  async aktualisieren(): Promise<void> {
+    if (!this.schnittstelle) return;
+    const nummer = this.anbindungNummer;
+    this.letzteAbfrage = this.o.jetzt();
+    try {
+      const antwort = await this.abrufen(`${this.schnittstelle}/anbindungen`, { cache: 'no-store' });
+      if (!antwort.ok) throw new AnbindungsFehler(T.dienstFehler(antwort.status), antwort.status);
+      const roh = (await antwort.json()) as RohZustand[];
+      if (!this.gilt(nummer)) return;
+      this.liste = Array.isArray(roh) ? roh.map(zustandAus) : [];
+      this.dienst = 'verbunden';
+    } catch {
+      this.getrenntWennGilt(nummer);
+      return;
+    }
+    await this.sprachenLaden();
+  }
+
+  /** Eine Anbindung sofort neu prüfen (Knopf der Einrichtungskarte). */
+  async pruefen(id: string): Promise<void> {
+    if (!this.schnittstelle || this.prueft.includes(id)) return;
+    this.prueft = [...this.prueft, id];
+    const nummer = this.anbindungNummer;
+    try {
+      const antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${encodeURIComponent(id)}/pruefen`, { method: 'POST' });
+      if (!antwort.ok) throw new AnbindungsFehler(T.dienstFehler(antwort.status), antwort.status);
+      const neu = zustandAus((await antwort.json()) as RohZustand);
+      if (!this.gilt(nummer)) return;
+      this.liste = this.liste.some((a) => a.id === id) ? this.liste.map((a) => (a.id === id ? neu : a)) : [...this.liste, neu];
+      this.dienst = 'verbunden';
+      if (id === CODESANDBOX) await this.sprachenLaden();
+    } catch {
+      this.getrenntWennGilt(nummer);
+    } finally {
+      this.prueft = this.prueft.filter((x) => x !== id);
+    }
+  }
+
+  /** Führt Code in der CodeSandbox aus. Wirft `AnbindungsFehler` mit verständlicher Meldung, bei Abbruch den AbortError. */
+  async ausfuehren(sprache: string, code: string, signal?: AbortSignal): Promise<CodeLauf> {
+    if (!this.schnittstelle) throw new AnbindungsFehler(T.keineVerbindung, null);
+    const nummer = this.anbindungNummer;
+    let antwort: Response;
+    try {
+      antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${CODESANDBOX}/ausfuehren`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, sprache, fassung: '' }),
+        signal,
+      });
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      this.getrenntWennGilt(nummer);
+      throw new AnbindungsFehler(T.keineVerbindung, null);
+    }
+    if (!antwort.ok) {
+      const meldung = await this.meldungAus(antwort, T.dienstFehler, T.keineVerbindung);
+      // Nicht erreichbar oder nicht freigegeben: Zustand neu lesen, damit der Knopf verschwindet.
+      if (antwort.status === 403 || antwort.status === 503 || antwort.status === 404) void this.aktualisieren();
+      throw new AnbindungsFehler(meldung, antwort.status);
+    }
+    try {
+      return laufAus((await antwort.json()) as RohLauf);
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      throw new AnbindungsFehler(T.unlesbar, antwort.status);
+    }
+  }
+
+  /** PDF-Satz im Dienst für den Erzeuger `typst-dienst`. */
+  pdfSatz(): DienstSatz {
+    return {
+      bereit: async () => {
+        await this.starten();
+        return this.dienst === 'verbunden' && !!this.nach(PDFSATZ)?.bereit;
+      },
+      setzen: (paket, signal) => this.pdfSetzen(paket, signal),
+    };
+  }
+
+  /**
+   * Schickt ein Satzpaket an den Dienst. PDF oder Fehler des Satzes kommen als Ergebnis zurück; wirft
+   * `AnbindungsFehler`, wenn der Dienst nicht antwortet oder ablehnt, bei Abbruch den AbortError.
+   */
+  async pdfSetzen(paket: Uint8Array, signal: AbortSignal): Promise<Satzlauf> {
+    if (!this.schnittstelle) throw new AnbindungsFehler(T.pdf.keineVerbindung, null);
+    const nummer = this.anbindungNummer;
+    let antwort: Response;
+    try {
+      antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${PDFSATZ}/setzen`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: new Blob([paket as BlobPart], { type: 'application/octet-stream' }),
+        signal,
+      });
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal.aborted) throw fehler;
+      this.getrenntWennGilt(nummer);
+      throw new AnbindungsFehler(T.pdf.keineVerbindung, null);
+    }
+    if (!antwort.ok) {
+      if (antwort.status === 404 || antwort.status === 503) void this.aktualisieren();
+      throw new AnbindungsFehler(await this.meldungAus(antwort, T.pdf.dienstFehler, T.pdf.keineVerbindung), antwort.status);
+    }
+    try {
+      if ((antwort.headers.get('Content-Type') ?? '').includes('application/pdf')) return { pdf: new Uint8Array(await antwort.arrayBuffer()), fehler: [] };
+      return { pdf: null, fehler: satzFehlerAus(await antwort.json()) };
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal.aborted) throw fehler;
+      throw new AnbindungsFehler(T.pdf.unlesbar, antwort.status);
+    }
+  }
+
+  /** Kann der Dienst jetzt Handschrift umsetzen (verbunden, Anbindung bereit)? */
+  kannHandschrift(): boolean {
+    void this.starten();
+    return this.dienst === 'verbunden' && !!this.nach(HANDSCHRIFT)?.bereit;
+  }
+
+  /**
+   * Setzt Striche in Text um (Eingabefelder in Zeichen). Wirft `AnbindungsFehler` mit der Meldung des Dienstes, sonst
+   * mit dem Satz aus `texte`; `status` null heißt ohne Verbindung, 422 heißt, der Dienst nimmt diese Striche nicht an.
+   */
+  async handschriftErkennen(auftrag: HandschriftAuftrag, signal?: AbortSignal, texte: HandschriftTexte = T.handschrift): Promise<Erkannt> {
+    await this.starten();
+    if (!this.schnittstelle) throw new AnbindungsFehler(texte.keineVerbindung, null);
+    const nummer = this.anbindungNummer;
+    const { striche, erkenner, sprachen, bereiche } = auftrag;
+    let antwort: Response;
+    try {
+      antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${HANDSCHRIFT}/erkennen`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bereiche?.length ? { striche, bereiche, erkenner, sprachen } : { striche, erkenner, sprachen }),
+        signal,
+      });
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      this.getrenntWennGilt(nummer);
+      throw new AnbindungsFehler(texte.keineVerbindung, null);
+    }
+    if (!antwort.ok) {
+      if (antwort.status === 403 || antwort.status === 404 || antwort.status === 503) void this.aktualisieren();
+      throw new AnbindungsFehler(await this.meldungAus(antwort, texte.dienstFehler, texte.keineVerbindung), antwort.status);
+    }
+    try {
+      return (await antwort.json()) as Erkannt;
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      throw new AnbindungsFehler(texte.unlesbar, antwort.status);
+    }
+  }
+
+  /** Kann der Dienst jetzt Bilder aus dem Netz holen (verbunden, Anbindung bereit)? */
+  kannNetzbild(): boolean {
+    void this.starten();
+    return this.dienst === 'verbunden' && !!this.nach(NETZBILD)?.bereit;
+  }
+
+  /**
+   * Lässt den Dienst ein Bild aus dem Netz holen; der Dienst legt nichts ab. Wirft `AnbindungsFehler` mit der Meldung
+   * des Dienstes (Adresse, Größe, kein Bild, Zeitgrenze), sonst mit einem Satz aus `T.netzbild`.
+   */
+  async netzbildHolen(adresse: string): Promise<NetzBild> {
+    await this.starten();
+    if (!this.schnittstelle) throw new AnbindungsFehler(T.netzbild.keineVerbindung, null);
+    const nummer = this.anbindungNummer;
+    let antwort: Response;
+    try {
+      antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${NETZBILD}/holen`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adresse }),
+      });
+    } catch {
+      this.getrenntWennGilt(nummer);
+      throw new AnbindungsFehler(T.netzbild.keineVerbindung, null);
+    }
+    if (!antwort.ok) {
+      const meldung = await this.meldungAus(antwort, T.netzbild.dienstFehler, T.netzbild.keineVerbindung);
+      // Abgeschaltet oder nicht freigegeben: Zustand neu lesen, damit Knopf und Lampe stimmen.
+      if ([403, 404, 503].includes(antwort.status)) void this.aktualisieren();
+      throw new AnbindungsFehler(meldung, antwort.status);
+    }
+    const medientyp = (antwort.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
+    if (!istNetzMedientyp(medientyp)) throw new AnbindungsFehler(T.netzbild.unlesbar, antwort.status);
+    try {
+      return { daten: new Uint8Array(await antwort.arrayBuffer()), medientyp };
+    } catch {
+      throw new AnbindungsFehler(T.netzbild.keineVerbindung, antwort.status);
+    }
+  }
+
+  /** Die Anbindung eines eigenen Dienstes, zu dessen Einträgen diese Adresse führt (Dienstkarte); sonst undefined. */
+  dienstkarteFuer(adresse: string): AnbindungZustand | undefined {
+    return this.liste.find((a) => a.eingerichtet && a.karten && angebotErkennt(a.karten, adresse));
+  }
+
+  /**
+   * Anbindung, die zu einer Vorschau holt. Eine Dienstkarte (`anbindung`, abgelegt oder bei "Als Karte" angeboten)
+   * holt allein die Anbindung ihres Dienstes, auch wenn sie gerade aus ist: Die Linkvorschau würde die Karte durch eine
+   * allgemeine Seite ersetzen. Sonst holt für Links die Anbindung des eigenen Dienstes, alles andere die
+   * Linkvorschau.
+   */
+  private vorschauAnbindung(art: VorschauArt, adresse?: string, anbindung?: string): string {
+    if (art === 'seite' && anbindung) return anbindung;
+    return (art === 'seite' && adresse ? this.dienstkarteFuer(adresse)?.id : undefined) ?? VORSCHAU_ANBINDUNG[art];
+  }
+
+  /**
+   * Kann der Dienst jetzt eine Vorschau dieser Art (für diese Adresse, diese Dienstkarte) holen (verbunden, Anbindung
+   * bereit)? Eine Dienstkarte nur, solange ihre Anbindung die Adresse noch als Eintrag erkennt: Liegt der Dienst
+   * inzwischen unter einer anderen Adresse, lehnte der Sync-Dienst jedes Auffrischen ab (422).
+   */
+  kannVorschau(art: VorschauArt, adresse?: string, anbindung?: string): boolean {
+    void this.starten();
+    if (this.dienst !== 'verbunden') return false;
+    const a = this.nach(this.vorschauAnbindung(art, adresse, anbindung));
+    if (!a?.bereit) return false;
+    if (art !== 'seite' || !anbindung || !adresse) return true;
+    return !!a.karten && angebotErkennt(a.karten, adresse);
+  }
+
+  /** Kann der Dienst jetzt Karten aus diesem eigenen Dienst liefern (Suche und Holen)? */
+  kannKarten(id: string): boolean {
+    void this.starten();
+    const a = this.nach(id);
+    return this.dienst === 'verbunden' && !!a?.bereit && !!a.karten;
+  }
+
+  /** Sucht in einem eigenen Dienst; wirft `AnbindungsFehler` mit der Meldung des Dienstes, bei Abbruch den AbortError. */
+  async kartenSuchen(id: string, text: string, signal?: AbortSignal): Promise<DienstTreffer[]> {
+    const antwort = await this.kartenAbruf(`${encodeURIComponent(id)}/suche?q=${encodeURIComponent(text)}`, signal);
+    try {
+      const roh = (await antwort.json()) as unknown[];
+      return Array.isArray(roh) ? roh.map(trefferAus).filter((t): t is DienstTreffer => t !== null) : [];
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      throw new AnbindungsFehler(T.karten.unlesbar, antwort.status);
+    }
+  }
+
+  /**
+   * Kleines Bild eines Treffers der Suche (WebP); wirft wie `kartenSuchen`. Ein fehlendes Bild (404) ist kein neuer
+   * Zustand des Dienstes; den fragt die nächste Suche ohnehin neu.
+   */
+  async kartenBild(id: string, kennung: string, signal?: AbortSignal): Promise<Blob> {
+    const antwort = await this.kartenAbruf(`${encodeURIComponent(id)}/bild/${encodeURIComponent(kennung)}`, signal, false);
+    return antwort.blob();
+  }
+
+  /** Abruf eines Kartenwegs; `zustandNachFehler`: bei Ablehnung den Zustand aller Anbindungen neu lesen. */
+  private async kartenAbruf(weg: string, signal?: AbortSignal, zustandNachFehler = true): Promise<Response> {
+    await this.starten();
+    if (!this.schnittstelle) throw new AnbindungsFehler(T.karten.keineVerbindung, null);
+    const nummer = this.anbindungNummer;
+    let antwort: Response;
+    try {
+      antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${weg}`, { signal });
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      this.getrenntWennGilt(nummer);
+      throw new AnbindungsFehler(T.karten.keineVerbindung, null);
+    }
+    if (!antwort.ok) {
+      // Nicht erreichbar oder nicht freigegeben: Zustand neu lesen, damit Lampe und Menü stimmen.
+      if (zustandNachFehler && [403, 404, 503].includes(antwort.status)) void this.aktualisieren();
+      throw new AnbindungsFehler(await this.meldungAus(antwort, T.karten.dienstFehler, T.karten.keineVerbindung), antwort.status);
+    }
+    return antwort;
+  }
+
+  /**
+   * Lässt den Dienst eine Vorschau holen und im Bereich ablegen; liefert den Inhalt der abgelegten JSON-Datei.
+   * `anbindung`: die einer abgelegten Dienstkarte (siehe `vorschauAnbindung`). Wirft `AnbindungsFehler` mit der
+   * Meldung des Dienstes.
+   */
+  async vorschauHolen(art: VorschauArt, bereich: string, adresse: string, anbindung?: string): Promise<unknown> {
+    if (!this.schnittstelle) throw new AnbindungsFehler(T.vorschau.keineVerbindung, null);
+    const kennung = this.vorschauAnbindung(art, adresse, anbindung);
+    const nummer = this.anbindungNummer;
+    let antwort: Response;
+    try {
+      antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${encodeURIComponent(kennung)}/holen`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bereich, adresse }),
+      });
+    } catch {
+      this.getrenntWennGilt(nummer);
+      throw new AnbindungsFehler(T.vorschau.keineVerbindung, null);
+    }
+    if (!antwort.ok) {
+      const meldung = await this.meldungAus(antwort, T.vorschau.dienstFehler, T.vorschau.keineVerbindung);
+      // Der Zustand der Anbindung kann sich geändert haben (etwa abgeschaltet, Kachelquelle weg, Freigabe entzogen).
+      if ([403, 404, 502, 503].includes(antwort.status)) void this.aktualisieren();
+      throw new AnbindungsFehler(meldung, antwort.status);
+    }
+    try {
+      return await antwort.json();
+    } catch {
+      throw new AnbindungsFehler(T.vorschau.unlesbar, antwort.status);
+    }
+  }
+
+  /**
+   * Text zu einer Fehlerantwort: der Satz des Dienstes, sonst `ersatz`. Antwortet die App selbst mit einer Kennung
+   * (`APP_KENNUNG`), steht ihr Satz da (ohne Verbindung `keineVerbindung` des Aufrufs); eine Kennung erscheint nie.
+   */
+  private async meldungAus(antwort: Response, ersatz: (status: number) => string, keineVerbindung: string): Promise<string> {
+    let meldung = '';
+    try {
+      const roh = (await antwort.json()) as { meldung?: unknown };
+      if (typeof roh.meldung === 'string') meldung = roh.meldung.trim();
+    } catch {
+      /* keine lesbare Meldung */
+    }
+    if (!meldung) return ersatz(antwort.status);
+    if (!IST_KENNUNG.test(meldung)) return meldung;
+    const saetze: Record<string, string> = {
+      [APP_KENNUNG.keineVerbindung]: keineVerbindung,
+      [APP_KENNUNG.anmeldungNoetig]: T.anmeldungNoetig,
+      [APP_KENNUNG.anderesZiel]: T.anderesZiel,
+    };
+    return saetze[meldung] ?? ersatz(antwort.status);
+  }
+
+  /** Gilt die Anbindung, mit der ein Aufruf begann, noch (keine neue Adresse seitdem)? */
+  private gilt(nummer: number): boolean {
+    return nummer === this.anbindungNummer;
+  }
+
+  /** Ohne Antwort: getrennt, aber nur für die Anbindung, die noch gilt. */
+  private getrenntWennGilt(nummer: number): void {
+    if (this.gilt(nummer)) this.dienst = 'getrennt';
+  }
+
+  private async sprachenLaden(): Promise<void> {
+    if (!this.nach(CODESANDBOX)?.bereit) {
+      if (this.sprachen.length) this.sprachen = [];
+      return;
+    }
+    const nummer = this.anbindungNummer;
+    try {
+      const antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${CODESANDBOX}/sprachen`, { cache: 'no-store' });
+      const roh = antwort.ok ? ((await antwort.json()) as { sprache?: unknown }[]) : [];
+      if (!this.gilt(nummer)) return;
+      this.sprachen = Array.isArray(roh) ? roh.map((s) => s.sprache).filter((s): s is string => typeof s === 'string') : [];
+    } catch {
+      if (this.gilt(nummer)) this.sprachen = [];
+    }
+  }
+
+  private async einrichten(): Promise<void> {
+    const nummer = ++this.anbindungNummer;
+    const anbindung = await this.o.anbindung();
+    if (nummer !== this.anbindungNummer) return;
+    if (!anbindung) {
+      this.schnittstelle = null;
+      this.liste = [];
+      this.sprachen = [];
+      this.dienst = 'fehlt';
+      return;
+    }
+    const weg = wegVon(anbindung);
+    this.schnittstelle = weg.schnittstelle;
+    const abrufen = this.o.abrufen ?? weg.abrufen;
+    if (abrufen) this.abrufen = abrufen;
+    await this.aktualisieren();
+    this.beobachten();
+  }
+
+  private beobachten(): void {
+    const fenster = this.o.fenster;
+    if (!fenster || this.abmelden) return;
+    const sichtbar = () => fenster.document?.visibilityState !== 'hidden';
+    const takt = setInterval(() => {
+      if (sichtbar()) void this.aktualisieren();
+    }, this.o.taktMs);
+    const fokus = () => {
+      if (sichtbar() && this.o.jetzt() - this.letzteAbfrage >= this.o.ruheMs) void this.aktualisieren();
+    };
+    fenster.addEventListener('focus', fokus);
+    fenster.document?.addEventListener('visibilitychange', fokus);
+    this.abmelden = () => {
+      clearInterval(takt);
+      fenster.removeEventListener('focus', fokus);
+      fenster.document?.removeEventListener('visibilitychange', fokus);
+    };
+  }
+}
+
+/** Die Anbindungen der App. */
+export const anbindungen = new AnbindungenDienst();

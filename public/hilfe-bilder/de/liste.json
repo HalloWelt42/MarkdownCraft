@@ -1,0 +1,565 @@
+{
+  "stand": "2026-12-12T19:11:00.968Z",
+  "bilder": [
+    {
+      "kennung": "abschnitt-eingeklappt",
+      "beschreibung": "Überschrift mit Klapp-Pfeil, Abschnitt eingeklappt",
+      "dichte": 2,
+      "hell": {
+        "datei": "abschnitt-eingeklappt-hell.png",
+        "breite": 1714,
+        "hoehe": 566
+      },
+      "dunkel": {
+        "datei": "abschnitt-eingeklappt-dunkel.png",
+        "breite": 1714,
+        "hoehe": 566
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "begriffe-seite",
+      "beschreibung": "Seite Begriffe mit Suche, Liste, Zahl der Verwendungen und Menü einer Zeile",
+      "dichte": 2,
+      "hell": {
+        "datei": "begriffe-seite-hell.png",
+        "breite": 1730,
+        "hoehe": 716
+      },
+      "dunkel": {
+        "datei": "begriffe-seite-dunkel.png",
+        "breite": 1730,
+        "hoehe": 716
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "bereich-wechseln",
+      "beschreibung": "Geöffnetes Menü \"Speicher und Bereich wechseln\" mit allen Speichern, Häkchen am offenen Bereich",
+      "dichte": 2,
+      "hell": {
+        "datei": "bereich-wechseln-hell.png",
+        "breite": 706,
+        "hoehe": 658
+      },
+      "dunkel": {
+        "datei": "bereich-wechseln-dunkel.png",
+        "breite": 706,
+        "hoehe": 658
+      },
+      "stand": "2026-12-12T20:18:52.375Z"
+    },
+    {
+      "kennung": "bild-auswahl",
+      "beschreibung": "ausgewähltes Bild mit Leiste darüber und Griffen an beiden Seiten",
+      "dichte": 2,
+      "hell": {
+        "datei": "bild-auswahl-hell.png",
+        "breite": 1030,
+        "hoehe": 734
+      },
+      "dunkel": {
+        "datei": "bild-auswahl-dunkel.png",
+        "breite": 1030,
+        "hoehe": 734
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "blasenmenue",
+      "beschreibung": "Blasenmenü über markiertem Text",
+      "dichte": 2,
+      "hell": {
+        "datei": "blasenmenue-hell.png",
+        "breite": 1828,
+        "hoehe": 214
+      },
+      "dunkel": {
+        "datei": "blasenmenue-dunkel.png",
+        "breite": 1828,
+        "hoehe": 214
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "blockmenue",
+      "beschreibung": "Griff und Plus links neben einem Absatz, darunter das geöffnete Blockmenü",
+      "dichte": 2,
+      "hell": {
+        "datei": "blockmenue-hell.png",
+        "breite": 1816,
+        "hoehe": 696
+      },
+      "dunkel": {
+        "datei": "blockmenue-dunkel.png",
+        "breite": 1816,
+        "hoehe": 696
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "darstellung-fenster",
+      "beschreibung": "Fenster Darstellung über der Seitenleiste mit Farbkacheln, Dichte, Schrift, Schriftgröße und Textbreite",
+      "dichte": 2,
+      "hell": {
+        "datei": "darstellung-fenster-hell.png",
+        "breite": 1324,
+        "hoehe": 1334
+      },
+      "dunkel": {
+        "datei": "darstellung-fenster-dunkel.png",
+        "breite": 1324,
+        "hoehe": 1334
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "einbetten-knopf",
+      "beschreibung": "leerer Absatz mit eingefügter Adresse und dem Knopf Einbetten daneben",
+      "dichte": 2,
+      "hell": {
+        "datei": "einbetten-knopf-hell.png",
+        "breite": 1236,
+        "hoehe": 130
+      },
+      "dunkel": {
+        "datei": "einbetten-knopf-dunkel.png",
+        "breite": 1236,
+        "hoehe": 130
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "einstellungen-editor",
+      "beschreibung": "Einstellungen mit den Tabs links und dem Tab Editor rechts",
+      "dichte": 2,
+      "hell": {
+        "datei": "einstellungen-editor-hell.png",
+        "breite": 1768,
+        "hoehe": 1438
+      },
+      "dunkel": {
+        "datei": "einstellungen-editor-dunkel.png",
+        "breite": 1768,
+        "hoehe": 1438
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "farbpalette",
+      "beschreibung": "Farbpalette mit den Reihen Textfarbe und Markierung",
+      "dichte": 2,
+      "hell": {
+        "datei": "farbpalette-hell.png",
+        "breite": 1076,
+        "hoehe": 620
+      },
+      "dunkel": {
+        "datei": "farbpalette-dunkel.png",
+        "breite": 1076,
+        "hoehe": 620
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "formel-werkstatt",
+      "beschreibung": "Formel-Werkstatt mit Formelfeld, Vorschau, Themen und Bausteinen",
+      "dichte": 2,
+      "hell": {
+        "datei": "formel-werkstatt-hell.png",
+        "breite": 2448,
+        "hoehe": 1500
+      },
+      "dunkel": {
+        "datei": "formel-werkstatt-dunkel.png",
+        "breite": 2448,
+        "hoehe": 1500
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "formel-werkstatt-tablet",
+      "beschreibung": "Formel-Werkstatt auf dem Tablet mit eigener Tastatur und den Ebenen 123, abc, Griechisch, Relationen, Analysis, Vorlagen",
+      "dichte": 2,
+      "hell": {
+        "datei": "formel-werkstatt-tablet-hell.png",
+        "breite": 1640,
+        "hoehe": 2360
+      },
+      "dunkel": {
+        "datei": "formel-werkstatt-tablet-dunkel.png",
+        "breite": 1640,
+        "hoehe": 2360
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "hilfe-seitenleiste",
+      "beschreibung": "Seitenleiste unten mit den Einträgen Darstellung, Einstellungen und Hilfe",
+      "dichte": 2,
+      "hell": {
+        "datei": "hilfe-seitenleiste-hell.png",
+        "breite": 596,
+        "hoehe": 236
+      },
+      "dunkel": {
+        "datei": "hilfe-seitenleiste-dunkel.png",
+        "breite": 596,
+        "hoehe": 236
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "hilfe-suche",
+      "beschreibung": "Suchfeld der Hilfe mit einer Trefferliste",
+      "dichte": 2,
+      "hell": {
+        "datei": "hilfe-suche-hell.png",
+        "breite": 584,
+        "hoehe": 1040
+      },
+      "dunkel": {
+        "datei": "hilfe-suche-dunkel.png",
+        "breite": 584,
+        "hoehe": 1040
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "hinweisbox-typ",
+      "beschreibung": "Hinweisbox mit geöffnetem Menü \"Typ wählen\"",
+      "dichte": 2,
+      "hell": {
+        "datei": "hinweisbox-typ-hell.png",
+        "breite": 1698,
+        "hoehe": 802
+      },
+      "dunkel": {
+        "datei": "hinweisbox-typ-dunkel.png",
+        "breite": 1698,
+        "hoehe": 802
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "konflikt",
+      "beschreibung": "Dialog \"Die Datei wurde außerhalb geändert\" mit beiden Fassungen und den Knöpfen Meine behalten, Datei übernehmen, Später",
+      "dichte": 2,
+      "hell": {
+        "datei": "konflikt-hell.png",
+        "breite": 1768,
+        "hoehe": 1180
+      },
+      "dunkel": {
+        "datei": "konflikt-dunkel.png",
+        "breite": 1768,
+        "hoehe": 1180
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "kuerzel-liste",
+      "beschreibung": "Einstellungen, Tab Kürzel mit Suchfeld und den Gruppen Navigation, Datei, Ansicht",
+      "dichte": 2,
+      "hell": {
+        "datei": "kuerzel-liste-hell.png",
+        "breite": 1768,
+        "hoehe": 1438
+      },
+      "dunkel": {
+        "datei": "kuerzel-liste-dunkel.png",
+        "breite": 1768,
+        "hoehe": 1438
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "papierkorb-rueckfrage",
+      "beschreibung": "Rückfrage \"In den Papierkorb legen?\" mit Unterseiten, Dateien und Links, die ins Leere zeigen",
+      "dichte": 2,
+      "hell": {
+        "datei": "papierkorb-rueckfrage-hell.png",
+        "breite": 1224,
+        "hoehe": 688
+      },
+      "dunkel": {
+        "datei": "papierkorb-rueckfrage-dunkel.png",
+        "breite": 1224,
+        "hoehe": 688
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "schnellsuche",
+      "beschreibung": "Schnellsuche mit den Gruppen Seiten, Inhalte und Befehle",
+      "dichte": 2,
+      "hell": {
+        "datei": "schnellsuche-hell.png",
+        "breite": 1360,
+        "hoehe": 726
+      },
+      "dunkel": {
+        "datei": "schnellsuche-dunkel.png",
+        "breite": 1360,
+        "hoehe": 726
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "seitenbaum-ziehen",
+      "beschreibung": "Seitenbaum beim Ziehen: Zeile \"Projekte\" getönt und aufgeklappt, am Zeiger das Schild Unter \"Projekte\"",
+      "dichte": 2,
+      "hell": {
+        "datei": "seitenbaum-ziehen-hell.png",
+        "breite": 584,
+        "hoehe": 580
+      },
+      "dunkel": {
+        "datei": "seitenbaum-ziehen-dunkel.png",
+        "breite": 584,
+        "hoehe": 580
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "skizze-vollbild",
+      "beschreibung": "Skizze im Vollbild mit Werkzeugen und den Knöpfen Speichern und Schließen",
+      "dichte": 2,
+      "hell": {
+        "datei": "skizze-vollbild-hell.png",
+        "breite": 2560,
+        "hoehe": 1600
+      },
+      "dunkel": {
+        "datei": "skizze-vollbild-dunkel.png",
+        "breite": 2560,
+        "hoehe": 1600
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "slash-menue",
+      "beschreibung": "Slash-Menü mit Gruppen und Suchtext \"tab\"",
+      "dichte": 2,
+      "hell": {
+        "datei": "slash-menue-hell.png",
+        "breite": 1730,
+        "hoehe": 658
+      },
+      "dunkel": {
+        "datei": "slash-menue-dunkel.png",
+        "breite": 1730,
+        "hoehe": 658
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "spalten-leiste",
+      "beschreibung": "Spalten mit der Leiste für Anzahl und Aufteilung",
+      "dichte": 2,
+      "hell": {
+        "datei": "spalten-leiste-hell.png",
+        "breite": 1682,
+        "hoehe": 258
+      },
+      "dunkel": {
+        "datei": "spalten-leiste-dunkel.png",
+        "breite": 1682,
+        "hoehe": 258
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "speichern-unter",
+      "beschreibung": "Kopf eines neuen Dokuments mit geöffnetem Fenster \"Speichern unter\": Feld Dateiname und die Orte Als Datei und Im Browser",
+      "dichte": 2,
+      "hell": {
+        "datei": "speichern-unter-hell.png",
+        "breite": 1920,
+        "hoehe": 526
+      },
+      "dunkel": {
+        "datei": "speichern-unter-dunkel.png",
+        "breite": 1920,
+        "hoehe": 526
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "startseite",
+      "beschreibung": "Startseite mit den Speichern Dieser Browser, Cloud und NAS nebeneinander, je Speicher eine Liste seiner Bereiche und Dokumente. Die Cloud ist gerade nicht erreichbar.",
+      "dichte": 2,
+      "hell": {
+        "datei": "startseite-hell.png",
+        "breite": 1188,
+        "hoehe": 1176
+      },
+      "dunkel": {
+        "datei": "startseite-dunkel.png",
+        "breite": 1188,
+        "hoehe": 1176
+      },
+      "stand": "2026-12-12T20:18:52.375Z"
+    },
+    {
+      "kennung": "status-feld",
+      "beschreibung": "Status-Plakette mit geöffnetem Feld für Text und Farbe",
+      "dichte": 2,
+      "hell": {
+        "datei": "status-feld-hell.png",
+        "breite": 688,
+        "hoehe": 292
+      },
+      "dunkel": {
+        "datei": "status-feld-dunkel.png",
+        "breite": 688,
+        "hoehe": 292
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "suchen-ersetzen",
+      "beschreibung": "Suchleiste mit aufgeklapptem Ersetzen-Feld und Trefferzahl",
+      "dichte": 2,
+      "hell": {
+        "datei": "suchen-ersetzen-hell.png",
+        "breite": 1224,
+        "hoehe": 166
+      },
+      "dunkel": {
+        "datei": "suchen-ersetzen-dunkel.png",
+        "breite": 1224,
+        "hoehe": 166
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "tabelle-griffe",
+      "beschreibung": "Tabelle mit Spaltengriff und Zeilengriff, daneben das geöffnete Spaltenmenü",
+      "dichte": 2,
+      "hell": {
+        "datei": "tabelle-griffe-hell.png",
+        "breite": 1714,
+        "hoehe": 1080
+      },
+      "dunkel": {
+        "datei": "tabelle-griffe-dunkel.png",
+        "breite": 1714,
+        "hoehe": 1080
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "tablet-blockgriff",
+      "beschreibung": "Absatz auf dem Tablet mit Plus und Griff links daneben und geöffnetem Blockmenü",
+      "dichte": 2,
+      "hell": {
+        "datei": "tablet-blockgriff-hell.png",
+        "breite": 1522,
+        "hoehe": 944
+      },
+      "dunkel": {
+        "datei": "tablet-blockgriff-dunkel.png",
+        "breite": 1522,
+        "hoehe": 944
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "tablet-quer-hoch",
+      "beschreibung": "Tablet quer mit fester Seitenleiste und Tablet hoch mit überlagerter Seitenleiste nebeneinander",
+      "dichte": 2,
+      "hell": {
+        "datei": "tablet-quer-hoch-hell.png",
+        "breite": 4072,
+        "hoehe": 2364
+      },
+      "dunkel": {
+        "datei": "tablet-quer-hoch-dunkel.png",
+        "breite": 4072,
+        "hoehe": 2364
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "telefon-langes-druecken",
+      "beschreibung": "Seitenbaum auf dem Telefon mit geöffnetem Menü einer Zeile nach langem Drücken",
+      "dichte": 2,
+      "hell": {
+        "datei": "telefon-langes-druecken-hell.png",
+        "breite": 780,
+        "hoehe": 1688
+      },
+      "dunkel": {
+        "datei": "telefon-langes-druecken-dunkel.png",
+        "breite": 780,
+        "hoehe": 1688
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "verschieben-dialog",
+      "beschreibung": "Dialog \"Verschieben\" mit Suche, Baum, \"Oberste Ebene\" und Folgenvorschau",
+      "dichte": 2,
+      "hell": {
+        "datei": "verschieben-dialog-hell.png",
+        "breite": 952,
+        "hoehe": 1346
+      },
+      "dunkel": {
+        "datei": "verschieben-dialog-dunkel.png",
+        "breite": 952,
+        "hoehe": 1346
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "vorschaukarte",
+      "beschreibung": "Vorschaukarte über einem Seitenlink mit Titel, Ort und ersten Zeilen",
+      "dichte": 2,
+      "hell": {
+        "datei": "vorschaukarte-hell.png",
+        "breite": 1934,
+        "hoehe": 474
+      },
+      "dunkel": {
+        "datei": "vorschaukarte-dunkel.png",
+        "breite": 1934,
+        "hoehe": 474
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "werkzeugleiste",
+      "beschreibung": "Werkzeugleiste über dem Text",
+      "dichte": 2,
+      "hell": {
+        "datei": "werkzeugleiste-hell.png",
+        "breite": 1966,
+        "hoehe": 632
+      },
+      "dunkel": {
+        "datei": "werkzeugleiste-dunkel.png",
+        "breite": 1966,
+        "hoehe": 632
+      },
+      "stand": "2026-12-02T22:57:34.640Z"
+    },
+    {
+      "kennung": "zeichnung-vollbild",
+      "beschreibung": "Zeichnung im Vollbild mit Formen und den Knöpfen Speichern und Schließen",
+      "dichte": 2,
+      "hell": {
+        "datei": "zeichnung-vollbild-hell.png",
+        "breite": 2560,
+        "hoehe": 1536
+      },
+      "dunkel": {
+        "datei": "zeichnung-vollbild-dunkel.png",
+        "breite": 2560,
+        "hoehe": 1536
+      },
+      "stand": "2026-12-02T19:51:16.139Z"
+    }
+  ]
+}

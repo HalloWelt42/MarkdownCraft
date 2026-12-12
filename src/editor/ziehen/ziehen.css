@@ -1,0 +1,9 @@
+/* Ablagelinie beim Ziehen: steht im Fenster über dem Inhalt, Farbe aus inhalt.css (.kt-ablagelinie). */
+.kt-ablagelinie {
+  position: fixed;
+  z-index: 45;
+  border-radius: 1px;
+  pointer-events: none;
+}
+/* Mit dem Finger angehobener Knoten bleibt blass an seiner Stelle, bis er abgelegt ist. */
+.kt-angehoben { opacity: 0.45; }

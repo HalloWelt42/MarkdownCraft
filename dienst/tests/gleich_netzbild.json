@@ -1,0 +1,24 @@
+{
+  "zweck": "Bilder aus dem Netz: Welche Anfänge einer Datei als welches Bild gelten. Dieselbe Probe prüfen der Sync-Dienst (dienst/tests/test_netzbild.py), die App (src-tauri/src/netzbild/tests.rs) und die Oberfläche (tests/netzbild.test.ts, Endung je Medientyp). ergebnis ist der Medientyp, svg für eine SVG-Grafik, null für alles andere. vorgaben sind die Grenzen, die ohne Einstellung gelten, in Dienst und App gleich und so in der Hilfe genannt (tests/netzbild.test.ts).",
+  "vorgaben": { "hoechstensMb": 25, "zeitgrenzeS": 30, "umleitungen": 3 },
+  "proben": [
+    { "name": "PNG", "daten": "89504e470d0a1a0a0000000d4948445200000001000000010806000000", "ergebnis": "image/png" },
+    { "name": "JPEG", "daten": "ffd8ffe000104a4649460001", "ergebnis": "image/jpeg" },
+    { "name": "GIF 89a", "daten": "47494638396101000100800000", "ergebnis": "image/gif" },
+    { "name": "GIF 87a", "daten": "47494638376101000100800000", "ergebnis": "image/gif" },
+    { "name": "WebP", "daten": "524946461a000000574542505650384c0d0000002f000000", "ergebnis": "image/webp" },
+    { "name": "AVIF", "daten": "0000001c667479706176696600000000617669666d6966316d696166", "ergebnis": "image/avif" },
+    { "name": "AVIF unter mif1", "daten": "00000020667479706d696631000000006d696631617669666d6961664d413142", "ergebnis": "image/avif" },
+    { "name": "BMP", "daten": "424d460000000000000036000000280000000100000001000000", "ergebnis": "image/bmp" },
+    { "name": "SVG", "daten": "3c3f786d6c2076657273696f6e3d22312e30223f3e3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222f3e", "ergebnis": "svg" },
+    { "name": "SVG mit BOM und Leerzeichen", "daten": "efbbbf0a20203c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222f3e", "ergebnis": "svg" },
+    { "name": "SVG nach Tabulatoren und Seitenvorschub", "daten": "0b0c093c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222f3e", "ergebnis": "svg" },
+    { "name": "HEIC", "daten": "000000186674797068656963000000006d69663168656963", "ergebnis": null },
+    { "name": "HTML", "daten": "3c21646f63747970652068746d6c3e3c68746d6c3e3c686561643e3c7469746c653e783c2f7469746c653e3c2f686561643e3c2f68746d6c3e", "ergebnis": null },
+    { "name": "Text, der mit BM beginnt", "daten": "424d20697374206b65696e2042696c642c206e75722054657874206d6974207a776569204275636873746162656e20766f726e", "ergebnis": null },
+    { "name": "WAV im RIFF-Behälter", "daten": "524946462400000057415645666d7420", "ergebnis": null },
+    { "name": "PDF", "daten": "255044462d312e370a25e2e3cfd30a", "ergebnis": null },
+    { "name": "PNG abgeschnitten", "daten": "89504e47", "ergebnis": null },
+    { "name": "leer", "daten": "", "ergebnis": null }
+  ]
+}

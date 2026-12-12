@@ -1,0 +1,50 @@
+[package]
+name = "markdowncraft"
+# Die Version der App steht nur in package.json (tauri.conf.json liest sie von dort); diese Zahl wird nirgends gezeigt.
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "markdowncraft_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+serde_json = "1"
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+trash = "5"
+notify-debouncer-full = "0.8"
+uuid = { version = "1", features = ["v4"] }
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
+percent-encoding = "2"
+# Adressen der Bilder aus dem Netz prüfen; derselbe Stand, den tauri als `tauri::Url` mitbringt.
+url = "2"
+dirs = "7"
+# Namen abgelegter Dateien gleich vergleichen, wie System und Webansicht sie schreiben (liegt schon über typst im Bau).
+unicode-normalization = "0.1"
+# PDF-Satz: derselbe Satzstand wie im Browser (typst.ts 0.8.0-rc4) und im Sync-Dienst (typst-py 0.15.2).
+typst = "=0.15.1"
+typst-pdf = "=0.15.1"
+typst-layout = "=0.15.1"
+
+[dev-dependencies]
+# Prüfserver mit TLS für die Tests des Vertrauens (liegt schon über ureq im Bau).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+
+# Schlüsselbund des Systems für den Zugang zum Sync-Dienst (liegt schon über die Plattformprüfung von ureq im Bau).
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+# Pfade abgelegter Dateien aus der Ziehablage des Systems; dieselben Stände wie in wry und tao.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSObject", "NSString", "NSURL", "NSValue"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard"] }

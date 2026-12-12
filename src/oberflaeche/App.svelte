@@ -1,0 +1,247 @@
+<!--
+  Wurzel der Hülle: wendet die Darstellung an (System hell/dunkel live), meldet Tasten und Befehle an,
+  startet den Router (Deeplinks), zeigt Startseite, "Fortsetzen" oder Arbeitsfläche, darüber die Hilfe,
+  Dialoge, Schnellsuche und Meldungen. Öffnet sich die Hilfe aus einem Dialog, liegt sie über ihm.
+-->
+<script lang="ts">
+  import { onMount, untrack } from 'svelte';
+  import { ausfuehren, istTauri, registrieren, tastenAnmelden } from '../kern/befehle';
+  import { arbeitsbereich } from '../kern/arbeitsbereich.svelte';
+  import { anbindungen } from '../kern/anbindungen.svelte';
+  import { dokumente } from '../kern/dokument.svelte';
+  import { einstellungen } from '../kern/einstellungen.svelte';
+  import { anwenden } from '../themen/darstellung';
+  import { passendesZweitKuerzel } from './logik/zweitKuerzel';
+  import { anzeige, anzeigeVerfolgen } from './zustand/anzeige.svelte';
+  import { tastaturVerfolgen } from './zustand/tastatur.svelte';
+  import { dialoge, dialogOeffnen } from './zustand/dialoge.svelte';
+  import { sitzung } from './zustand/sitzung.svelte';
+  import { ueberlagerungenSchliessen } from './zustand/flaechen';
+  import { huellenBefehle } from './befehle';
+  import { druckFarbenVerfolgen } from './dienste/export';
+  import { adresse, adresseStarten } from './dienste/adresse.svelte';
+  import { seitenzustandMitziehen } from './dienste/seitenzustand';
+  import { rueckwegMitziehen } from './dienste/handschrift-block';
+  import { schreibfeldAnbinden } from './zustand/schreibfeld.svelte';
+  import { kommentareAnbinden } from './kommentare/kommentare.svelte';
+  import { ohneNetzAnschliessen } from './dienste/ohne-netz.svelte';
+  import { umbautenAnschliessen } from './dienste/umbauten.svelte';
+  import { wartendBeiAnderenMelden } from './dienste/dienstwechsel';
+  import { fokusEscAnmelden } from './zustand/schreibansicht';
+  import { tabsAnbinden } from './dienste/tabs.svelte';
+  import { editorEbenenVerfolgen, leistenUntenVerfolgen, spaltenVerfolgen } from './zustand/meldungsplatz.svelte';
+  import { entwuerfeAnbinden } from './dienste/entwuerfe';
+  import Fortsetzen from './start/Fortsetzen.svelte';
+  import BegriffDialog from './dialoge/BegriffDialog.svelte';
+  import Arbeitsflaeche from './Arbeitsflaeche.svelte';
+  import Meldungen from './Meldungen.svelte';
+  import Startseite from './start/Startseite.svelte';
+  import Bestaetigung from './dialoge/Bestaetigung.svelte';
+  import Einstellungen from './dialoge/Einstellungen.svelte';
+  import Konflikt from './dialoge/Konflikt.svelte';
+  import Umbauten from './dialoge/Umbauten.svelte';
+  import Schnellsuche from './dialoge/Schnellsuche.svelte';
+  import VerschiebenDialog from './dialoge/VerschiebenDialog.svelte';
+  import HandschriftWahl from './dialoge/HandschriftWahl.svelte';
+  import DienstkarteWahl from './dialoge/DienstkarteWahl.svelte';
+  import Ungesichert from './dialoge/Ungesichert.svelte';
+  import UebernehmenDialog from './dialoge/UebernehmenDialog.svelte';
+  import PdfExport from './dialoge/PdfExport.svelte';
+  import OrdnerZip from './dialoge/OrdnerZip.svelte';
+  import Hilfe from './hilfe/Hilfe.svelte';
+  import { hilfe, hilfeUeberDialog } from './hilfe/zustand.svelte';
+  import DialogEbene from './bausteine/DialogEbene.svelte';
+
+  function darstellungAnwenden(): void {
+    const schema = anwenden(einstellungen, anzeige.systemDunkel);
+    anzeige.dunkel = schema.art === 'dunkel';
+    anzeige.schema = schema.id;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', schema.farben['flaeche-leiste']);
+  }
+
+  $effect(darstellungAnwenden);
+
+  // Konflikt einmal von selbst zeigen, sobald er entsteht; danach über den Knopf im Kopf.
+  let konfliktGezeigt = false;
+  $effect(() => {
+    const konflikt = dokumente.zustand.aktuell?.zustand === 'konflikt';
+    if (konflikt && !konfliktGezeigt && !dialoge.offen) dialogOeffnen({ art: 'konflikt' });
+    konfliktGezeigt = konflikt;
+  });
+
+  // Regel für automatisches Speichern geändert (Einstellungen): offene Änderungen gleich planen bzw. anhalten.
+  $effect(() => {
+    void dokumente.automatisch();
+    untrack(() => dokumente.regelGeaendert());
+  });
+
+  // Ein zentraler Bereich ist offen: Anbindungen gleich laden, damit "/" die Karten der Dienste schon beim ersten
+  // Tippen anbietet (die Liste des Menüs entsteht beim Tippen und wartet nicht auf den Zustand).
+  $effect(() => {
+    if (arbeitsbereich.zustand.bereich?.art === 'zentral') untrack(() => void anbindungen.starten());
+  });
+
+  // Aufteilung wechselt (Drehen, Fenstergröße): Überlagerungen schließen, damit nichts verdeckt bleibt.
+  $effect(() => {
+    void anzeige.aufteilung;
+    ueberlagerungenSchliessen();
+  });
+
+  function zweitKuerzel(e: KeyboardEvent): void {
+    if (e.defaultPrevented || e.isComposing) return;
+    const treffer = passendesZweitKuerzel(e);
+    if (treffer && ausfuehren(treffer.befehl)) e.preventDefault();
+  }
+
+  onMount(() => {
+    const abmelden = [
+      // Vor dem Öffnen der Seite: Entwürfe im Seitenkopf vom letzten Neuladen.
+      entwuerfeAnbinden(),
+      anzeigeVerfolgen(),
+      tastaturVerfolgen(() => sitzung.editor?.tiptap.view.dom ?? null),
+      registrieren(...huellenBefehle()),
+      tastenAnmelden(window),
+      druckFarbenVerfolgen(darstellungAnwenden),
+      adresseStarten(),
+      seitenzustandMitziehen(),
+      rueckwegMitziehen(),
+      schreibfeldAnbinden(),
+      kommentareAnbinden(),
+      ohneNetzAnschliessen(),
+      umbautenAnschliessen(),
+      fokusEscAnmelden(() => !hilfe.offen),
+      tabsAnbinden(),
+      // Menüs des Editors weichen den Meldungen aus wie Dialoge und Menüs der Hülle, über Leisten am unteren Rand stehen
+      // die Meldungen.
+      editorEbenenVerfolgen(),
+      leistenUntenVerfolgen(),
+      spaltenVerfolgen(),
+    ];
+    // Wartet noch etwas bei einer anderen Adresse des Sync-Dienstes, sagt es dieselbe Meldung wie beim Wechsel.
+    void wartendBeiAnderenMelden();
+    // Schutz beim Verlassen und Speichern beim Wegschalten übernimmt der Dokument-Kern.
+    window.addEventListener('keydown', zweitKuerzel);
+    return () => {
+      abmelden.forEach((f) => f());
+      window.removeEventListener('keydown', zweitKuerzel);
+    };
+  });
+</script>
+
+<!-- Die Hilfe liegt darüber: Bereich und offene Seite bleiben dahinter erhalten (Editor, Rückgängig, Rollstand). -->
+<div class="ebene" hidden={!!hilfe.offen}>
+  {#if arbeitsbereich.zustand.bereich}
+    <Arbeitsflaeche />
+  {:else if adresse.wartet}
+    <Fortsetzen wartend={adresse.wartet} />
+  {:else if !adresse.startet}
+    <Startseite />
+  {/if}
+</div>
+{#if hilfe.offen}
+  <Hilfe ziel={hilfe.offen} sprung={hilfe.sprung} />
+{/if}
+
+{#if sitzung.palette}
+  <Schnellsuche modus={sitzung.palette.modus} text={sitzung.palette.text} />
+{/if}
+
+<!-- Liegt die Hilfe über dem offenen Dialog, ist er verborgen und bleibt offen. -->
+<DialogEbene verdeckt={hilfeUeberDialog()}>
+  {#if dialoge.offen?.art === 'einstellungen'}
+    <Einstellungen tab={dialoge.offen.tab} />
+  {:else if dialoge.offen?.art === 'bestaetigen'}
+    <Bestaetigung anfrage={dialoge.offen.anfrage} antwort={dialoge.offen.antwort} />
+  {:else if dialoge.offen?.art === 'konflikt'}
+    <Konflikt />
+  {:else if dialoge.offen?.art === 'umbauten'}
+    <Umbauten />
+  {:else if dialoge.offen?.art === 'pdf'}
+    {#key dialoge.offen}
+      <PdfExport dateityp={dialoge.offen.dateityp} />
+    {/key}
+  {:else if dialoge.offen?.art === 'zip'}
+    {#key dialoge.offen}
+      <OrdnerZip id={dialoge.offen.id} />
+    {/key}
+  {:else if dialoge.offen?.art === 'verschieben'}
+    <VerschiebenDialog id={dialoge.offen.id} />
+  {:else if dialoge.offen?.art === 'handschrift'}
+    <HandschriftWahl antwort={dialoge.offen.antwort} />
+  {:else if dialoge.offen?.art === 'dienstkarte'}
+    {#key dialoge.offen}
+      <DienstkarteWahl dienst={dialoge.offen.dienst} antwort={dialoge.offen.antwort} />
+    {/key}
+  {:else if dialoge.offen?.art === 'ungesichert'}
+    <Ungesichert anfrage={dialoge.offen.anfrage} antwort={dialoge.offen.antwort} />
+  {:else if dialoge.offen?.art === 'uebernehmen'}
+    {#key dialoge.offen}
+      <UebernehmenDialog quelle={dialoge.offen.quelle} />
+    {/key}
+  {:else if dialoge.offen?.art === 'begriff'}
+    {#key dialoge.offen}
+      <BegriffDialog modus={dialoge.offen.modus} name={dialoge.offen.name} />
+    {/key}
+  {/if}
+  <!-- Rückfrage über dem offenen Dialog: Er bleibt darunter stehen. -->
+  {#if dialoge.darueber}
+    {#key dialoge.darueber}
+      <Bestaetigung anfrage={dialoge.darueber.anfrage} antwort={dialoge.darueber.antwort} />
+    {/key}
+  {/if}
+</DialogEbene>
+
+<Meldungen />
+
+<!-- Desktop-App: natives Menü, Fenstertitel, Öffnen von außen; im Browser nie geladen. -->
+{#if istTauri}
+  {#await import('./tauri/TauriBruecke.svelte') then bruecke}
+    <bruecke.default />
+  {/await}
+{/if}
+
+<style>
+  .ebene { height: 100%; }
+  .ebene[hidden] { display: none; }
+  /* Ohne Zeiger zum Überfahren (Telefon, Tablet) blieben Nebenwerkzeuge in "Sparsam" unsichtbar: dort immer zeigen. */
+  @media (hover: none) {
+    :global(html[data-dichte='sparsam'] .kt-nebenwerkzeug) {
+      opacity: 1;
+    }
+  }
+  /*
+   * Ränder des Geräts (viewport-fit=cover): seitlich der sichere Bereich, unten nichts (der Inhalt rollt
+   * bis an die Kante), oben in der Home-Bildschirm-App mindestens 1 cm Luft unter der Statusleiste.
+   * Die Höhe folgt dem sichtbaren Bereich, damit die Bildschirmtastatur den Kopf nicht wegschiebt.
+   */
+  /*
+   * Seitenrand auf dem Telefon (unter 48rem): ein Rand je Seite für Inhalt, Kopf und Leisten, damit Titel,
+   * Text und Leisten fluchten. Die Rinne für den Griff am Block entfällt dort zugunsten der Textbreite.
+   */
+  :global(:root) {
+    --kt-rand-telefon: 1rem;
+    --kt-rand-oben: env(safe-area-inset-top, 0px);
+    --kt-rand-links: env(safe-area-inset-left, 0px);
+    --kt-rand-rechts: env(safe-area-inset-right, 0px);
+  }
+  @media (display-mode: standalone) {
+    :global(:root) {
+      --kt-rand-oben: max(1cm, env(safe-area-inset-top, 0px));
+    }
+  }
+  :global(html), :global(body) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  :global(#kt-app) {
+    height: var(--kt-sichtbar-hoehe, 100%);
+    padding: var(--kt-rand-oben) var(--kt-rand-rechts) 0 var(--kt-rand-links);
+  }
+  @media print {
+    :global(html), :global(body), :global(#kt-app) {
+      height: auto;
+      overflow: visible;
+      padding: 0;
+    }
+  }
+</style>

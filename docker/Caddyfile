@@ -1,0 +1,52 @@
+# Auslieferung von MarkdownCraft Pro (compose.yml): Web-App als Dateien, /api/ an den Sync-Dienst.
+{
+	admin off
+	auto_https off
+}
+
+:8597 {
+	encode zstd gzip
+
+	# Sync-Dienst; Ereignisse (Server-Sent Events) ohne Puffer
+	handle /api/* {
+		reverse_proxy sync:8598 {
+			flush_interval -1
+		}
+	}
+
+	# Service Worker und Paketlisten: der Worker immer frisch, gebaute Dateien tragen ihre Prüfsumme im Namen
+	handle /sw.js {
+		root * /srv/web
+		header Cache-Control "no-cache"
+		file_server
+	}
+	handle /vorrat/* {
+		root * /srv/web
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle /assets/* {
+		root * /srv/web
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	# Mitgelieferte Dateien ohne Rückfall auf die App
+	@mitgeliefert path /hilfe-bilder/* /skizze/* /zeichnung/*
+	handle @mitgeliefert {
+		root * /srv/web
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	# Alles andere: die App; jeder unbekannte Pfad ist eine Adresse in ihr
+	handle {
+		root * /srv/web
+		@einstieg path / /index.html /markdowncraft-konfiguration.json /site.webmanifest
+		header @einstieg Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -1,0 +1,565 @@
+{
+  "stand": "2026-12-12T19:11:17.151Z",
+  "bilder": [
+    {
+      "kennung": "abschnitt-eingeklappt",
+      "beschreibung": "Heading with collapse arrow, section collapsed",
+      "dichte": 2,
+      "hell": {
+        "datei": "abschnitt-eingeklappt-hell.png",
+        "breite": 1714,
+        "hoehe": 566
+      },
+      "dunkel": {
+        "datei": "abschnitt-eingeklappt-dunkel.png",
+        "breite": 1714,
+        "hoehe": 566
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "begriffe-seite",
+      "beschreibung": "Terms page with search, list, number of uses, and a row menu",
+      "dichte": 2,
+      "hell": {
+        "datei": "begriffe-seite-hell.png",
+        "breite": 1730,
+        "hoehe": 716
+      },
+      "dunkel": {
+        "datei": "begriffe-seite-dunkel.png",
+        "breite": 1730,
+        "hoehe": 716
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "bereich-wechseln",
+      "beschreibung": "The \"Switch storage and workspace\" menu open, showing all storage locations with a check mark next to the open workspace",
+      "dichte": 2,
+      "hell": {
+        "datei": "bereich-wechseln-hell.png",
+        "breite": 706,
+        "hoehe": 658
+      },
+      "dunkel": {
+        "datei": "bereich-wechseln-dunkel.png",
+        "breite": 706,
+        "hoehe": 658
+      },
+      "stand": "2026-12-12T20:19:10.500Z"
+    },
+    {
+      "kennung": "bild-auswahl",
+      "beschreibung": "selected image with the bar above it and handles in the corners",
+      "dichte": 2,
+      "hell": {
+        "datei": "bild-auswahl-hell.png",
+        "breite": 1030,
+        "hoehe": 734
+      },
+      "dunkel": {
+        "datei": "bild-auswahl-dunkel.png",
+        "breite": 1030,
+        "hoehe": 734
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "blasenmenue",
+      "beschreibung": "Bubble menu over selected text",
+      "dichte": 2,
+      "hell": {
+        "datei": "blasenmenue-hell.png",
+        "breite": 1732,
+        "hoehe": 214
+      },
+      "dunkel": {
+        "datei": "blasenmenue-dunkel.png",
+        "breite": 1732,
+        "hoehe": 214
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "blockmenue",
+      "beschreibung": "Handle and plus to the left of a paragraph, with the open block menu below",
+      "dichte": 2,
+      "hell": {
+        "datei": "blockmenue-hell.png",
+        "breite": 1816,
+        "hoehe": 696
+      },
+      "dunkel": {
+        "datei": "blockmenue-dunkel.png",
+        "breite": 1816,
+        "hoehe": 696
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "darstellung-fenster",
+      "beschreibung": "Appearance window above the sidebar with color swatches, density, font, font size, and text width",
+      "dichte": 2,
+      "hell": {
+        "datei": "darstellung-fenster-hell.png",
+        "breite": 1324,
+        "hoehe": 1486
+      },
+      "dunkel": {
+        "datei": "darstellung-fenster-dunkel.png",
+        "breite": 1324,
+        "hoehe": 1486
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "einbetten-knopf",
+      "beschreibung": "empty paragraph with a pasted address and the Embed button next to it",
+      "dichte": 2,
+      "hell": {
+        "datei": "einbetten-knopf-hell.png",
+        "breite": 1200,
+        "hoehe": 130
+      },
+      "dunkel": {
+        "datei": "einbetten-knopf-dunkel.png",
+        "breite": 1200,
+        "hoehe": 130
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "einstellungen-editor",
+      "beschreibung": "Settings with the tabs on the left and the Editor tab on the right",
+      "dichte": 2,
+      "hell": {
+        "datei": "einstellungen-editor-hell.png",
+        "breite": 1768,
+        "hoehe": 1438
+      },
+      "dunkel": {
+        "datei": "einstellungen-editor-dunkel.png",
+        "breite": 1768,
+        "hoehe": 1438
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "farbpalette",
+      "beschreibung": "Color palette with the Text color and Highlight rows",
+      "dichte": 2,
+      "hell": {
+        "datei": "farbpalette-hell.png",
+        "breite": 1168,
+        "hoehe": 620
+      },
+      "dunkel": {
+        "datei": "farbpalette-dunkel.png",
+        "breite": 1168,
+        "hoehe": 620
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "formel-werkstatt",
+      "beschreibung": "Formula workshop with formula field, preview, topics, and building blocks",
+      "dichte": 2,
+      "hell": {
+        "datei": "formel-werkstatt-hell.png",
+        "breite": 2448,
+        "hoehe": 1500
+      },
+      "dunkel": {
+        "datei": "formel-werkstatt-dunkel.png",
+        "breite": 2448,
+        "hoehe": 1500
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "formel-werkstatt-tablet",
+      "beschreibung": "Formula workshop on the tablet with its own keyboard and the layers 123, abc, Greek, Relations, Calculus, Templates",
+      "dichte": 2,
+      "hell": {
+        "datei": "formel-werkstatt-tablet-hell.png",
+        "breite": 1640,
+        "hoehe": 2360
+      },
+      "dunkel": {
+        "datei": "formel-werkstatt-tablet-dunkel.png",
+        "breite": 1640,
+        "hoehe": 2360
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "hilfe-seitenleiste",
+      "beschreibung": "Bottom of the sidebar with the entries Appearance, Settings, and Help",
+      "dichte": 2,
+      "hell": {
+        "datei": "hilfe-seitenleiste-hell.png",
+        "breite": 596,
+        "hoehe": 236
+      },
+      "dunkel": {
+        "datei": "hilfe-seitenleiste-dunkel.png",
+        "breite": 596,
+        "hoehe": 236
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "hilfe-suche",
+      "beschreibung": "Help search field with a list of results",
+      "dichte": 2,
+      "hell": {
+        "datei": "hilfe-suche-hell.png",
+        "breite": 584,
+        "hoehe": 1040
+      },
+      "dunkel": {
+        "datei": "hilfe-suche-dunkel.png",
+        "breite": 584,
+        "hoehe": 1040
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "hinweisbox-typ",
+      "beschreibung": "Callout with the \"Choose type\" menu open",
+      "dichte": 2,
+      "hell": {
+        "datei": "hinweisbox-typ-hell.png",
+        "breite": 1698,
+        "hoehe": 816
+      },
+      "dunkel": {
+        "datei": "hinweisbox-typ-dunkel.png",
+        "breite": 1698,
+        "hoehe": 816
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "konflikt",
+      "beschreibung": "Dialog \"The file was changed outside the app\" with both versions and the buttons Keep mine, Use file version, Later",
+      "dichte": 2,
+      "hell": {
+        "datei": "konflikt-hell.png",
+        "breite": 1768,
+        "hoehe": 1180
+      },
+      "dunkel": {
+        "datei": "konflikt-dunkel.png",
+        "breite": 1768,
+        "hoehe": 1180
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "kuerzel-liste",
+      "beschreibung": "Settings, Shortcuts tab with search field and the groups Navigation, File, View",
+      "dichte": 2,
+      "hell": {
+        "datei": "kuerzel-liste-hell.png",
+        "breite": 1768,
+        "hoehe": 1438
+      },
+      "dunkel": {
+        "datei": "kuerzel-liste-dunkel.png",
+        "breite": 1768,
+        "hoehe": 1438
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "papierkorb-rueckfrage",
+      "beschreibung": "Confirmation \"Move to Trash?\" with subpages, files, and links that will point nowhere",
+      "dichte": 2,
+      "hell": {
+        "datei": "papierkorb-rueckfrage-hell.png",
+        "breite": 1224,
+        "hoehe": 688
+      },
+      "dunkel": {
+        "datei": "papierkorb-rueckfrage-dunkel.png",
+        "breite": 1224,
+        "hoehe": 688
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "schnellsuche",
+      "beschreibung": "Quick search with the groups Pages, Content, and Commands",
+      "dichte": 2,
+      "hell": {
+        "datei": "schnellsuche-hell.png",
+        "breite": 1360,
+        "hoehe": 1146
+      },
+      "dunkel": {
+        "datei": "schnellsuche-dunkel.png",
+        "breite": 1360,
+        "hoehe": 1146
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "seitenbaum-ziehen",
+      "beschreibung": "Page tree while dragging: the \"Projects\" row is highlighted and expanded, with the label Under \"Projects\" at the pointer",
+      "dichte": 2,
+      "hell": {
+        "datei": "seitenbaum-ziehen-hell.png",
+        "breite": 584,
+        "hoehe": 580
+      },
+      "dunkel": {
+        "datei": "seitenbaum-ziehen-dunkel.png",
+        "breite": 584,
+        "hoehe": 580
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "skizze-vollbild",
+      "beschreibung": "Sketch in full screen with tools and the Save and Close buttons",
+      "dichte": 2,
+      "hell": {
+        "datei": "skizze-vollbild-hell.png",
+        "breite": 2560,
+        "hoehe": 1600
+      },
+      "dunkel": {
+        "datei": "skizze-vollbild-dunkel.png",
+        "breite": 2560,
+        "hoehe": 1600
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "slash-menue",
+      "beschreibung": "Slash menu with groups and search text \"tab\"",
+      "dichte": 2,
+      "hell": {
+        "datei": "slash-menue-hell.png",
+        "breite": 1730,
+        "hoehe": 814
+      },
+      "dunkel": {
+        "datei": "slash-menue-dunkel.png",
+        "breite": 1730,
+        "hoehe": 814
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "spalten-leiste",
+      "beschreibung": "Columns with the bar for number and layout",
+      "dichte": 2,
+      "hell": {
+        "datei": "spalten-leiste-hell.png",
+        "breite": 1682,
+        "hoehe": 258
+      },
+      "dunkel": {
+        "datei": "spalten-leiste-dunkel.png",
+        "breite": 1682,
+        "hoehe": 258
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "speichern-unter",
+      "beschreibung": "Header of a new document with the open \"Save as\" window: the file name field and the locations As file and In the browser",
+      "dichte": 2,
+      "hell": {
+        "datei": "speichern-unter-hell.png",
+        "breite": 1920,
+        "hoehe": 526
+      },
+      "dunkel": {
+        "datei": "speichern-unter-dunkel.png",
+        "breite": 1920,
+        "hoehe": 526
+      },
+      "stand": "2026-12-12T18:27:52.715Z"
+    },
+    {
+      "kennung": "startseite",
+      "beschreibung": "Start page with the storages This browser, Cloud, and NAS side by side, each storage with a list of its workspaces and documents. Cloud is currently unreachable.",
+      "dichte": 2,
+      "hell": {
+        "datei": "startseite-hell.png",
+        "breite": 1188,
+        "hoehe": 1176
+      },
+      "dunkel": {
+        "datei": "startseite-dunkel.png",
+        "breite": 1188,
+        "hoehe": 1176
+      },
+      "stand": "2026-12-12T20:19:10.500Z"
+    },
+    {
+      "kennung": "status-feld",
+      "beschreibung": "Status badge with the field for text and color open",
+      "dichte": 2,
+      "hell": {
+        "datei": "status-feld-hell.png",
+        "breite": 638,
+        "hoehe": 292
+      },
+      "dunkel": {
+        "datei": "status-feld-dunkel.png",
+        "breite": 638,
+        "hoehe": 292
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "suchen-ersetzen",
+      "beschreibung": "Search bar with the replace field expanded and a match count",
+      "dichte": 2,
+      "hell": {
+        "datei": "suchen-ersetzen-hell.png",
+        "breite": 1224,
+        "hoehe": 166
+      },
+      "dunkel": {
+        "datei": "suchen-ersetzen-dunkel.png",
+        "breite": 1224,
+        "hoehe": 166
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "tabelle-griffe",
+      "beschreibung": "Table with column handle and row handle, and the open column menu next to it",
+      "dichte": 2,
+      "hell": {
+        "datei": "tabelle-griffe-hell.png",
+        "breite": 1714,
+        "hoehe": 1080
+      },
+      "dunkel": {
+        "datei": "tabelle-griffe-dunkel.png",
+        "breite": 1714,
+        "hoehe": 1080
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "tablet-blockgriff",
+      "beschreibung": "Paragraph on the tablet with plus sign and handle to the left and the block menu open",
+      "dichte": 2,
+      "hell": {
+        "datei": "tablet-blockgriff-hell.png",
+        "breite": 1522,
+        "hoehe": 944
+      },
+      "dunkel": {
+        "datei": "tablet-blockgriff-dunkel.png",
+        "breite": 1522,
+        "hoehe": 944
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "tablet-quer-hoch",
+      "beschreibung": "Tablet in landscape with a fixed sidebar and tablet in portrait with an overlaying sidebar, side by side",
+      "dichte": 2,
+      "hell": {
+        "datei": "tablet-quer-hoch-hell.png",
+        "breite": 4072,
+        "hoehe": 2364
+      },
+      "dunkel": {
+        "datei": "tablet-quer-hoch-dunkel.png",
+        "breite": 4072,
+        "hoehe": 2364
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "telefon-langes-druecken",
+      "beschreibung": "The page tree on the phone with the menu of a row open after a long press",
+      "dichte": 2,
+      "hell": {
+        "datei": "telefon-langes-druecken-hell.png",
+        "breite": 780,
+        "hoehe": 1688
+      },
+      "dunkel": {
+        "datei": "telefon-langes-druecken-dunkel.png",
+        "breite": 780,
+        "hoehe": 1688
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "verschieben-dialog",
+      "beschreibung": "\"Move\" dialog with search, tree, \"Top level\", and a preview of what comes along",
+      "dichte": 2,
+      "hell": {
+        "datei": "verschieben-dialog-hell.png",
+        "breite": 952,
+        "hoehe": 1346
+      },
+      "dunkel": {
+        "datei": "verschieben-dialog-dunkel.png",
+        "breite": 952,
+        "hoehe": 1346
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "vorschaukarte",
+      "beschreibung": "Preview card above a page link with title, location, and first lines",
+      "dichte": 2,
+      "hell": {
+        "datei": "vorschaukarte-hell.png",
+        "breite": 1804,
+        "hoehe": 532
+      },
+      "dunkel": {
+        "datei": "vorschaukarte-dunkel.png",
+        "breite": 1804,
+        "hoehe": 532
+      },
+      "stand": "2026-12-12T18:27:52.715Z"
+    },
+    {
+      "kennung": "werkzeugleiste",
+      "beschreibung": "Toolbar above the text",
+      "dichte": 2,
+      "hell": {
+        "datei": "werkzeugleiste-hell.png",
+        "breite": 1966,
+        "hoehe": 632
+      },
+      "dunkel": {
+        "datei": "werkzeugleiste-dunkel.png",
+        "breite": 1966,
+        "hoehe": 632
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    },
+    {
+      "kennung": "zeichnung-vollbild",
+      "beschreibung": "Drawing in full screen with shapes and the Save and Close buttons",
+      "dichte": 2,
+      "hell": {
+        "datei": "zeichnung-vollbild-hell.png",
+        "breite": 2560,
+        "hoehe": 1536
+      },
+      "dunkel": {
+        "datei": "zeichnung-vollbild-dunkel.png",
+        "breite": 2560,
+        "hoehe": 1536
+      },
+      "stand": "2026-12-12T10:37:58.801Z"
+    }
+  ]
+}

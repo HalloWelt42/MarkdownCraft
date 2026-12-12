@@ -1,0 +1,111 @@
+/*
+ * Marken der Beispielkästen in der Hilfe (beispiele.ts): Ihr Quelltext bleibt verborgen, die
+ * Kopfmarke hat keine Höhe, die Fußmarke nur etwas Luft. Hinter der Kopfmarke steht die Kopfzeile mit der kleinen
+ * Überschrift "Beispiel" und der Taste "Ausprobieren"; die Fläche zeichnet kaesten.ts.
+ */
+.kt-inhalt > .kt-rohblock:is(.kt-hilfe-beispiel-kopf, .kt-hilfe-beispiel-fuss) {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  cursor: default;
+}
+.kt-inhalt > .kt-rohblock:is(.kt-hilfe-beispiel-kopf, .kt-hilfe-beispiel-fuss) > * {
+  display: none;
+}
+.kt-inhalt > .kt-rohblock:is(.kt-hilfe-beispiel-kopf, .kt-hilfe-beispiel-fuss).ProseMirror-selectednode {
+  outline: none;
+}
+.kt-inhalt > .kt-hilfe-beispiel-kopf {
+  margin-bottom: 0;
+}
+.kt-inhalt > .kt-hilfe-beispiel-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kt-abstand-1) var(--kt-abstand-2);
+  min-height: max(var(--kt-knopf), var(--kt-tippziel));
+  margin: 0;
+  padding-top: var(--kt-abstand-1);
+  font-family: var(--kt-schrift-ui);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--kt-text-gedimmt);
+  user-select: none;
+}
+.kt-inhalt > .kt-hilfe-beispiel-leiste .kt-knopf {
+  margin-right: calc(-1 * var(--kt-abstand-2));
+  color: var(--kt-text);
+}
+.kt-inhalt > .kt-hilfe-beispiel-leiste .kt-knopf > i {
+  color: var(--kt-symbol);
+}
+.kt-inhalt > .kt-hilfe-beispiel-leiste + * {
+  margin-top: var(--kt-abstand-2);
+}
+/* Unter dem Aufklapper "Schreibweise" etwas Luft bis zum Rand des Kastens. */
+.kt-inhalt > .kt-hilfe-beispiel-fuss {
+  height: var(--kt-abstand-1);
+  margin-top: var(--kt-abstand-2);
+}
+
+/*
+ * Bildschirmfotos (bildAnzeige.ts): ruhig eingefasst, höchstens so breit wie der Text und nie größer als
+ * aufgenommen; auf dem Telefon über die volle Breite. Die Marke selbst bleibt unsichtbar.
+ */
+.kt-inhalt > .kt-rohblock.kt-hilfe-bild-marke {
+  display: none;
+}
+.kt-inhalt > .kt-hilfe-bild {
+  margin: var(--kt-abstand-4) 0;
+}
+.kt-inhalt > .kt-hilfe-bild[hidden] {
+  display: none;
+}
+.kt-hilfe-bild img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--kt-linie);
+  border-radius: 6px;
+}
+.kt-hilfe-bild figcaption {
+  margin-top: var(--kt-abstand-2);
+  font-family: var(--kt-schrift-ui);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--kt-text-gedimmt);
+}
+@media (max-width: 48rem) {
+  .kt-hilfe-bild img {
+    width: 100%;
+  }
+}
+
+/*
+ * Flächen hinter den Beispielen (kaesten.ts): eine eigene Ebene hinter dem Text des Editors, etwas breiter als der
+ * Text; das Element des Editors bildet dafür einen eigenen Stapel, damit die Ebene nie hinter die Seite fällt.
+ */
+.kt-hilfe-mit-kaesten {
+  position: relative;
+  isolation: isolate;
+}
+.kt-hilfe-kaesten {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.kt-hilfe-kasten {
+  position: absolute;
+  left: calc(-1 * var(--kt-abstand-3));
+  right: calc(-1 * var(--kt-abstand-3));
+  border-radius: 4px;
+  background: var(--kt-flaeche-leiste);
+}
+@media (max-width: 48rem) {
+  .kt-hilfe-kasten {
+    left: calc(-1 * var(--kt-abstand-2));
+    right: calc(-1 * var(--kt-abstand-2));
+  }
+}

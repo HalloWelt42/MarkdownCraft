@@ -1,0 +1,27 @@
+/*
+ * Handschrift-Block (Stufe 6): das Bild der Notiz in den Farben des Schemas, ohne eigenen Kasten. Ohne Breite
+ * steht es in seiner natürlichen Größe, höchstens so breit wie der Text. Die Auswahl zeigt Leiste und Griffe, legt aber
+ * keine Fläche über die Schrift (anders als bei Bildern); Überfahren hinterlegt das Bild ruhig.
+ */
+
+.kt-hs-block > .kt-medium-rahmen { width: fit-content; }
+.kt-hs-bild {
+  display: block;
+  width: var(--kt-hs-breite, auto);
+  max-width: 100%;
+  border-radius: 4px;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+}
+.kt-hs-block.kt-mit-breite .kt-hs-bild { width: 100%; }
+.kt-hs-bild[hidden] { display: none; }
+.kt-hs-bild > svg { display: block; width: 100%; height: auto; }
+.kt-hs-bild:hover { background: var(--kt-flaeche-hover); }
+.kt-hs-block.ProseMirror-selectednode > .kt-medium-rahmen::after { content: none; }
+.kt-hs-hinweis { cursor: default; }
+.kt-hs-block[data-zustand='leer'] .kt-hs-hinweis { min-height: 8rem; cursor: pointer; }
+.kt-hs-block[data-zustand='leer'] .kt-hs-hinweis:hover { background: var(--kt-flaeche-hover); }
+
+@media print {
+  .kt-hs-bild:hover { background: transparent; }
+}

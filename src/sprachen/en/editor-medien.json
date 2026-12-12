@@ -1,0 +1,382 @@
+{
+  "STATUS_FARB_TITEL.grau": "Gray",
+  "STATUS_FARB_TITEL.blau": "Blue",
+  "STATUS_FARB_TITEL.gruen": "Green",
+  "STATUS_FARB_TITEL.gelb": "Yellow",
+  "STATUS_FARB_TITEL.rot": "Red",
+  "STATUS_FARB_TITEL.lila": "Purple",
+  "TEXTE_MEDIEN.slash.bild.titel": "Image",
+  "TEXTE_MEDIEN.slash.bild.beschreibung": "Upload an image",
+  "TEXTE_MEDIEN.slash.bild.suchwoerter": [
+    "image",
+    "photo",
+    "picture",
+    "graphic",
+    "png",
+    "jpg"
+  ],
+  "TEXTE_MEDIEN.slash.video.titel": "Video",
+  "TEXTE_MEDIEN.slash.video.beschreibung": "Insert a video file",
+  "TEXTE_MEDIEN.slash.video.suchwoerter": [
+    "video",
+    "film",
+    "movie",
+    "mp4",
+    "webm",
+    "media"
+  ],
+  "TEXTE_MEDIEN.slash.audio.titel": "Audio",
+  "TEXTE_MEDIEN.slash.audio.beschreibung": "Insert an audio file",
+  "TEXTE_MEDIEN.slash.audio.suchwoerter": [
+    "audio",
+    "sound",
+    "music",
+    "mp3",
+    "podcast"
+  ],
+  "TEXTE_MEDIEN.slash.pdf.titel": "PDF",
+  "TEXTE_MEDIEN.slash.pdf.beschreibung": "Show a PDF inline",
+  "TEXTE_MEDIEN.slash.pdf.suchwoerter": [
+    "pdf",
+    "document",
+    "doc"
+  ],
+  "TEXTE_MEDIEN.slash.anhang.titel": "File",
+  "TEXTE_MEDIEN.slash.anhang.beschreibung": "Add a file as attachment",
+  "TEXTE_MEDIEN.slash.anhang.suchwoerter": [
+    "file",
+    "attachment",
+    "upload",
+    "zip",
+    "csv"
+  ],
+  "TEXTE_MEDIEN.slash.einbetten.titel": "Embed",
+  "TEXTE_MEDIEN.slash.einbetten.beschreibung": "Embed a video, map, table, and more from a link",
+  "TEXTE_MEDIEN.slash.einbetten.suchwoerter": [
+    "embed",
+    "iframe",
+    "link",
+    "website",
+    "web page"
+  ],
+  "TEXTE_MEDIEN.slash.videoarchiv.titel": "video archive",
+  "TEXTE_MEDIEN.slash.videoarchiv.beschreibung": "Video as a card",
+  "TEXTE_MEDIEN.slash.videoarchiv.suchwoerter": [
+    "videoarchiv",
+    "video",
+    "film",
+    "card",
+    "link"
+  ],
+  "TEXTE_MEDIEN.slash.cloud-dateien.titel": "Cloud file",
+  "TEXTE_MEDIEN.slash.cloud-dateien.beschreibung": "File as a card",
+  "TEXTE_MEDIEN.slash.cloud-dateien.suchwoerter": [
+    "cloud",
+    "file",
+    "document",
+    "cloud",
+    "card",
+    "link"
+  ],
+  "TEXTE_MEDIEN.slash.bildarchiv.titel": "image archive",
+  "TEXTE_MEDIEN.slash.bildarchiv.beschreibung": "Image as a card",
+  "TEXTE_MEDIEN.slash.bildarchiv.suchwoerter": [
+    "bildarchiv",
+    "image",
+    "photo",
+    "card",
+    "link"
+  ],
+  "TEXTE_MEDIEN.slash.skizze.titel": "Sketch",
+  "TEXTE_MEDIEN.slash.skizze.beschreibung": "Draw freehand",
+  "TEXTE_MEDIEN.slash.skizze.suchwoerter": [
+    "sketch",
+    "draw",
+    "whiteboard",
+    "excalidraw",
+    "board"
+  ],
+  "TEXTE_MEDIEN.slash.zeichnung.titel": "Drawing",
+  "TEXTE_MEDIEN.slash.zeichnung.beschreibung": "Diagram with shapes",
+  "TEXTE_MEDIEN.slash.zeichnung.suchwoerter": [
+    "drawing",
+    "diagram",
+    "drawio",
+    "diagrams",
+    "uml",
+    "flowchart",
+    "org chart"
+  ],
+  "TEXTE_MEDIEN.slash.handschrift.titel": "Handwriting",
+  "TEXTE_MEDIEN.slash.handschrift.beschreibung": "Write with the stylus",
+  "TEXTE_MEDIEN.slash.handschrift.suchwoerter": [
+    "handwriting",
+    "stylus",
+    "note",
+    "write",
+    "pen",
+    "ink",
+    "scribble"
+  ],
+  "TEXTE_MEDIEN.slash.handschriftEinbinden.titel": "Embed handwriting",
+  "TEXTE_MEDIEN.slash.handschriftEinbinden.beschreibung": "Show an existing note",
+  "TEXTE_MEDIEN.slash.handschriftEinbinden.suchwoerter": [
+    "handwriting",
+    "note",
+    "embed",
+    "notebook",
+    "stack",
+    "sheet",
+    "stylus"
+  ],
+  "TEXTE_MEDIEN.slash.status.titel": "Status",
+  "TEXTE_MEDIEN.slash.status.beschreibung": "Colored badge",
+  "TEXTE_MEDIEN.slash.status.suchwoerter": [
+    "status",
+    "badge",
+    "label",
+    "tag",
+    "marker"
+  ],
+  "TEXTE_MEDIEN.slash.emoji.titel": "Emoji",
+  "TEXTE_MEDIEN.slash.emoji.beschreibung": "Pick a character",
+  "TEXTE_MEDIEN.slash.emoji.suchwoerter": [
+    "emoji",
+    "smiley",
+    "symbol",
+    "icon",
+    "face"
+  ],
+  "TEXTE_MEDIEN.slash.datum.titel": "Date",
+  "TEXTE_MEDIEN.slash.datum.beschreibung": "Today's date",
+  "TEXTE_MEDIEN.slash.datum.suchwoerter": [
+    "date",
+    "today",
+    "day",
+    "timestamp"
+  ],
+  "TEXTE_MEDIEN.slash.spalten2.titel": "2 columns",
+  "TEXTE_MEDIEN.slash.spalten2.beschreibung": "Two columns side by side",
+  "TEXTE_MEDIEN.slash.spalten2.suchwoerter": [
+    "columns",
+    "layout",
+    "two",
+    "side by side"
+  ],
+  "TEXTE_MEDIEN.slash.spalten3.titel": "3 columns",
+  "TEXTE_MEDIEN.slash.spalten3.beschreibung": "Three columns side by side",
+  "TEXTE_MEDIEN.slash.spalten3.suchwoerter": [
+    "columns",
+    "layout",
+    "three",
+    "side by side"
+  ],
+  "TEXTE_MEDIEN.slash.spalten4.titel": "4 columns",
+  "TEXTE_MEDIEN.slash.spalten4.beschreibung": "Four columns side by side",
+  "TEXTE_MEDIEN.slash.spalten4.suchwoerter": [
+    "columns",
+    "column",
+    "layout",
+    "four",
+    "side by side",
+    "grid"
+  ],
+  "TEXTE_MEDIEN.leiste.links": "Left",
+  "TEXTE_MEDIEN.leiste.mitte": "Center",
+  "TEXTE_MEDIEN.leiste.rechts": "Right",
+  "TEXTE_MEDIEN.leiste.unterschrift": "Caption",
+  "TEXTE_MEDIEN.leiste.altText": "Alt text",
+  "TEXTE_MEDIEN.leiste.ersetzen": "Replace",
+  "TEXTE_MEDIEN.leiste.herunterladen": "Download",
+  "TEXTE_MEDIEN.leiste.beiSeiteSpeichern": "Save with page",
+  "TEXTE_MEDIEN.leiste.oeffnen": "Open",
+  "TEXTE_MEDIEN.leiste.loeschen": "Delete",
+  "TEXTE_MEDIEN.leiste.bearbeiten": "Edit",
+  "TEXTE_MEDIEN.leiste.vollbild": "Full screen",
+  "TEXTE_MEDIEN.leiste.alsAnhang": "Show as file",
+  "TEXTE_MEDIEN.leiste.alsPdf": "Show as PDF",
+  "TEXTE_MEDIEN.leiste.alsLink": "Show as link",
+  "TEXTE_MEDIEN.leiste.adresse": "Change link",
+  "TEXTE_MEDIEN.leiste.groesse": "Size",
+  "TEXTE_MEDIEN.leiste.groesseZiehen": "Drag to resize",
+  "TEXTE_MEDIEN.leiste.originalgroesse": "Original size",
+  "TEXTE_MEDIEN.leiste.textgroesse": "Text size",
+  "TEXTE_MEDIEN.leiste.hoehe": "Drag to set height",
+  "TEXTE_MEDIEN.eingabe.unterschrift": "Caption",
+  "TEXTE_MEDIEN.eingabe.altText": "Description for screen readers",
+  "TEXTE_MEDIEN.eingabe.uebernehmen": "Apply",
+  "TEXTE_MEDIEN.eingabe.abbrechen": "Cancel",
+  "TEXTE_MEDIEN.bild.fehlt": "Image not found",
+  "TEXTE_MEDIEN.handschrift.schreiben": "Write with the stylus",
+  "TEXTE_MEDIEN.handschrift.ansehen": "View note",
+  "TEXTE_MEDIEN.handschrift.leer": "Empty note. Tap to write.",
+  "TEXTE_MEDIEN.handschrift.leerLesen": "Empty note",
+  "TEXTE_MEDIEN.handschrift.fehlt": "Note not found",
+  "TEXTE_MEDIEN.handschrift.unlesbar": "This file can't be read as a note.",
+  "TEXTE_MEDIEN.medium.fehlt": "File not found",
+  "TEXTE_MEDIEN.kontext.bild": "Image",
+  "TEXTE_MEDIEN.kontext.handschrift": "Handwriting",
+  "TEXTE_MEDIEN.kontext.einfuegen": "Insert",
+  "TEXTE_MEDIEN.kontext.bildImText": "Image",
+  "TEXTE_MEDIEN.kontext.video": "Video",
+  "TEXTE_MEDIEN.kontext.audio": "Audio",
+  "TEXTE_MEDIEN.kontext.pdf": "PDF",
+  "TEXTE_MEDIEN.kontext.anhang": "File",
+  "TEXTE_MEDIEN.kontext.einbettung": "Embed",
+  "TEXTE_MEDIEN.kontext.status": "Status",
+  "TEXTE_MEDIEN.kontext.spalten": "Columns",
+  "TEXTE_MEDIEN.kontext.spalte": "Columns",
+  "TEXTE_MEDIEN.einbettung.platzhalter": "Add a link",
+  "TEXTE_MEDIEN.einbettung.knopf": "Embed",
+  "TEXTE_MEDIEN.einbettung.ohneNetz": "Requires a connection",
+  "TEXTE_MEDIEN.einbettung.linkOeffnen": "Open link",
+  "TEXTE_MEDIEN.einbettung.ungueltig": "This link can't be embedded. It must start with https://.",
+  "TEXTE_MEDIEN.einbettung.angebot": "Embed",
+  "TEXTE_MEDIEN.einbettung.alsKarte": "As card",
+  "TEXTE_MEDIEN.einbettung.alsKarteTitel": "Show as card from {dienst}",
+  "TEXTE_MEDIEN.einbettung.karteWirdGeholt": "Fetching card...",
+  "TEXTE_MEDIEN.einbettung.karteFehler": "Couldn't fetch the card. The link stays as it is.",
+  "TEXTE_MEDIEN.einbettung.arten.video": "Video",
+  "TEXTE_MEDIEN.einbettung.arten.audio": "Audio",
+  "TEXTE_MEDIEN.einbettung.arten.design": "Draft",
+  "TEXTE_MEDIEN.einbettung.arten.whiteboard": "Whiteboard",
+  "TEXTE_MEDIEN.einbettung.arten.tabelle": "Table",
+  "TEXTE_MEDIEN.einbettung.arten.dokument": "Document",
+  "TEXTE_MEDIEN.einbettung.arten.praesentation": "Presentation",
+  "TEXTE_MEDIEN.einbettung.arten.formular": "Form",
+  "TEXTE_MEDIEN.einbettung.arten.karte": "Map",
+  "TEXTE_MEDIEN.einbettung.arten.code": "Code",
+  "TEXTE_MEDIEN.einbettung.arten.seite": "Website",
+  "TEXTE_MEDIEN.einbettung.karte.oeffnen": "Open map",
+  "TEXTE_MEDIEN.einbettung.karte.aktualisieren": "Refresh map image",
+  "TEXTE_MEDIEN.einbettung.karte.wirdGeholt": "Fetching map image",
+  "TEXTE_MEDIEN.einbettung.karte.vermerk": "© OpenStreetMap contributors",
+  "TEXTE_MEDIEN.einbettung.karte.ohneDienst": "You can only see the map as an image with the sync service. Use the link to go to the map.",
+  "TEXTE_MEDIEN.einbettung.karte.nichtAbgelegt": "No image is saved for this map yet. Use the link to go to the map.",
+  "TEXTE_MEDIEN.einbettung.karte.bildFehlt": "The saved image of the map is missing. Use the link to go to the map.",
+  "TEXTE_MEDIEN.einbettung.karte.fehler": "The map image couldn't be fetched. Use the link to go to the map.",
+  "TEXTE_MEDIEN.dateiname.skizze": "sketch",
+  "TEXTE_MEDIEN.dateiname.zeichnung": "drawing",
+  "TEXTE_MEDIEN.dialog.skizze": "Sketch",
+  "TEXTE_MEDIEN.dialog.zeichnung": "Drawing",
+  "TEXTE_MEDIEN.dialog.speichern": "Save",
+  "TEXTE_MEDIEN.dialog.schliessen": "Close",
+  "TEXTE_MEDIEN.dialog.verwerfenFrage": "Discard changes?",
+  "TEXTE_MEDIEN.dialog.verwerfen": "Discard",
+  "TEXTE_MEDIEN.dialog.weiter": "Keep editing",
+  "TEXTE_MEDIEN.dialog.laedt": "Loading",
+  "TEXTE_MEDIEN.dialog.speichert": "Saving",
+  "TEXTE_MEDIEN.status.titel": "Status",
+  "TEXTE_MEDIEN.status.platzhalter": "Status",
+  "TEXTE_MEDIEN.status.farbe": "Color",
+  "TEXTE_MEDIEN.emoji.keineTreffer": "No matches",
+  "TEXTE_MEDIEN.emoji.zuletzt": "Recent",
+  "TEXTE_MEDIEN.emoji.gesichter": "Smileys & people",
+  "TEXTE_MEDIEN.spalten.anzahl": "Columns",
+  "TEXTE_MEDIEN.spalten.gleich": "Equal width",
+  "TEXTE_MEDIEN.spalten.linksSchmal": "Narrow left",
+  "TEXTE_MEDIEN.spalten.rechtsSchmal": "Narrow right",
+  "TEXTE_MEDIEN.spalten.mitteBreit": "Wide middle",
+  "TEXTE_MEDIEN.spalten.loeschen": "Delete columns",
+  "TEXTE_MEDIEN.meldung.ablegenFehler": "MarkdownCraft couldn't save the file, so it wasn't inserted.",
+  "TEXTE_MEDIEN.meldung.speichernFehler": "Saving didn't work. Your changes are still there.",
+  "TEXTE_MEDIEN.meldung.skizzeLadenFehler": "The sketch couldn't be loaded. It's unchanged.",
+  "TEXTE_MEDIEN.meldung.zeichnungLadenFehler": "The drawing couldn't be loaded. It's unchanged.",
+  "TEXTE_MEDIEN.meldung.zeichnungKeineVerbindung": "The drawing app isn't responding. Check its address in Settings.",
+  "TEXTE_MEDIEN.meldung.herunterladenFehler": "The file isn't reachable right now. Nothing was downloaded.",
+  "TEXTE_MEDIEN.meldung.netzbildGespeichert": "The image is now at {pfad}.",
+  "TEXTE_MEDIEN.meldung.netzbildSchonDa": "The image is already at {pfad}.",
+  "TEXTE_MEDIEN.meldung.netzbildLaeuft": "Saving the image now.",
+  "TEXTE_MEDIEN.meldung.netzbildFehler": "The image couldn't be saved. It stays at its address online.",
+  "TEXTE_MEDIEN.meldung.svgZuGross": "{name} is larger than {grenze}, so it's added to the page as an image.",
+  "TEXTE_MEDIEN.meldung.svgNichtLesbar": "{name} doesn't contain a readable SVG graphic, so the file is added to the page as an attachment.",
+  "TEXTE_MEDIEN.meldung.svgMitVerlust": "{name} contains parts that an SVG graphic on the page would leave out, so it's added to the page as an image.",
+  "EINBETTUNG_SUCHWOERTER.loom": [
+    "screen recording",
+    "video"
+  ],
+  "EINBETTUNG_SUCHWOERTER.spotify": [
+    "music"
+  ],
+  "EINBETTUNG_SUCHWOERTER.soundcloud": [
+    "music"
+  ],
+  "EINBETTUNG_SUCHWOERTER.figma": [
+    "design",
+    "prototype"
+  ],
+  "EINBETTUNG_SUCHWOERTER.canva": [
+    "design",
+    "graphic"
+  ],
+  "EINBETTUNG_SUCHWOERTER.framer": [
+    "prototype"
+  ],
+  "EINBETTUNG_SUCHWOERTER.miro": [
+    "whiteboard",
+    "board"
+  ],
+  "EINBETTUNG_SUCHWOERTER.excalidraw": [
+    "sketch",
+    "drawing"
+  ],
+  "EINBETTUNG_SUCHWOERTER.googleTabellen": [
+    "spreadsheet",
+    "table"
+  ],
+  "EINBETTUNG_SUCHWOERTER.airtable": [
+    "table",
+    "database"
+  ],
+  "EINBETTUNG_SUCHWOERTER.googleDokumente": [
+    "document",
+    "text"
+  ],
+  "EINBETTUNG_SUCHWOERTER.googleAblage": [
+    "file"
+  ],
+  "EINBETTUNG_SUCHWOERTER.onedrive": [
+    "document"
+  ],
+  "EINBETTUNG_SUCHWOERTER.googlePraesentation": [
+    "presentation",
+    "slides"
+  ],
+  "EINBETTUNG_SUCHWOERTER.pitch": [
+    "presentation",
+    "slides"
+  ],
+  "EINBETTUNG_SUCHWOERTER.googleFormulare": [
+    "form",
+    "survey"
+  ],
+  "EINBETTUNG_SUCHWOERTER.typeform": [
+    "form",
+    "survey"
+  ],
+  "EINBETTUNG_SUCHWOERTER.tally": [
+    "form",
+    "survey"
+  ],
+  "EINBETTUNG_SUCHWOERTER.openstreetmap": [
+    "map",
+    "location",
+    "city map"
+  ],
+  "EINBETTUNG_SUCHWOERTER.codepen": [
+    "playground"
+  ],
+  "EINBETTUNG_SUCHWOERTER.codesandbox": [
+    "playground"
+  ],
+  "EINBETTUNG_SUCHWOERTER.stackblitz": [
+    "playground"
+  ],
+  "EINBETTUNG_SUCHWOERTER.jsfiddle": [
+    "playground"
+  ],
+  "EINBETTUNG_SUCHWOERTER.seite": [
+    "website",
+    "web page"
+  ]
+}

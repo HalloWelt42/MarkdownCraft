@@ -1,0 +1,4 @@
+{
+  "aussen": ["http", "https", "mailto"],
+  "eigene": ["blob", "asset"]
+}

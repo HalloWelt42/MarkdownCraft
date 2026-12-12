@@ -1,0 +1,11 @@
+# Laufzeit, feste Fassungen (typst: PDF-Satz,, Apache-2.0, Räder auch für Linux aarch64)
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn==0.55.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+python-dotenv==1.2.4
+httpx==0.29.0
+pillow==12.3.0
+appkern @ https://github.com/HalloWelt42/appkern/archive/de1bee6d1ebb4d8a5fe3d81c12aa216f9731202a.tar.gz
+typst==0.15.2

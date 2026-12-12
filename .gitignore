@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-web/
+target/
+.DS_Store
+src-tauri/gen/
+# Mitgelieferte Zeichnungs-Anwendung, entsteht mit tools/zeichnung-holen.sh
+vendor/zeichnung/
+vendor/.zeichnung-neu/

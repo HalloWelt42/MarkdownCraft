@@ -1,0 +1,25 @@
+/* Sortieren im Lesemodus: Kopfzellen sind wählbar, die sortierte Spalte trägt einen Pfeil. */
+table.kt-tabelle-sortierbar th {
+  cursor: pointer;
+  user-select: none;
+}
+table.kt-tabelle-sortierbar th:hover,
+table.kt-tabelle-sortierbar th:focus-visible {
+  background: var(--kt-flaeche-hover);
+  outline: none;
+}
+table.kt-tabelle-sortierbar th[aria-sort] {
+  background: var(--kt-flaeche-aktiv);
+}
+table.kt-tabelle-sortierbar th[aria-sort] > :last-child::after {
+  margin-left: var(--kt-abstand-1);
+  font: var(--fa-font-solid);
+  font-size: 0.75em;
+  color: var(--kt-symbol);
+}
+table.kt-tabelle-sortierbar th[aria-sort='ascending'] > :last-child::after {
+  content: '\f062';
+}
+table.kt-tabelle-sortierbar th[aria-sort='descending'] > :last-child::after {
+  content: '\f063';
+}

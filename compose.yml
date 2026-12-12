@@ -1,0 +1,34 @@
+# MarkdownCraft Pro mit Docker: Web-App und Sync-Dienst auf einem eigenen Server.
+#
+#   cp dienst/.env.beispiel dienst/.env      # ausfüllen
+#   docker compose up -d --build             # danach unter http://<Server>:8597
+#
+# Gebaut wird aus diesem Quelltext; ein fertiges Abbild gibt es nicht. Der Speicher "NAS" ist ein Ordner auf dem
+# Server (Vorgabe ./ablage, sonst MARKDOWNCRAFT_NAS_HOST_ORDNER). Wer von außen zugreift, stellt einen Proxy mit
+# HTTPS und Anmeldung davor; der Port ist dafür nur an 127.0.0.1 gebunden, wenn MARKDOWNCRAFT_BINDUNG das sagt.
+name: markdowncraft
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    restart: unless-stopped
+    ports:
+      - "${MARKDOWNCRAFT_BINDUNG:-0.0.0.0}:${MARKDOWNCRAFT_HOST_PORT:-8597}:8597"
+    depends_on:
+      - sync
+
+  sync:
+    build: ./dienst
+    restart: unless-stopped
+    user: "${MARKDOWNCRAFT_UID:-1000}:${MARKDOWNCRAFT_GID:-1000}"
+    env_file: dienst/.env
+    environment:
+      MARKDOWNCRAFT_DATEN_ORDNER: /daten
+      MARKDOWNCRAFT_PORT: "8598"
+      MARKDOWNCRAFT_NAS_ORDNER: /nas
+      MARKDOWNCRAFT_NAS_MUSS_EINGEHAENGT_SEIN: "false"
+    volumes:
+      - ./daten:/daten
+      - "${MARKDOWNCRAFT_NAS_HOST_ORDNER:-./ablage}:/nas"

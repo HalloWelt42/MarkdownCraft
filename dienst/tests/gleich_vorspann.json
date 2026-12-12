@@ -1,0 +1,393 @@
+{
+ "hinweis": "Titel, Symbol und Schlagwörter aus dem Vorspann. Erwartungen schreibt `SCHREIBEN=1 npx vitest run tests/gleich-vorspann.test.ts` mit der App; tests/test_vorspann.py prüft den Dienst dagegen.",
+ "faelle": [
+  {
+   "eingabe": "---\ntitle: Titel\nicon: 📘\ntags: [a, b]\n---\nText",
+   "titel": "Titel",
+   "symbol": "📘",
+   "schlagwoerter": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "eingabe": "---\ntitle: 'Mein ''Titel'''\n---\n",
+   "titel": "Mein 'Titel'",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: \"Zeile\\tmit \\u00e4, \\x41 und \\U0001F600\"\n---\n",
+   "titel": "Zeile\tmit ä, A und 😀",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: \"\\ud83d\\ude00 Paar\"\n---\n",
+   "titel": "😀 Paar",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: Rezept: Brot\ntags: rot, grün\n---\n",
+   "titel": "Rezept: Brot",
+   "schlagwoerter": [
+    "rot",
+    "grün"
+   ]
+  },
+  {
+   "eingabe": "---\ntitle: \"Brot\" und Butter\n---\n",
+   "titel": "\"Brot\" und Butter",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: 'it's'\n---\n",
+   "titel": "it's",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: \"offen\n---\n",
+   "titel": "\"offen",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: [a, b] c\n---\n",
+   "titel": "[a, b] c",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: {#if x}\n---\n",
+   "titel": "{#if x}",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: {@html x}\n---\n",
+   "titel": "{@html x}",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: {let/const ...}\n---\n",
+   "titel": "{let/const ...}",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: @Brot\n---\n",
+   "titel": "@Brot",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: A: B # C\n---\n",
+   "titel": "A: B # C",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: A: B\n  # eingerückter Kommentar\n\nicon: x\n---\n",
+   "titel": "A: B",
+   "symbol": "x",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: A: B\n  weiter\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: T\n\tx: 1\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: A\ntitle: B\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitel: Alt\ntitle: Zweiter\n---\n",
+   "titel": "Alt",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: true\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: ~\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: >\n  Langer\n  Titel\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: erste\n  zweite\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: 2024\nicon: 📘 # Buch\n---\n",
+   "titel": "2024",
+   "symbol": "📘",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: \"A: B\"  # K\nicon: '📘' # Buch\n---\n",
+   "titel": "A: B",
+   "symbol": "📘",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: A # Kommentar\n---\n",
+   "titel": "A",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\n\"title\": Schlüssel in Anführung\n---\n",
+   "titel": "Schlüssel in Anführung",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: Ü x\n---\n",
+   "titel": "Ü x",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: Ok\nx: \"offen\n  weiter\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\nmeta:\n  title: Innen\nicon: true\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntags: [a,\n  b] # Liste\n---\n",
+   "schlagwoerter": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "eingabe": "---\ntags: [\n  a,\n  \"b, c\",\n  ]\n---\n",
+   "schlagwoerter": [
+    "a",
+    "b, c"
+   ]
+  },
+  {
+   "eingabe": "---\ntags: [a,\n  b\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntags: [a,\n  b] c\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntags: \"a, b\"\n---\n",
+   "schlagwoerter": [
+    "a, b"
+   ]
+  },
+  {
+   "eingabe": "---\ntags: 'a, b'\n---\n",
+   "schlagwoerter": [
+    "a, b"
+   ]
+  },
+  {
+   "eingabe": "---\ntags: a,, b ,c\n---\n",
+   "schlagwoerter": [
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  {
+   "eingabe": "---\ntags:\n  - a # erstes\n  # dazwischen\n\n  - b\n---\n",
+   "schlagwoerter": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "eingabe": "---\ntags:\n- a\n- \"b\"\n---\n",
+   "schlagwoerter": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "eingabe": "---\ntags: [a, \"b\"\n---\n",
+   "schlagwoerter": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "eingabe": "---\ntags: [a, {b: 1}]\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntags: [a, [b]]\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntags: true\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntags: [a\n  b]\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntags: [a, b # c\n  ]\n---\n",
+   "schlagwoerter": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "eingabe": "---\ntags: [a, b,]\n---\n",
+   "schlagwoerter": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "eingabe": "---\ntags: [a, @b]\n---\n",
+   "schlagwoerter": [
+    "a",
+    "@b"
+   ]
+  },
+  {
+   "eingabe": "---\ntags:\n  - a\n  - x: 1\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\r\ntitle: CRLF\r\ntags: [x]\r\n---\r\nText",
+   "titel": "CRLF",
+   "schlagwoerter": [
+    "x"
+   ]
+  },
+  {
+   "eingabe": "﻿---\ntitle: BOM\n---\n",
+   "titel": "BOM",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: Ende mit Punkten\n...\nText",
+   "titel": "Ende mit Punkten",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "Text ohne Vorspann",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntags: [a, # zu a\n  b # zu b\n  ]\n---\n",
+   "schlagwoerter": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "eingabe": "---\ntags: [a, b # c\n  d]\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntags: [a, b, # Ende\n  ]\n---\n",
+   "schlagwoerter": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "eingabe": "---\ntitle: \"Anführung über\n  zwei Zeilen\"\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: [a, b]\n---\n",
+   "titel": "[a, b]",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: [a, {b: 1}]  # Liste\n---\n",
+   "titel": "[a, {b: 1}]  # Liste",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitel: {k: v}\ntitle: Zweiter\n---\n",
+   "titel": "{k: v}",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle:\n  - a\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: {a: 1,\n  b: 2}\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\nicon: {x}\ntags: {a}\n---\n",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: Handbuch\ndaten:\n  - \"a \"b\" c\"\n  - \"d\"\n---\nText",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: Handbuch\ndaten:\n  - \"a\" # k\n  - \"b\": 1\n---\nText",
+   "titel": "Handbuch",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: Handbuch\ndaten:\n  - \"a\n    b\" x\n---\nText",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: Handbuch\ndaten:\n  - \"a\n    b\"\n  - |\n    \"x\" y\n---\nText",
+   "titel": "Handbuch",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: Handbuch\ntags:\n  - a\n  - \"offen\n---\nText",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: T\ntags: [\"a\" b, c]\n---\nText",
+   "titel": "T",
+   "schlagwoerter": [
+    "\"a\" b",
+    "c"
+   ]
+  },
+  {
+   "eingabe": "---\ntitle: [\"a\" b]\ntags: [a,, b]\n---\nText",
+   "titel": "[\"a\" b]",
+   "schlagwoerter": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "eingabe": "---\ntitle: T\ntags: [[a] b, c]\n---\nText",
+   "titel": "T",
+   "schlagwoerter": [
+    "[a] b",
+    "c"
+   ]
+  },
+  {
+   "eingabe": "---\ntitle: T\ntags: [a,\n  \"b\" c]\n---\nText",
+   "schlagwoerter": []
+  },
+  {
+   "eingabe": "---\ntitle: T\ntags: [, a]\nicon: {\"x\" y}\n---\nText",
+   "titel": "T",
+   "symbol": "{\"x\" y}",
+   "schlagwoerter": [
+    "a"
+   ]
+  },
+  {
+   "eingabe": "---\ntitle: T\ntags: [\"a\": 1, \"b\" # k\n  , c,]\n---\nText",
+   "titel": "T",
+   "schlagwoerter": []
+  }
+ ]
+}
