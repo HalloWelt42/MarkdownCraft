@@ -14,11 +14,17 @@ const json = (wert: unknown, status = 200) => new Response(JSON.stringify(wert),
 
 const datei = (pfad: string, groesse: number, geaendert: number, fassung = `f-${pfad}`): DienstEintrag => ({ pfad, name: pfad, art: 'datei', groesse, geaendert, fassung });
 
-function aufbau(baeume: Record<string, DienstEintrag[]>, o: { grenze?: number; bereiche?: number; netz?: () => boolean } = {}) {
+function aufbau(
+  baeume: Record<string, DienstEintrag[]>,
+  o: { grenze?: number; bereiche?: number; netz?: () => boolean; weg?: string[] } = {},
+) {
   const geholt: string[] = [];
   const abrufen: typeof fetch = async (eingabe) => {
     if (o.netz && !o.netz()) throw new TypeError('weg');
     const url = new URL(String(eingabe));
+    if (url.pathname.endsWith('/bereiche')) {
+      return json(Object.keys(baeume).filter((id) => !o.weg?.includes(id)).map((id) => ({ id, speicher: 'nas', name: id, fassung: 1 })));
+    }
     const bereich = decodeURIComponent(url.pathname.split('/')[4]);
     if (url.pathname.endsWith('/baum')) return json(baeume[bereich] ?? []);
     const pfad = url.searchParams.get('pfad') ?? '';
@@ -73,6 +79,19 @@ describe('Bereithalter', () => {
     }
     await halter.anstossen();
     expect(geholt.sort()).toEqual(['nas:2/b.md', 'nas:3/c.md']);
+  });
+
+  it('fragt keinen Bereich ab, der im Papierkorb liegt; er bleibt im Verlauf und zählt nicht zur Grenze', async () => {
+    const baeume = { 'nas:1': [datei('a.md', 1, 1)], 'nas:2': [datei('b.md', 1, 1)], 'nas:3': [datei('c.md', 1, 1)] };
+    const { halter, speicher, geholt } = aufbau(baeume, { bereiche: 2, weg: ['nas:3'] });
+    let t = 0;
+    for (const id of ['nas:1', 'nas:2', 'nas:3']) {
+      await speicher.zuletzt.eintragen({ id, name: id, art: 'zentral' });
+      await new Promise((ok) => setTimeout(ok, 2 + t++));
+    }
+    await halter.anstossen();
+    expect(geholt.sort()).toEqual(['nas:1/a.md', 'nas:2/b.md']);
+    expect((await speicher.zuletzt.alle()).map((z) => z.id)).toContain('nas:3');
   });
 
   it('ohne Verbindung endet der Durchgang ohne Fehler', async () => {

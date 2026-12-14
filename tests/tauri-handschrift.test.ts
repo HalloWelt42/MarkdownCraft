@@ -16,6 +16,7 @@ import { zuruecksetzen } from '../src/kern/einstellungen.svelte';
 import { SEITEN_ENDUNGEN } from '../src/kern/pfade';
 import { TAURI_TEXTE } from '../src/texte/tauri';
 import { adressenAttrappe } from './ablage-attrappe';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 const konfiguration = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf-8')) as {
   bundle: { fileAssociations: { ext: string[] }[] };
@@ -139,7 +140,7 @@ describe('Handschrift-Notiz in der App', () => {
     const { dok } = await kernMit(bereich.wert);
     const r = await dok.oeffnen('Einkauf.handschrift.svg');
     expect(r.ok && r.wert).toMatchObject({ art: 'handschrift', nurQuelltext: false, pfad: 'Einkauf.handschrift.svg' });
-    const neu = blattSchreiben({ ...neuesBlatt(), papier: { art: 'kariert', zeilenhoehe: 60 } });
+    const neu = blattSchreiben({ ...neuesBlatt(), papier: papierAusDatei({ art: 'kariert', zeilenhoehe: 60 }) });
     dok.geaendert(() => neu);
     await dok.jetztSpeichern();
     expect(t.text()).toBe(neu);

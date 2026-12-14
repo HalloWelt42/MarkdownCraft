@@ -6,13 +6,15 @@
  * Hefts (Stufe 4) erscheint ganz, das Deckblatt eines Hefts mit Rücken.
  */
 import { mittlereDeckung } from './bleistift';
-import { papierSvg } from './format/svg';
+import { APP_VARIABLEN, blattPapierSvg, papierGrund, tintenStil, type PapierZeichnen } from './papier/zeichnung';
 import { formPfad, formRahmen } from './formen/geometrie';
 import { istOffen, type Form } from './formen/modell';
 import { pfadVon, umrissRahmen } from './geometrie';
 import { farbName, rahmenVon, type Blatt, type Rahmen, type StrichArt } from './modell';
+import { hoeheAllerSeiten, seitenHoehe, seitenZahl } from './seiten';
 import { VORGABEN } from './vorgaben';
 import { ersatzFarbe, farbeFuer, type Malfarben } from './zeichnen/farben';
+import { massDaten } from './zeichnen/daten';
 
 export interface Vorschau {
   /** SVG-Text zum Einsetzen. */
@@ -52,7 +54,11 @@ function ausserhalb(r: Rahmen, ausschnitt: Rahmen): boolean {
 function formSvg(f: Form, farbe: Farbgeber): string {
   const wert = farbe(f.farbe, 'fueller');
   const fuellung = !istOffen(f) && f.fuellung ? `fill:${wert};fill-opacity:${zahl(V_FORMEN.fuellDeckung)}` : 'fill:none';
-  return `<path d="${formPfad(f)}" style="${fuellung};stroke:${wert};stroke-width:${zahl(f.staerke)};stroke-linecap:round;stroke-linejoin:round"/>`;
+  const linie = `<path d="${formPfad(f)}" style="${fuellung};stroke:${wert};stroke-width:${zahl(f.staerke)};stroke-linecap:round;stroke-linejoin:round"/>`;
+  const m = massDaten(f);
+  if (!m) return linie;
+  const schrift = `font:${V_FORMEN.massGewicht} ${zahl(m.groesse)}px ${V_FORMEN.massSchrift};fill:${wert};fill-opacity:${zahl(V_FORMEN.massDeckung)}`;
+  return `${linie}<text x="${zahl(m.x)}" y="${zahl(m.y)}" text-anchor="middle" transform="rotate(${zahl(m.winkel)} ${zahl(m.x)} ${zahl(m.y)})" style="${schrift}">${m.text}</text>`;
 }
 
 /**
@@ -72,6 +78,17 @@ function tinteSvg(blatt: Blatt, ausschnitt: Rahmen, farbe: Farbgeber = SCHEMA_FA
   return (marker.length ? `<g class="kt-hs-marker">${marker.join('')}</g>` : '') + formen.join('') + tinte.join('');
 }
 
+/** Papier in der Ansicht: Variablen des Schemas, Linien wenigstens so stark, dass sie verkleinert sichtbar bleiben. */
+function ansicht(kennung: string): PapierZeichnen {
+  return { ziel: 'ansicht', app: APP_VARIABLEN, mindestensPx: V.linienStaerke, kennung };
+}
+
+/** Ebene der Tinte, auf dunklem Papier mit den Farben des dunklen Schemas (`tintenStil`). */
+function tinte(blatt: Blatt, rahmen: Rahmen): string {
+  const stil = tintenStil(blatt.papier.sorte);
+  return `<g${stil ? ` style="${stil}"` : ''}>${tinteSvg(blatt, rahmen)}</g>`;
+}
+
 /** Ausschnitt ab dem Ursprung bis `breite` x `hoehe`. */
 function bis(breite: number, hoehe: number): Rahmen {
   return { x0: 0, y0: 0, x1: breite, y1: hoehe };
@@ -88,9 +105,9 @@ export function vorschauSvg(blatt: Blatt, kennung: string, wahl: VorschauWahl = 
   const breite = blatt.breite;
   const hoehe = Math.round(breite * hoch);
   const ausschnitt = { ...blatt, hoehe };
-  const papier = papierSvg(ausschnitt, { linie: 'var(--kt-linie-stark)', flaeche: 'var(--kt-flaeche-inhalt)', staerke: V.linienStaerke }, kennung);
+  const papier = blattPapierSvg(ausschnitt, { ...ansicht(kennung), grund: true });
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${zahl(breite)} ${zahl(hoehe)}" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">`
-    + `<g>${papier}</g><g>${tinteSvg(blatt, bis(breite, hoehe))}</g></svg>`;
+    + `<g>${papier}</g>${tinte(blatt, bis(breite, hoehe))}</svg>`;
   return { svg, laenger: blatt.hoehe > hoehe, striche: blatt.striche.length + blatt.formen.length, fest: false };
 }
 
@@ -101,13 +118,35 @@ function festeSeite(blatt: Blatt, kennung: string, hoch: number, ruecken: boolea
   const rahmenH = rahmenB * hoch;
   const x = (rahmenB - breite) / 2;
   const y = (rahmenH - hoehe) / 2;
-  const papier = papierSvg(blatt, { linie: 'var(--kt-linie-stark)', staerke: V.linienStaerke }, kennung);
-  const rand = `<rect width="${zahl(breite)}" height="${zahl(hoehe)}" style="fill:var(--kt-flaeche-inhalt);stroke:var(--kt-linie)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  const papier = blattPapierSvg(blatt, { ...ansicht(kennung), grund: true });
+  const rand = `<rect width="${zahl(breite)}" height="${zahl(hoehe)}" style="fill:none;stroke:var(--kt-linie)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
   const rueckenSvg = ruecken ? `<rect width="${zahl(breite * V.rueckenAnteil)}" height="${zahl(hoehe)}" style="fill:var(--kt-linie-stark)"/>` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${zahl(rahmenB)} ${zahl(rahmenH)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">`
     + `<svg x="${zahl(x)}" y="${zahl(y)}" width="${zahl(breite)}" height="${zahl(hoehe)}" viewBox="0 0 ${zahl(breite)} ${zahl(hoehe)}">`
-    + `${rand}<g>${papier}</g><g>${tinteSvg(blatt, bis(breite, hoehe))}</g>${rueckenSvg}</svg></svg>`;
+    + `<g>${papier}</g>${tinte(blatt, bis(breite, hoehe))}${rueckenSvg}${rand}</svg></svg>`;
   return { svg, laenger: false, striche: blatt.striche.length + blatt.formen.length, fest: true };
+}
+
+// ---------- Vorlage zum Abschreiben ----------
+
+/**
+ * Das ganze Blatt in den Farben des Schemas als Vorlage zum Abschreiben neben dem Text: Linien des Papiers und Schrift,
+ * alle Seiten untereinander, die Grenze zwischen zwei Seiten als feine Linie. Die Fläche des Papiers fehlt (den Grund
+ * `grund` setzt die Ansicht), damit das Lineal der Ansicht unter Linien und Schrift liegen kann und nichts verdeckt.
+ * Natürliche Größe in Blattpixeln; die Ansicht vergrößert es über die Breite.
+ */
+export function vorlageSvg(blatt: Blatt, kennung: string): { svg: string; breite: number; hoehe: number; grund: string } {
+  const breite = blatt.breite;
+  const hoehe = hoeheAllerSeiten(blatt);
+  const ganz = { ...blatt, hoehe };
+  const papier = blattPapierSvg(ganz, { ...ansicht(kennung), grund: false });
+  const grenzen: string[] = [];
+  for (let i = 1; i < seitenZahl(blatt); i++) {
+    grenzen.push(`<rect y="${zahl(i * seitenHoehe(blatt) - V.linienStaerke)}" width="${zahl(breite)}" height="${zahl(V.linienStaerke * 2)}" style="fill:var(--kt-linie)"/>`);
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${zahl(breite)} ${zahl(hoehe)}" width="${zahl(breite)}" height="${zahl(hoehe)}" aria-hidden="true" focusable="false">`
+    + `<g>${papier}</g>${grenzen.join('')}${tinte(blatt, bis(breite, hoehe))}</svg>`;
+  return { svg, breite, hoehe, grund: papierGrund(blatt.papier) };
 }
 
 // ---------- Bild der Notiz (Stufe 6) ----------
@@ -170,11 +209,16 @@ export function notizBild(blatt: Blatt, wahl: BildWahl): NotizBild | null {
   const linie = f.art === 'schema' ? 'var(--kt-linie-stark)' : f.linie;
   const flaeche = f.art === 'schema' ? 'var(--kt-flaeche-inhalt)' : f.flaeche;
   const farbe: Farbgeber = f.art === 'schema' ? SCHEMA_FARBE : (name, art) => farbeFuer(f.mal, name, art);
-  const papier = wahl.papier ? `<g>${papierSvg(blatt, { linie, flaeche, staerke: V.linienStaerke }, wahl.kennung ?? 'kt-bild-papier')}</g>` : '';
+  const zeichnen: PapierZeichnen = f.art === 'schema'
+    ? ansicht(wahl.kennung ?? 'kt-bild-papier')
+    : { ziel: 'datei', app: { grund: flaeche, linie, tisch: flaeche }, mindestensPx: V.linienStaerke, kennung: wahl.kennung ?? 'kt-bild-papier' };
+  const papier = wahl.papier ? `<g>${blattPapierSvg(blatt, { ...zeichnen, grund: true })}</g>` : '';
+  // Ohne Papier steht die Schrift auf der Fläche der Seite: Dort gilt die Tinte des Schemas, nicht die des Papiers.
+  const stil = wahl.papier && f.art === 'schema' ? tintenStil(blatt.papier.sorte) : '';
   const titel = wahl.titel ? `<title>${textSicher(wahl.titel)}</title>` : '';
   const rolle = wahl.titel ? `role="img" aria-label="${textSicher(wahl.titel)}"` : 'aria-hidden="true"';
   // Eigenständig lesbar (Bild, Satz): der Namensraum der Papier-Angaben steht im Kopf.
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:kt="urn:klartext:handschrift" viewBox="${zahl(ausschnitt.x0)} ${zahl(ausschnitt.y0)} ${zahl(breite)} ${zahl(hoehe)}" width="${zahl(breite)}" height="${zahl(hoehe)}" ${rolle} focusable="false">`
-    + `${titel}${papier}<g>${tinteSvg(blatt, ausschnitt, farbe)}</g></svg>`;
+    + `${titel}${papier}<g${stil ? ` style="${stil}"` : ''}>${tinteSvg(blatt, ausschnitt, farbe)}</g></svg>`;
   return { svg, breite, hoehe };
 }

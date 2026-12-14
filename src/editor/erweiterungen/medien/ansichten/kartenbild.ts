@@ -44,6 +44,7 @@ export async function kartenbildBauen(a: KartenbildAngaben, dienst: MedienDienst
   if (!ablage) return hinweis(T.ohneDienst);
   const abgelegt = a.neu ? null : await ablage.lesen('karte', a.adresse).catch(() => null);
   if (abgelegt?.bild) return bildBauen(abgelegt, a.titel, dienst);
+  if (ablage.holenGibtEs === false) return hinweis(T.nurLink);
   if (!ablage.kannHolen('karte')) return hinweis(abgelegt ? T.bildFehlt : T.nichtAbgelegt);
   try {
     const neu = await ablage.holen('karte', a.adresse);

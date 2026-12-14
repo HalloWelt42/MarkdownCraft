@@ -3,7 +3,12 @@ title: Keyboard shortcuts
 icon: ⌨️
 reihenfolge: 90
 ---
+<!-- ausgabe: pro -->
 Here are all the keyboard shortcuts at a glance. `Mod` is the Command key on a Mac and Ctrl on Windows and Linux. In the app you always see the shortcuts as they are named on your keyboard.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Here are all the keyboard shortcuts at a glance. `Mod` is the Command key on Mac and Ctrl on Windows and Linux.
+<!-- /ausgabe -->
 
 ## View keyboard shortcuts
 
@@ -36,12 +41,18 @@ Alt with an arrow key only works when you're not typing in the text or in a fiel
 
 | Command | Shortcut |
 |---|---|
+<!-- ausgabe: pro -->
 | New page | `Mod+N` in the computer app, `Mod+Alt+N` in the browser |
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+| New page | `Mod+Alt+N` |
+<!-- /ausgabe -->
 | Open file | `Mod+O` |
 | Open folder | `Mod+Shift+O` |
 | Save | `Mod+S` |
 | Save as | `Mod+Shift+S` in a single document |
 | Rename page | `F2` |
+| One level up | `Mod+Alt+ArrowUp` |
 
 In the browser, `Mod+N` opens a new browser window. That's why you add Alt there as well.
 
@@ -140,7 +151,9 @@ These shortcuts turn the block the cursor is in into a different kind of block.
 | in tables | `Mod+A` | first select the cell's content, then everything |
 | while dragging in tables | Esc | cancel the drag |
 | in the grid when creating a table | arrow keys, Enter | choose size, create table |
+<!-- ausgabe: pro -->
 | in a code block | `Mod+Enter` | run the code, if a connection supports the language |
+<!-- /ausgabe -->
 | at the start of a line or after a space | `/` | menu for inserting |
 | in text | `[[` or `@` | link to a page |
 | in text | `:` and a name | emoji |

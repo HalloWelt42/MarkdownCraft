@@ -83,7 +83,7 @@ describe('Passende Tastatur je Feld', () => {
     for (const datei of dateien('src', ['.svelte'])) {
       const text = readFileSync(datei, 'utf-8');
       for (const treffer of text.matchAll(/<(input|textarea)\b[^>]*>/gs)) {
-        if (/type="(file|range|checkbox|radio|hidden)"/.test(treffer[0])) continue;
+        if (/type="(file|range|checkbox|radio|hidden|color)"/.test(treffer[0])) continue;
         if (!treffer[0].includes('use:tastatur=')) fehlend.push(`${datei}: ${treffer[0].slice(0, 60)}`);
         // Kennwörter: der Schlüsselbund des Geräts bietet sie nur mit passendem autocomplete an.
         if (treffer[0].includes('type="password"') && !/autocomplete="(current|new)-password"/.test(treffer[0])) {

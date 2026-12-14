@@ -12,7 +12,7 @@
   import ZeilenMenue from './ZeilenMenue.svelte';
   import SymbolWahl from '../bausteine/SymbolWahl.svelte';
   import { istHandschriftKnoten } from '../../kern/seitenbaum';
-  import { artKlasse, artVonKnoten } from '../logik/arten';
+  import { artKlasse, artVonKnoten, ART_SYMBOL } from '../logik/arten';
 
   interface Props {
     zeile: Zeile;
@@ -75,6 +75,8 @@
     if (knoten.art === 'datei') return 'fa-regular fa-file';
     if (istHandschriftKnoten(knoten)) return 'fa-solid fa-signature';
     if (knoten.heft) return 'fa-solid fa-book';
+    if (knoten.mappe) return ART_SYMBOL.scan;
+    if (knoten.kalender) return ART_SYMBOL.kalender;
     return 'fa-regular fa-file-lines';
   }
 </script>

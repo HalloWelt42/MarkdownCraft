@@ -433,7 +433,10 @@ def test_mcp_werkzeuge(dienst: httpx.Client) -> None:
     start = _mcp(dienst, kopf, "initialize")
     assert start["serverInfo"]["name"] == "markdowncraft" and "seite_lesen" in start["instructions"]
     namen = [w["name"] for w in _mcp(dienst, kopf, "tools/list")["tools"]]
-    assert namen == ["bereiche", "seiten_suchen", "seite_lesen", "seite_schreiben", "seite_anlegen", "begriffe"]
+    assert namen == [
+        "bereiche", "seiten_suchen", "seite_lesen", "seite_schreiben", "seite_anlegen", "begriffe",
+        "kommentare_lesen", "kommentar_anlegen", "kommentar_antworten", "kommentar_bearbeiten", "kommentar_erledigen",
+    ]
 
     assert [b["id"] for b in _werkzeug(dienst, kopf, "bereiche")] == [bid]
     assert [k["titel"] for k in _werkzeug(dienst, kopf, "bereiche", bereich=bid)] == ["Rezepte", "Projekte"]

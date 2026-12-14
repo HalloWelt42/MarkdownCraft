@@ -18,6 +18,9 @@ from .bildarchiv import Bildarchiv
 from .cloud_dateien import CloudDateien
 from .netzbild import Netzbilder
 from .pdfsatz import PdfSatz
+from .pinnwand import Pinnwand
+from .schulferien import Schulferien
+from .texterkennung import Texterkennung
 from .videoarchiv import Videoarchiv
 from .vorschauen import Kartenbilder, Linkvorschau
 from .wege import anbindungs_wege
@@ -36,6 +39,9 @@ __all__ = [
     "Linkvorschau",
     "Netzbilder",
     "PdfSatz",
+    "Pinnwand",
+    "Schulferien",
+    "Texterkennung",
     "Videoarchiv",
     "anbindungen_aus",
     "anbindungs_wege",
@@ -102,6 +108,17 @@ def anbindungen_aus(e: Einstellungen, transport: httpx.AsyncBaseTransport | None
             bildmodell=e.handschrift_bildmodell,
             transport=transport,
         ),
+        Texterkennung(
+            e.kizentrale_adresse,
+            e.kizentrale_schluessel.get_secret_value(),
+            zeitgrenze_s=e.texterkennung_zeitgrenze_s,
+            pruefen_s=e.texterkennung_pruefen_s,
+            hoechstens=int(e.texterkennung_hoechstens_mb * 1024 * 1024),
+            sprachen=e.texterkennung_sprachen,
+            transport=transport,
+        ),
+        Schulferien(e.schulferien_adresse, abruf),
+        Pinnwand(e.pinnwand_adresse, pruefen_s=e.pinnwand_pruefen_s, transport=transport),
         *dienstkarten_aus(e, transport),
     ]
 

@@ -160,7 +160,11 @@ async function handschriftVorschau(pfad: RelPfad, titel?: string, ort?: string):
 }
 
 /** Linkvorschauen und Kartenbilder des offenen Bereichs. */
-const vorschauen = vorschauAblage({ bereich: () => arbeitsbereich.zustand.bereich, dienst: anbindungen });
+const vorschauen = vorschauAblage({
+  bereich: () => arbeitsbereich.zustand.bereich,
+  dienst: anbindungen,
+  holenGibtEs: AUSGABE.faehigkeiten.syncDienst,
+});
 
 /**
  * Karten aus eigenen Diensten: nur, wo der Sync-Dienst den Bereich führt (dort legt er die Karte ab) und

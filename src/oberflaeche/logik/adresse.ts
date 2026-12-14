@@ -18,7 +18,7 @@ export { HANDSCHRIFT_ENDUNG, HANDSCHRIFT_ORDNER };
 
 export type AdressAnsicht = 'bearbeiten' | 'lesen' | 'quelltext';
 
-export const EINSTELLUNGS_TABS = ['darstellung', 'editor', 'speichern', 'dateien', 'drucken', 'anbindungen', 'kuerzel', 'info'] as const;
+export const EINSTELLUNGS_TABS = ['darstellung', 'editor', 'speichern', 'dateien', 'sicherung', 'kalender', 'drucken', 'anbindungen', 'kuerzel', 'info'] as const;
 export type AdressTab = (typeof EINSTELLUNGS_TABS)[number];
 
 export type Ort =
@@ -27,10 +27,14 @@ export type Ort =
   | { art: 'hilfe'; datei?: string; anker?: string }
   | { art: 'seite'; speicher: string; bereich: string; seite?: string; anker?: string; ansicht?: AdressAnsicht }
   | { art: 'begriffe'; speicher: string; bereich: string }
-  | { art: 'handschrift'; speicher: string; bereich: string; pfad?: string };
+  | { art: 'handschrift'; speicher: string; bereich: string; pfad?: string }
+  /** Scanmappe: `pfad` ist der Ordner der Mappe im Bereich. */
+  | { art: 'scan'; speicher: string; bereich: string; pfad: string }
+  /** Übersicht, mit `mappe` der Ordner einer Mappe. */
+  | { art: 'uebersicht'; speicher: string; bereich: string; mappe?: string };
 
 /** Reservierte Namen hinter dem Bereich und auf oberster Ebene. */
-export const SONDER = { begriffe: '~begriffe', handschrift: '~handschrift', einstellungen: '~einstellungen', hilfe: '~hilfe' } as const;
+export const SONDER = { begriffe: '~begriffe', handschrift: '~handschrift', scan: '~scan', uebersicht: '~uebersicht', einstellungen: '~einstellungen', hilfe: '~hilfe' } as const;
 
 // ---------- Pfadteile ----------
 
@@ -103,6 +107,10 @@ export function adresseBilden(ort: Ort, vorgabe: 'bearbeiten' | 'lesen' = 'bearb
       const rest = ort.pfad ? `/${pfadKodieren(ort.pfad)}` : '';
       return `${bereichsWurzel(ort.speicher, ort.bereich)}/${SONDER.handschrift}${rest}`;
     }
+    case 'scan':
+      return `${bereichsWurzel(ort.speicher, ort.bereich)}/${SONDER.scan}/${pfadKodieren(ort.pfad)}`;
+    case 'uebersicht':
+      return `${bereichsWurzel(ort.speicher, ort.bereich)}/${SONDER.uebersicht}${ort.mappe ? `/${pfadKodieren(ort.mappe)}` : ''}`;
     case 'seite': {
       let aus = bereichsWurzel(ort.speicher, ort.bereich);
       if (ort.seite) aus += `/${pfadKodieren(ort.seite)}`;
@@ -169,6 +177,14 @@ export function adresseLesen(pfadname: string, suche = '', hash = ''): Ort {
     const pfad = rest.slice(1).map(teilLesen).join('/');
     return { art: 'handschrift', speicher, bereich, ...(pfad ? { pfad } : {}) };
   }
+  if (rest[0] === SONDER.scan) {
+    const pfad = rest.slice(1).map(teilLesen).join('/');
+    return pfad ? { art: 'scan', speicher, bereich, pfad } : { art: 'seite', speicher, bereich };
+  }
+  if (rest[0] === SONDER.uebersicht) {
+    const mappe = rest.slice(1).map(teilLesen).join('/');
+    return { art: 'uebersicht', speicher, bereich, ...(mappe ? { mappe } : {}) };
+  }
   const seite = rest.map(teilLesen).join('/');
   const ansicht = ansichtLesen(suche);
   const anker = ankerLesen(hash);
@@ -198,7 +214,7 @@ export interface OrtsZustand {
   seite?: RelPfad;
   anker?: string;
   ansicht: AdressAnsicht;
-  sonder?: { art: 'begriffe' } | { art: 'handschrift'; pfad?: string };
+  sonder?: { art: 'begriffe' } | { art: 'handschrift'; pfad?: string } | { art: 'scan'; pfad: string } | { art: 'uebersicht'; mappe?: string };
   /** Ein Bereich wartet auf "Fortsetzen": seine Adresse bleibt stehen. */
   wartet?: Ort;
 }
@@ -210,6 +226,8 @@ export function ortAusZustand(z: OrtsZustand): Ort {
     const basis = { speicher: z.speicher, bereich: z.bereich };
     if (z.sonder?.art === 'begriffe') return { art: 'begriffe', ...basis };
     if (z.sonder?.art === 'handschrift') return { art: 'handschrift', ...basis, ...(z.sonder.pfad ? { pfad: z.sonder.pfad } : {}) };
+    if (z.sonder?.art === 'scan') return { art: 'scan', ...basis, pfad: z.sonder.pfad };
+    if (z.sonder?.art === 'uebersicht') return { art: 'uebersicht', ...basis, ...(z.sonder.mappe ? { mappe: z.sonder.mappe } : {}) };
     if (!z.seite) return { art: 'seite', ...basis };
     return {
       art: 'seite', ...basis, seite: seiteInAdresse(z.seite), ansicht: z.ansicht,

@@ -35,7 +35,7 @@ from .fehler import MarkdownCraftFehler
 from .geraet import GeraetDep, geraet_sauber
 from .cloud_speicher import CloudSpeicher
 from .ordner_speicher import OrdnerSpeicher
-from .pfade import inhaltstyp
+from .pfade import ABGESCHOTTET, inhaltstyp, sicher_anzeigbar
 from .programme.dienst import Programmzugriff
 from .programme.mcp import mcp_wege
 from .programme.wege import router as programm_wege
@@ -240,16 +240,33 @@ def anfang_aus_kopf(kopf: str | None) -> int | None:
     return int(treffer.group(1)) + 1 if treffer else None
 
 
+# Kopfzeile, mit der ein Gerät eine fehlende Datei als leere Antwort (204) statt als 404 erbittet.
+FEHLT_KOPF = "X-Klartext-Fehlt"
+FEHLT_LEER = "leer"
+
+
 @router.get("/bereiche/{bereich_id}/datei")
 async def datei_lesen(
     b: BereichDep,
     pfad: PfadQuery,
     if_none_match: Annotated[str | None, Header()] = None,
     teil: Annotated[str | None, Header(alias="Range")] = None,
+    fehlt: Annotated[str | None, Header(alias=FEHLT_KOPF)] = None,
 ) -> Response:
     laenge = anfang_aus_kopf(teil)
-    gelesen = await (b.lesen(pfad) if laenge is None else b.lesen_anfang(pfad, laenge))
+    try:
+        gelesen = await (b.lesen(pfad) if laenge is None else b.lesen_anfang(pfad, laenge))
+    except MarkdownCraftFehler as f:
+        # Wer fragt, ob es eine Datei gibt (Reihenfolge, Begriffe, Kommentare einer Seite), bekommt "gibt es nicht"
+        # als gewöhnliche Antwort statt als Fehler; sonst färbt jede fehlende Datei die Konsole des Browsers rot.
+        if fehlt == FEHLT_LEER and f.art == "nicht_gefunden":
+            return Response(status_code=204, headers={FEHLT_KOPF: FEHLT_LEER, "Cache-Control": "no-store"})
+        raise
     kopf = {"ETag": f'"{gelesen.fassung}"', "X-Klartext-Fassung": gelesen.fassung, "Cache-Control": "no-cache"}
+    # Gleicher Ursprung wie die App: Der Browser rät keinen Typ, und HTML oder SVG laufen als Seite nie mit Skript.
+    kopf["X-Content-Type-Options"] = "nosniff"
+    if not sicher_anzeigbar(pfad):
+        kopf["Content-Security-Policy"] = ABGESCHOTTET
     if fassung_aus_kopf(if_none_match) == gelesen.fassung:
         return Response(status_code=304, headers=kopf)
     art = inhaltstyp(pfad) or "application/octet-stream"
@@ -419,8 +436,8 @@ def erzeuge_app(
             CORSMiddleware,
             allow_origins=e.cors_urspruenge,
             allow_methods=["GET", "PUT", "POST", "OPTIONS"],
-            allow_headers=["Content-Type", "X-Klartext-Basis", "X-Klartext-Geraet", "If-None-Match", "Last-Event-ID", "Range"],
-            expose_headers=["ETag", "X-Klartext-Fassung", "Content-Range"],
+            allow_headers=["Content-Type", "X-Klartext-Basis", "X-Klartext-Geraet", "If-None-Match", "Last-Event-ID", "Range", FEHLT_KOPF],
+            expose_headers=["ETag", "X-Klartext-Fassung", "Content-Range", FEHLT_KOPF],
         )
     _fehler_einbinden(app)
     app.include_router(router)

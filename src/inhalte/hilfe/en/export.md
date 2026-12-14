@@ -24,12 +24,22 @@ The file is named after the page. If there's a `title` in the preamble, Markdown
 ## Export PDF
 <!-- deckt: -->
 
+<!-- ausgabe: pro -->
 MarkdownCraft turns the page itself into a book-quality PDF, with hyphenation, a table of contents with page numbers, bookmarks, and footnotes at the bottom of the page. The PDF is accessible (PDF/UA-1). So you can search and have any text in it read aloud. In the app for the computer and in the sync service, it's also good for archiving (PDF/A-2a).
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+MarkdownCraft turns the page into a book-quality PDF on its own, with hyphenation, a table of contents with page numbers, bookmarks, and footnotes at the bottom of the page. The PDF is accessible (PDF/UA-1), so you can search and read aloud any text in it.
+<!-- /ausgabe -->
 
 1. Open the page menu with the three dots at the top right and choose the "PDF" entry under "Export". In Commands it's called "Export as PDF".
 2. Choose format (A4, A5, or Letter), orientation, margins, font, and page numbers. MarkdownCraft remembers your choice.
 3. Click "Create PDF". Next to it, on the phone below it, the preview of the finished PDF appears. Below that you see where it was created and which standards it meets, along with the export report.
+<!-- ausgabe: pro -->
 4. Save the PDF. In the app for the computer, "Save" asks for the location. In the browser, you download the file with "Download". On iPad and iPhone, "Share or save" appears next to it. That way you save the PDF to "Files", send it on, or print it.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+4. Save the PDF. With "Download" you download the file. On iPad and iPhone, "Share or save" appears next to it. That way you save the PDF to "Files", send it on, or print it.
+<!-- /ausgabe -->
 
 If you change the format or margins afterward, the preview still shows the old version. With "Create again", MarkdownCraft creates the PDF anew.
 
@@ -48,9 +58,15 @@ The export report lists everything MarkdownCraft couldn't set exactly as in the 
 
 ### Where the PDF is created
 
+<!-- ausgabe: pro -->
 - In the app for the computer, the PDF is created in the app. In the browser, it's created in the browser up to a certain size and above that in the sync service. On iPad and iPhone, it's created in the sync service when it's reachable, because the browser there has little memory.
 - If there's more than one possibility, you can prefer one in Settings in the "Print" tab under "Create PDF". If the chosen one isn't available right now, MarkdownCraft takes another.
 - The browser doesn't create very large pages, because that takes a lot of memory. You set the limit in Settings in the "Print" tab under "PDF in browser up to". When the sync service is reachable, it creates such pages.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- The PDF is created in the browser, on your device.
+- The browser doesn't render very large pages because that takes a lot of memory. You set the limit in Settings in the "Print" tab under "PDF in browser up to".
+<!-- /ausgabe -->
 - For the first PDF, MarkdownCraft downloads the program for it. That takes a moment.
 - Which building blocks from other projects MarkdownCraft brings along for this and under which license is listed in Settings in the "Info" tab under "Licenses", see [[Settings#licenses|Licenses]].
 
@@ -69,21 +85,29 @@ Every image carries its resolution. Programs that read it use it to set the pape
 ## Folder as ZIP
 <!-- deckt: befehl:datei.exportZip -->
 
+<!-- ausgabe: pro -->
 A folder with all pages, subpages, and their attachments comes as a single ZIP file. This works with every storage location: in a folder on this computer, in this browser's storage, in the sync service, and in the app.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+A folder with all pages, subpages and their attachments comes as a ZIP file. That works with every storage location, so in the folder on the computer and in the browser's storage.
+<!-- /ausgabe -->
 
 <!-- ausgabe: pro -->
 Offline, MarkdownCraft packs what it has saved for offline use with Cloud and NAS, see [[Offline#what-works-offline|What works offline]]. Pages and handwritten notes are included. Whether images and other files come along too depends on where you export from:
+
+- In the browser, and also in the app on the home screen, the images and files you have already viewed come along, as many as fit under "Offline" at "Images up to". The rest are missing.
+- In the computer app, all images and other files are missing offline, because it only saves pages and handwritten notes for on the go.
+
+MarkdownCraft tells you at the end what is missing. If everything is missing, there is no ZIP, and MarkdownCraft tells you why.
 <!-- /ausgabe -->
 
-- In the browser, including the app on the home screen, the images and files you've already viewed come along, as many as fit under "Images up to" in "Offline". The rest are missing.
+- For a page with subpages, choose "Export as ZIP" from "More" on its row in the page tree. If it's open, the page menu also shows "Folder as ZIP" under "Export".
 <!-- ausgabe: pro -->
-- In the app for this computer, all images and other files are missing offline, because it only saves pages and handwritten notes for offline use.
+- To pack the entire workspace, use the menu at the top of the sidebar, which you open by clicking the workspace name, and choose "Export folder as ZIP". In Commands and in the app's "File" menu, the entry has the same name.
 <!-- /ausgabe -->
-
-MarkdownCraft tells you what's missing at the end. If everything is missing, there's no ZIP, and MarkdownCraft tells you why.
-
-- For a page with subpages, choose "Export as ZIP" under "More" on its row in the page tree. If it's open, the page menu also shows "Folder as ZIP" under "Export".
-- To pack an entire workspace, use the menu at the top of the sidebar, which you open by clicking the workspace name, and choose "Export folder as ZIP". In Commands and in the app under the "File" menu, the entry has the same name.
+<!-- ausgabe: basic -->
+- To pack the entire workspace, use the menu at the top of the sidebar, which you open by clicking the workspace name, and choose "Export folder as ZIP". In Commands, the entry has the same name.
+<!-- /ausgabe -->
 
 MarkdownCraft puts these files into the ZIP:
 
@@ -95,9 +119,19 @@ Folders and files whose name starts with a dot stay out, such as `.klartext` wit
 
 The paths in the ZIP are the same as in the workspace. The ZIP starts at the folder that contains the exported folder. If a page points to an image further up, for example in the `assets` folder at the very top of the workspace, the ZIP starts high enough up to include that image too. That way links and image paths still work after unzipping. Links to pages outside the folder point nowhere there.
 
+<!-- ausgabe: pro -->
 While MarkdownCraft is packing, it shows how many files are already in the ZIP and how large they are together. "Cancel" stops it without saving anything. At the end you see how many files are inside and how large the ZIP is. If a file can't be read, it's missing from the ZIP, and MarkdownCraft lists it. Saving works like with the PDF: in the app via "Save", in the browser via "Download", and on iPad and iPhone also via "Share or save".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+While MarkdownCraft packs, it shows how many files are already in the ZIP and how big they are together. "Cancel" stops it without saving anything. At the end you see how many files are in it and how large the ZIP is. If a file can't be read, it's missing from the ZIP, and MarkdownCraft names it. Saving works as it does with PDF: via "Download", and on iPad and iPhone also via "Share or save".
+<!-- /ausgabe -->
 
+<!-- ausgabe: pro -->
 A ZIP holds at most 65,535 files and 4 GB. If a folder is larger, MarkdownCraft tells you beforehand, and you export its subfolders one at a time. The ZIP is created in the browser or in the app before you save it, and it uses memory in the process. In the browser on a computer, a 1 GB ZIP took about 6 seconds, and the browser needed a good 1 GB more memory for it. In the app, the finished ZIP is then written to disk in chunks.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+A ZIP holds at most 65,535 files and 4 GB. If a folder is larger, MarkdownCraft tells you beforehand, and you export its subfolders one at a time. The ZIP is created in the browser before you save it, and it needs memory while doing so. In a browser on a computer, a 1 GB ZIP took about 6 seconds, and the browser needed a good 1 GB more memory for it.
+<!-- /ausgabe -->
 
 ## Print
 <!-- deckt: -->

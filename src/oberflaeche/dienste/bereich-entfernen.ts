@@ -29,6 +29,7 @@ import { LOKAL, speicherRegister } from './ablage';
 import { bereichSchliessen } from './aktionen';
 import { speicherwahl } from './speicherwahl.svelte';
 import { sprache } from '../../sprachen/sprachen';
+import { enthaeltKalender, geschuetzt } from '../kalender/schutz';
 
 const P = T.bereichPapierkorb;
 
@@ -93,8 +94,8 @@ export async function bereichInPapierkorb(speicher: SpeicherEintrag, zeile: { id
       fehlerZeigen(folgen.fehler, 'bereichPapierkorb');
       return false;
     }
-    const vorschau = vorschauAus(speicher, folgen.wert);
-    if (!(await bestaetigen(veraltet ? { ...vorschau, hinweis: P.veraltet } : vorschau))) return false;
+    const vorschau = geschuetzt(vorschauAus(speicher, folgen.wert), enthaeltKalender(folgen.wert.eintraege.map((e) => e.pfad)), folgen.wert.name, false);
+    if (!vorschau || !(await bestaetigen(veraltet ? { ...vorschau, hinweis: P.veraltet } : vorschau))) return false;
     if (istOffen(speicher, zeile.id) && !(await bereichSchliessen())) return false;
     const r = await quelle.bereichInPapierkorb(zeile.id, folgen.wert.stand);
     if (!r.ok && r.fehler.art === 'konflikt') {
@@ -174,8 +175,10 @@ export async function leerenVorschau(speicher: SpeicherEintrag, betroffen: Berei
 export async function papierkorbLeeren(speicher: SpeicherEintrag, betroffen: BereichImPapierkorb[]): Promise<boolean> {
   const quelle = speicher.ablage;
   if (!quelle.bereichEndgueltigLoeschen || betroffen.length === 0) return false;
-  const ja = await bestaetigen(await leerenVorschau(speicher, betroffen));
-  if (!ja) return false;
+  const vorschau = await leerenVorschau(speicher, betroffen);
+  const pfade = (vorschau.abschnitte ?? []).flatMap((a) => a.eintraege);
+  const anfrage = geschuetzt(vorschau, enthaeltKalender(pfade), betroffen.map((b) => b.name).join(', '), false);
+  if (!anfrage || !(await bestaetigen(anfrage))) return false;
   const r = await quelle.bereichEndgueltigLoeschen(betroffen.map((b) => b.id));
   await speicherwahl.laden();
   if (!r.ok) {

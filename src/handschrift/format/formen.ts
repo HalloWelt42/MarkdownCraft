@@ -15,7 +15,7 @@
  * Elemente der Gruppe ohne lesbare Form (unbekannte Art) bleiben wörtlich erhalten.
  */
 import { pfeilSpitze, welt } from '../formen/geometrie';
-import { DREIECK_VORGABE, formGestuft, istFormArt, istOffen, type Form, type Ort } from '../formen/modell';
+import { DREIECK_VORGABE, formGestuft, istFormArt, istOffen, type Form, type Ende, type MassVersatz, type Ort, type Verbindung } from '../formen/modell';
 import { farbName } from '../modell';
 import { standAus } from '../stand';
 import { VORGABEN } from '../vorgaben';
@@ -71,6 +71,13 @@ function eigene(f: Form): Angaben {
     ...lage,
     ['kt:f', f.farbe],
     ['kt:s', zahl(f.staerke)],
+    ...(istOffen(f) && f.mass ? [['kt:mass', 'ja'] as [string, string]] : []),
+    ...(istOffen(f) && f.mass && f.massVersatz
+      ? [['kt:mass-lage', `${zahl(f.massVersatz.entlang)} ${zahl(f.massVersatz.quer)}${f.massVersatz.hand ? ' hand' : ''}`] as [string, string]]
+      : []),
+    ...(istOffen(f) && f.enden && Object.keys(f.enden).length
+      ? [['kt:enden', (['a', 'b'] as const).flatMap((e) => (f.enden?.[e] ? [`${e}:${f.enden[e].id}:${f.enden[e].ende}`] : [])).join(' ')] as [string, string]]
+      : []),
     ...(!istOffen(f) && f.fuellung ? [['kt:fuellung', 'ja'] as [string, string]] : []),
     ['kt:t', String(Math.round(f.beginn))],
     ...(f.stand !== undefined ? [['kt:stand', String(Math.round(f.stand))] as [string, string]] : []),
@@ -109,6 +116,26 @@ function zahlen(text: string | null, anzahl: number): number[] | null {
   return werte.length === anzahl && werte.every(Number.isFinite) ? werte : null;
 }
 
+/** Lage der Längenangabe aus `kt:mass-lage` ("entlang quer", dahinter "hand"); unlesbar oder fehlend: Grundort. */
+function massLageAus(text: string | null): { massVersatz?: MassVersatz } {
+  if (text === null) return {};
+  const teile = text.trim().split(/\s+/);
+  const hand = teile.at(-1) === 'hand';
+  const werte = zahlen((hand ? teile.slice(0, -1) : teile).join(' '), 2);
+  return werte ? { massVersatz: { entlang: werte[0], quer: werte[1], ...(hand ? { hand: true as const } : {}) } } : {};
+}
+
+/** Verbundene Enden aus `kt:enden` ("a:f-...:b b:f-...:a"); Unlesbares fällt weg. */
+function endenAus(text: string | null): { enden?: Partial<Record<Ende, Verbindung>> } {
+  if (text === null) return {};
+  const enden: Partial<Record<Ende, Verbindung>> = {};
+  for (const teil of text.trim().split(/\s+/)) {
+    const m = /^([ab]):(\S+):([ab])$/.exec(teil);
+    if (m) enden[m[1] as Ende] = { id: m[2], ende: m[3] as Ende };
+  }
+  return Object.keys(enden).length ? { enden } : {};
+}
+
 function positiv(text: string | null, ersatz: number): number {
   const n = Number(text);
   return text !== null && Number.isFinite(n) && n > 0 ? n : ersatz;
@@ -134,7 +161,8 @@ export function formAusElement(el: Element, zeile: () => string): Form | null {
     const a = zahlen(kt('von'), 2);
     const b = zahlen(kt('bis'), 2);
     if (!a || !b) return null;
-    f = { ...basis, art, a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] } };
+    const mass = art === 'linie' && kt('mass') === 'ja';
+    f = { ...basis, art, a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, ...(mass ? { mass: true as const, ...massLageAus(kt('mass-lage')) } : {}), ...endenAus(kt('enden')) };
   } else {
     const mitte = zahlen(kt('mitte'), 2);
     const groesse = zahlen(kt('groesse'), 2);

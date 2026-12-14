@@ -23,6 +23,8 @@ export interface Meldung {
 export interface MeldungsOptionen {
   /** Eigene Dauer statt der Vorgabe der Art (ms). */
   dauer?: number;
+  /** Bleibt stehen, bis man sie schließt oder ihr Anlass vorbei ist (`meldungSchliessen`), ohne Frist. */
+  bleibt?: boolean;
   /** Läuft, sobald die Meldung verschwindet (abgelaufen, geschlossen, verdrängt oder nach ihrer Aktion). */
   geschlossen?: () => void;
 }
@@ -36,6 +38,8 @@ let naechsteId = 1;
 const zeitgeber = new Map<number, ReturnType<typeof setTimeout>>();
 const dauern = new Map<number, number>();
 const beimSchliessen = new Map<number, () => void>();
+/** Meldungen ohne Frist (`bleibt`). */
+const ohneFrist = new Set<number>();
 /** Gründe, aus denen die Frist einer Meldung gerade ruht. */
 const ruhegruende = new Map<number, Set<MeldungsRuhe>>();
 
@@ -57,7 +61,8 @@ export function melden(text: string, art: MeldungsArt = 'info', aktion?: Meldung
   const aktionen = aktion === undefined ? [] : Array.isArray(aktion) ? aktion : [aktion];
   meldungen.liste.push({ id, text, art, aktion: aktionen[0], aktionen });
   while (meldungen.liste.length > HOECHSTENS) meldungSchliessen(meldungen.liste[0].id);
-  zeitgeber.set(id, setTimeout(() => meldungSchliessen(id), dauer));
+  if (optionen.bleibt) ohneFrist.add(id);
+  else zeitgeber.set(id, setTimeout(() => meldungSchliessen(id), dauer));
   return id;
 }
 
@@ -65,6 +70,7 @@ export function meldungSchliessen(id: number): void {
   clearTimeout(zeitgeber.get(id));
   zeitgeber.delete(id);
   dauern.delete(id);
+  ohneFrist.delete(id);
   ruhegruende.delete(id);
   const i = meldungen.liste.findIndex((m) => m.id === id);
   if (i >= 0) meldungen.liste.splice(i, 1);
@@ -89,5 +95,5 @@ export function meldungWeiter(id: number, grund: MeldungsRuhe = 'zeiger'): void 
   if (!gruende?.delete(grund) || gruende.size > 0) return;
   ruhegruende.delete(id);
   const m = meldungen.liste.find((x) => x.id === id);
-  if (m) zeitgeber.set(id, setTimeout(() => meldungSchliessen(id), dauern.get(id) ?? DAUER[m.art]));
+  if (m && !ohneFrist.has(id)) zeitgeber.set(id, setTimeout(() => meldungSchliessen(id), dauern.get(id) ?? DAUER[m.art]));
 }

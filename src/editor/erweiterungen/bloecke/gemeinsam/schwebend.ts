@@ -5,7 +5,7 @@
  */
 import { beimAbbau } from '../../../abbau';
 import { danebenGetippt, ebeneOeffnen } from '../../../menues/ebene';
-import { beiSichtbaremBereich, platzieren as lageSetzen } from '../../../menues/lage';
+import { beiSichtbaremBereich, platzieren as lageSetzen, type Kasten } from '../../../menues/lage';
 import { element, symbol } from './dom';
 
 export interface MenueEintrag {
@@ -89,12 +89,14 @@ export function schwebendSchliessen(): void {
 }
 
 /** Setzt das Element an den Anker, ganz im sichtbaren Bereich; die Regeln stehen an einer Stelle (menues/lage.ts). */
-function platzieren(el: HTMLElement, anker: DOMRect, lage: Lage): void {
-  lageSetzen(el, anker, { seite: lage });
+function platzieren(el: HTMLElement, anker: DOMRect, lage: Lage, freilassen: Kasten | null): void {
+  lageSetzen(el, anker, { seite: lage, freilassen });
 }
 
 export interface SchwebendOptionen {
   lage?: Lage;
+  /** Fläche, die das Schwebende nicht verdecken soll, etwa der Block, zu dem ein Menü gehört. */
+  freilassen?: () => Kasten | null;
   beimSchliessen?: (grund: SchliessGrund) => void;
   /** Escape zuerst im Inhalt, etwa offene Vorschläge schließen; true heißt erledigt, das Fenster bleibt offen. */
   escapeZuerst?: () => boolean;
@@ -121,7 +123,7 @@ export function schwebendZeigen(anker: HTMLElement | (() => DOMRect), inhalt: HT
   document.body.append(el);
   const ebeneAb = ebeneOeffnen(el);
   const rechteck = typeof anker === 'function' ? anker : () => anker.getBoundingClientRect();
-  const neuPlatzieren = () => platzieren(el, rechteck(), optionen.lage ?? 'unten');
+  const neuPlatzieren = () => platzieren(el, rechteck(), optionen.lage ?? 'unten', optionen.freilassen?.() ?? null);
   neuPlatzieren();
 
   const beiZeiger = (e: PointerEvent) => {
@@ -315,6 +317,8 @@ export function menueZeigen(
   teile: MenueTeil[],
   optionen: {
     lage?: Lage;
+    /** Fläche, die das Menü nicht verdecken soll (siehe `SchwebendOptionen`). */
+    freilassen?: () => Kasten | null;
     beimSchliessen?: (grund: SchliessGrund) => void;
     /** Signal des Besitzers; bricht es ab, schließt das Menü (Pflicht wie bei `schwebendZeigen`). */
     signal: AbortSignal;

@@ -508,6 +508,23 @@ export function browserEinzeldateiZiele(ablage: Ablage): EinzeldateiZiele {
   };
 }
 
+/**
+ * Legt ein Dokument im Speicher des Browsers an (Gesamtsicherung): mit `kennung`, wenn sie frei ist, sonst
+ * mit einer neuen. Null, wo die Ablage keine Dokumente im Browser hat.
+ */
+export function browserDokumentAnlegen(ablage: Ablage): ((name: string, daten: Uint8Array, kennung?: string) => Promise<Ergebnis<{ id: string }>>) | null {
+  const zugang = (ablage as { ordner?: unknown }).ordner;
+  if (!(zugang instanceof BrowserOrdnerZugang) || !zugang.imBrowser) return null;
+  const imBrowser = zugang.imBrowser;
+  return async (name, daten, kennung) => {
+    const belegt = kennung ? [...(await imBrowser.liste()), ...(await imBrowser.papierkorb())].some((d) => d.id === kennung) : true;
+    const r = await zugang.imSpeicherAnlegen(name, daten, belegt ? undefined : kennung);
+    if (!r.ok) return r;
+    r.wert.schliessen();
+    return gut({ id: r.wert.id });
+  };
+}
+
 /** Die Einzeldokumente im Speicher des Browsers, wo die lokale Ablage sie hat (Browser mit privatem Dateisystem). */
 export function browserDokumente(ablage: Ablage): BrowserDokumentAblage | null {
   const zugang = (ablage as { ordner?: unknown }).ordner;

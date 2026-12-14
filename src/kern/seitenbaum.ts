@@ -15,7 +15,7 @@
  */
 import type { Eintrag, RelPfad } from '../ablage/schnittstelle';
 import type { Knoten } from './vertrag';
-import { dateiName, elternPfad, HEFT_DATEI, istHandschrift, istMarkdown, istOrdnerSeitenName, istSeitenDatei, natuerlich, ohneEndung, verbinden } from './pfade';
+import { dateiName, elternPfad, HEFT_DATEI, KALENDER_DATEI, MAPPE_DATEI, istHandschrift, istMarkdown, istOrdnerSeitenName, istSeitenDatei, natuerlich, ohneEndung, verbinden } from './pfade';
 import { jsonObjekt, namenAus, reiheZusammenfuehren } from './reihen';
 import {
   eigenschaftAenderbar, eigenschaftEntfernen, eigenschaftSetzen, feldSperre, feldZeileVorhanden, seitenFelderLesen, SYMBOL_SCHLUESSEL,
@@ -173,14 +173,8 @@ function ebene(ordner: RelPfad, gruppen: Map<RelPfad, Eintrag[]>, o: BaumOptione
       knoten.push(seitenKnoten(index.pfad, unter.name, o, unter.pfad, ebene(unter.pfad, gruppen, o, index.pfad)));
       continue;
     }
-    const k: Knoten = { id: unter.pfad, art: anhang ? 'ordner' : 'seite', titel: unter.name, ordner: unter.pfad, kinder: ebene(unter.pfad, gruppen, o) };
-    const heftDatei = anhang ? undefined : heftDateiIn(gruppen.get(unter.pfad) ?? []);
-    if (heftDatei) {
-      k.heft = true;
-      const symbol = o.meta(heftDatei.pfad)?.symbol;
-      if (symbol) k.symbol = symbol;
-    }
-    knoten.push(k);
+    const art = anhang ? {} : ordnerArt(gruppen.get(unter.pfad) ?? [], o);
+    knoten.push({ id: unter.pfad, art: anhang ? 'ordner' : 'seite', titel: unter.name, ordner: unter.pfad, kinder: ebene(unter.pfad, gruppen, o), ...art });
   }
   for (const s of seiten) if (!verbraucht.has(s.pfad)) knoten.push(seitenKnoten(s.pfad, ohneEndung(s.name), o));
   if (o.alleDateien) for (const d of kinder.filter((e) => e.art === 'datei' && !istSeitenDatei(e.name))) knoten.push(dateiKnoten(d));
@@ -200,8 +194,30 @@ function dateiKnoten(e: Eintrag): Knoten {
 }
 
 /** Ein Ordner ohne eigene Seite mit `heft.json` darin ist ein Heft der Handschrift (FORMAT.md). */
+/** Was ein Ordner ist, an seiner Angabendatei: Heft (mit Symbol), Scanmappe oder Notizkalender. */
+function ordnerArt(inhalt: Eintrag[], o: BaumOptionen): Pick<Knoten, 'heft' | 'symbol' | 'mappe' | 'kalender'> {
+  const heftDatei = heftDateiIn(inhalt);
+  if (heftDatei) {
+    const symbol = o.meta(heftDatei.pfad)?.symbol;
+    return symbol ? { heft: true, symbol } : { heft: true };
+  }
+  if (mappeDateiIn(inhalt)) return { mappe: true };
+  if (kalenderDateiIn(inhalt)) return { kalender: true };
+  return {};
+}
+
 function heftDateiIn(inhalt: Eintrag[]): Eintrag | undefined {
   return inhalt.find((e) => e.art === 'datei' && e.name.toLowerCase() === HEFT_DATEI);
+}
+
+/** Ein Ordner mit `mappe.json` ist eine Scanmappe (FORMAT.md). */
+function mappeDateiIn(inhalt: Eintrag[]): Eintrag | undefined {
+  return inhalt.find((e) => e.art === 'datei' && e.name.toLowerCase() === MAPPE_DATEI);
+}
+
+/** Ein Ordner mit `kalender.json` ist ein Notizkalender (FORMAT.md). */
+function kalenderDateiIn(inhalt: Eintrag[]): Eintrag | undefined {
+  return inhalt.find((e) => e.art === 'datei' && e.name.toLowerCase() === KALENDER_DATEI);
 }
 
 /**

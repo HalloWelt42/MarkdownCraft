@@ -8,6 +8,7 @@
  * - Öffnen: die Notiz auf der Schreibseite, mit einem Rückweg (`sitzung.rueckkehr`), den "Fertig" im Kopf nimmt.
  *   Am Telefon öffnet sie zum Lesen (die Schreibseite hat dort die Lesefassung).
  */
+import { einstellungen } from '../../kern/einstellungen.svelte';
 import type { RelPfad } from '../../ablage/schnittstelle';
 import type { HandschriftAnbindung, NotizVerweis } from '../../editor/vertrag';
 import { blattSchreiben } from '../../handschrift/format/svg';
@@ -76,7 +77,7 @@ async function anlegen(): Promise<NotizVerweis | null> {
     return null;
   }
   const name = `${T.schreibseite.ohneTitel}${HANDSCHRIFT_ENDUNG}`;
-  const erg = await dokumente.anhangSpeichern(new File([blattSchreiben(neuesBlatt())], name, { type: 'image/svg+xml' }));
+  const erg = await dokumente.anhangSpeichern(new File([blattSchreiben(neuesBlatt(einstellungen.papierwahl.neue))], name, { type: 'image/svg+xml' }));
   if (!erg.ok) {
     melden(T.handschriftBlock.anlegenFehler, 'fehler');
     return null;

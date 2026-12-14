@@ -50,7 +50,7 @@
 {/snippet}
 
 <!-- Im leeren Zustand steht "Neuer Begriff" nur in der Mitte, sonst nur im Kopf. -->
-<Sonderkopf titel={T.begriffe.titel} symbol="fa-solid fa-book-bookmark" rechts={alle.length > 0 ? neu : undefined} />
+<Sonderkopf titel={T.begriffe.titel} symbol="fa-solid fa-book-bookmark" haus rechts={alle.length > 0 ? neu : undefined} />
 
 <div class="rollbereich" id="inhalt" tabindex="-1">
   <div class="spalte">

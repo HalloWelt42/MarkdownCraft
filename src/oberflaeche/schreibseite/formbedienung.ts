@@ -12,7 +12,9 @@ import { aufziehen, griffAn, griffe, nachfuehren, sichtbar, verschoben, ziehen, 
 import { formInnen, formRahmen, formTrifft } from '../../handschrift/formen/geometrie';
 import { formGeaendert, formGleich, formNeu, istOffen, type Form, type FormArt, type FormUmriss, type Ort } from '../../handschrift/formen/modell';
 import { rahmenTreffen, type Blatt, type Rahmen } from '../../handschrift/modell';
-import { befehlFormenEntfernen, befehlFormenErsetzen, befehlFormenHinzu, type Befehl } from '../../handschrift/verlauf';
+import { befehlBuendel, befehlFormenEntfernen, befehlFormenErsetzen, befehlFormenHinzu, type Befehl } from '../../handschrift/verlauf';
+import { massAusweichen, massNachbarnAusweichen, massRahmen, type MassUmgebung } from '../../handschrift/formen/mass';
+import { endeAnlegen, istVerbunden, loesen, mitziehen } from '../../handschrift/formen/verbindung';
 import { VORGABEN } from '../../handschrift/vorgaben';
 
 const F = VORGABEN.formen;
@@ -33,7 +35,7 @@ export interface FormGastgeber {
   /** Neue Form aus einem Umriss mit Farbe und Stärke (und Füllung) der Wahl. */
   neueForm(umriss: FormUmriss, vorbild?: { farbe: string; staerke: number }): Form;
   /** Gewählte Form geändert: Rahmen auf dem Schirm (für ihr Menü, mit Platz für den Drehgriff) oder null. */
-  gemeldet(wahl: { form: Form; rahmen: Rahmen } | null): void;
+  gemeldet(wahl: { form: Form; rahmen: Rahmen; verbunden: boolean } | null): void;
   /** Eine Form ist entstanden (Hinweis mit ihrem Namen). */
   entstanden(f: Form): void;
 }
@@ -176,6 +178,8 @@ export class FormBedienung {
     // Ein Griff am Rand endet an der Kante der Seite; gedreht rückt die Form waagrecht auf sie, wenn sie hinausragt.
     const ziel = z.griff === 'drehen' ? p : this.waagrechtAufSeite(p);
     let neu = z.griff === 'schieben' ? z.basis : this.amRandGehalten(ziehen(z.basis, z.griff, z.start, ziel));
+    // Ein gezogenes Ende rastet am Ende einer anderen Linie ein und hängt dann an ihr.
+    if ((z.griff === 'a' || z.griff === 'b') && istOffen(neu)) neu = endeAnlegen(neu, z.griff, this.gast.blatt.formen, this.fang());
     if (z.griff === 'schieben') {
       // Verschoben bleibt die Form ganz auf der offenen Seite.
       const d = aufSeiteGehalten(formRahmen(z.basis), p.x - z.start.x, p.y - z.start.y, this.gast.seite);
@@ -197,8 +201,11 @@ export class FormBedienung {
     // Erst übernehmen, dann die Vorschau weg: Die neue Form steht so ohne Lücke da (kein Aufblitzen der alten).
     if (z.art === 'griff') {
       if (uebernehmen && !formGleich(z.form, z.basis)) {
-        const neu = formGeaendert(z.form);
-        this.gast.ausfuehren(befehlFormenErsetzen([[z.basis, neu]]), [neu]);
+        const neu = this.massGewichen(formGeaendert(z.form));
+        // Hängen andere Linien an einem bewegten Ende, ziehen ihre Enden mit, im selben Schritt.
+        const mit = mitziehen(z.basis, neu, this.gast.blatt.formen);
+        const nachbarn = massNachbarnAusweichen([neu, ...mit.map(([, g]) => g)], this.umgebung(neu.id)).filter(([a]) => !mit.some(([b]) => b.id === a.id));
+        this.gast.ausfuehren(befehlFormenErsetzen([[z.basis, neu], ...mit, ...nachbarn]), [neu]);
         this.wahlId = neu.id;
       }
       this.gast.vorschau(null, new Set());
@@ -211,18 +218,37 @@ export class FormBedienung {
       return;
     }
     const neu = formNeu(f);
-    this.gast.ausfuehren(befehlFormenHinzu([neu]), [neu]);
+    this.gast.ausfuehren(this.hinzuMitAusweichen(neu), [neu]);
     this.gast.vorschau(null, new Set());
     this.wahlId = neu.id;
     this.zeigen();
     this.gast.entstanden(neu);
   }
 
+  /** Was auf dem Blatt liegt, ohne die Form `ohne` (für das Ausweichen der Längenangaben). */
+  private umgebung(ohne: string): MassUmgebung {
+    return { formen: this.gast.blatt.formen.filter((f) => f.id !== ohne), striche: this.gast.blatt.striche };
+  }
+
+  /** Eine Linie mit Längenangabe nach einer Änderung: Die Angabe weicht aus, wenn sie jetzt etwas überdeckt. */
+  private massGewichen(f: Form): Form {
+    return istOffen(f) && f.mass ? massAusweichen(f, this.umgebung(f.id)) : f;
+  }
+
+  /** Eine neue Form hinzufügen; Längenangaben, die sie überdeckt, weichen im selben Schritt aus. */
+  private hinzuMitAusweichen(f: Form): Befehl {
+    const hinzu = befehlFormenHinzu([f]);
+    const nachbarn = massNachbarnAusweichen([f], this.umgebung(f.id));
+    return nachbarn.length ? befehlBuendel([hinzu, befehlFormenErsetzen(nachbarn)]) : hinzu;
+  }
+
   /** Eine fertige Form ablegen und wählen (Werkzeug Formen, Automatisch); ganz auf dem Tisch neben der Seite entsteht keine. */
-  ablegen(form: Form): void {
+  ablegen(form: Form, waehlen = true): void {
     if (!this.aufDemBlatt(form)) return;
     const f = this.amRandGehalten(form);
-    this.gast.ausfuehren(befehlFormenHinzu([f]), [f]);
+    this.gast.ausfuehren(this.hinzuMitAusweichen(f), [f]);
+    // Eine Linie am Lineal (Profil Mathematik) bleibt ungewählt: Man zeichnet einfach weiter wie mit dem Stift.
+    if (!waehlen) return;
     this.wahlId = f.id;
     this.zeigen();
     this.gast.entstanden(f);
@@ -256,6 +282,18 @@ export class FormBedienung {
     this.zeigen();
   }
 
+  /** Alle Verbindungen der gewählten Linie lösen, ihre eigenen und die anderer Linien zu ihr. */
+  verbindungLoesen(): void {
+    const f = this.gewaehlt;
+    if (!f) return;
+    const paare = loesen(f, this.gast.blatt.formen);
+    if (!paare.length) return;
+    const neu = paare.find(([a]) => a.id === f.id)?.[1] ?? f;
+    this.gast.ausfuehren(befehlFormenErsetzen(paare), []);
+    this.wahlId = neu.id;
+    this.zeigen();
+  }
+
   loeschen(): void {
     const f = this.gewaehlt;
     if (!f) return;
@@ -279,10 +317,11 @@ export class FormBedienung {
       this.gast.gemeldet(null);
       return;
     }
-    const r = this.gast.aufSchirm(formRahmen(f));
+    // Die Längenangabe einer Linie gehört dazu, samt ihrem Griff: Das Menü verdeckt sie nicht.
+    const r = this.gast.aufSchirm(istOffen(f) && f.mass ? massRahmen(f, formRahmen(f)) : formRahmen(f));
     // Über dem Rahmen steht der Drehgriff: Das Menü hält Abstand zu ihm.
-    const oben = istOffen(f) ? 0 : F.drehAbstandPx + F.griffRadiusPx;
-    this.gast.gemeldet({ form: f, rahmen: { ...r, y0: r.y0 - oben } });
+    const oben = istOffen(f) ? (f.mass ? F.griffRadiusPx : 0) : F.drehAbstandPx + F.griffRadiusPx;
+    this.gast.gemeldet({ form: f, rahmen: { ...r, y0: r.y0 - oben }, verbunden: istVerbunden(f, this.gast.blatt.formen) });
   }
 
   /** Rahmen, Eckgriffe und Drehgriff (oder Endgriffe) der gewählten Form; `vorschau` beim Ziehen. */
@@ -302,7 +341,9 @@ export class FormBedienung {
     }
     for (const g of griffe(f, z)) {
       if (g.von) teile.push(`<path class="sf-formrahmen" d="M${zahl(g.von.x)} ${zahl(g.von.y)}L${zahl(g.p.x)} ${zahl(g.p.y)}"/>`);
-      teile.push(`<circle class="sf-griff${g.id === 'drehen' ? ' sf-drehgriff' : ''}" data-griff="${g.id}" cx="${zahl(g.p.x)}" cy="${zahl(g.p.y)}" r="${zahl(r)}"/>`);
+      // Ein verbundenes Ende ist ein gefüllter Griff.
+      const verbunden = (g.id === 'a' || g.id === 'b') && istVerbunden(f, this.gast.blatt.formen, g.id);
+      teile.push(`<circle class="sf-griff${g.id === 'drehen' ? ' sf-drehgriff' : ''}${verbunden ? ' sf-verbunden' : ''}" data-griff="${g.id}" cx="${zahl(g.p.x)}" cy="${zahl(g.p.y)}" r="${zahl(r)}"/>`);
     }
     this.griffeEl.innerHTML = teile.join('');
   }

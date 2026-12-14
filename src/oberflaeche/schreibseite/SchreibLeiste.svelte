@@ -16,13 +16,15 @@
 -->
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
-  import { farbenFuer, staerkenFuer } from '../../handschrift/auswahl';
+  import { paletteVon, pxMm, leistenBreiten, stiftVon } from '../../handschrift/stifte';
+  import { uebungsPapier } from '../../handschrift/papier/uebungslinien';
+  import { zahl } from '../../sprachen/format';
   import { FORMARTEN } from '../../handschrift/formen/modell';
   import type { Rahmen } from '../../handschrift/modell';
   import { VORGABEN } from '../../handschrift/vorgaben';
   import { arbeitsbereich } from '../../kern/arbeitsbereich.svelte';
+  import * as aktion from '../dienste/aktionen';
   import { dokumente } from '../../kern/dokument.svelte';
-  import { einstellungen } from '../../kern/einstellungen.svelte';
   import { T } from '../../texte/huelle';
   import Schwebend from '../bausteine/Schwebend.svelte';
   import MenueKnopf from '../kopf/MenueKnopf.svelte';
@@ -33,9 +35,18 @@
   import { sitzung } from '../zustand/sitzung.svelte';
   import FertigTaste from './FertigTaste.svelte';
   import FormSymbol from './FormSymbol.svelte';
-  import Papierwahl from './Papierwahl.svelte';
+  import PapierDialog from '../papier/PapierDialog.svelte';
+  import { zeichenhilfe } from './hilfeZustand.svelte';
+  import { HILFE_ARTEN, type HilfeArt } from '../../handschrift/zeichenhilfe';
+  import { schreibzustand } from './zustand.svelte';
+  import type { Papier } from '../../handschrift/papier/papier';
+  import { einstellungen, papierNeuerSeitenSetzen } from '../../kern/einstellungen.svelte';
   import SchreibMenue from './SchreibMenue.svelte';
   import { istStift, type Schreibflaeche, type Werkzeug } from './flaeche';
+  import StiftMenue from './StiftMenue.svelte';
+  import StrichProbe from './StrichProbe.svelte';
+  import { aktiveArt, artWaehlen, stiftNehmen, werteAendern, werteVon } from './stiftbedienung';
+  import { gleich, wahlVon, type StiftWahl } from '../../handschrift/stiftwahl';
   import { notizTitel, ruecksprung } from './ruecksprung';
 
   interface Props {
@@ -69,33 +80,62 @@
     return notizTitel(pfad);
   });
 
+  /** Neben dem Stift (eine Taste für alle) die übrigen Werkzeuge. */
   const WERKZEUGE: [Werkzeug, string, string][] = [
-    ['fueller', 'fa-solid fa-pen-nib', T.schreibseite.fueller],
-    ['bleistift', 'fa-solid fa-pencil', T.schreibseite.bleistift],
-    ['marker', 'fa-solid fa-highlighter', T.schreibseite.marker],
     ['radierer', 'fa-solid fa-eraser', T.schreibseite.radierer],
     ['lasso', 'fa-solid fa-draw-polygon', T.schreibseite.lasso],
     ['formen', 'fa-solid fa-shapes', T.schreibseite.formen],
   ];
   const FORM_WAHL = ['auto', ...FORMARTEN] as const;
+  /** Lineal und Geodreieck: Symbol und Name; ein Tipp legt sie auf das Blatt oder nimmt sie weg. */
+  const HILFE_SYMBOL: Record<HilfeArt, string> = { lineal: 'fa-solid fa-ruler', geodreieck: 'fa-solid fa-compass-drafting' };
 
-  /** Durchmesser der Punkte für die Stärken in der Leiste (Pixel), je Werkzeug Fein, Mittel, Breit. */
-  const PUNKTE = [5, 8, 12];
   const PUNKT_RADIERER: Record<number, number> = { 12: 6, 24: 11, 44: 18 };
 
-  /** Farbe und Stärke des gewählten Stifts, je Werkzeug gemerkt. */
-  const stiftWahl = $derived(wahl.werkzeug === 'bleistift' ? wahl.bleistift : wahl.werkzeug === 'marker' ? wahl.marker : { farbe: wahl.farbe, staerke: wahl.staerke });
+  /** Der Stift der Leiste: gewählt, sonst der zuletzt gewählte; seine Farbe, Breite und Winkel. */
+  const art = $derived(aktiveArt(wahl));
+  const werte = $derived(werteVon(wahl, art));
+  const stiftAn = $derived(istStift(wahl.werkzeug));
+  const fein = $derived(stiftVon(art).gruppe === 'kalligrafie');
 
   function farbeWaehlen(id: string): void {
-    if (wahl.werkzeug === 'bleistift') wahl.bleistift.farbe = id;
-    else if (wahl.werkzeug === 'marker') wahl.marker.farbe = id;
-    else wahl.farbe = id;
+    werteAendern(wahl, art, { farbe: id });
   }
 
   function staerkeWaehlen(wert: number): void {
-    if (wahl.werkzeug === 'bleistift') wahl.bleistift.staerke = wert;
-    else if (wahl.werkzeug === 'marker') wahl.marker.staerke = wert;
-    else wahl.staerke = wert;
+    werteAendern(wahl, art, { staerke: wert });
+  }
+
+  /** Feinschritt der Breite (Kalligrafie): ein Viertelmillimeter, in den Grenzen des Stifts. */
+  function feiner(richtung: 1 | -1): void {
+    const st = stiftVon(art);
+    const schritt = st.schritt * 5;
+    const neu = Math.min(st.spanne.max, Math.max(st.spanne.min, Math.round((werte.staerke + richtung * schritt) / schritt) * schritt));
+    werteAendern(wahl, art, { staerke: Math.round(neu * 100) / 100 });
+  }
+
+  const mm = (px: number): string => T.stifte.mm(zahl(pxMm(px), { maximumFractionDigits: 2 }));
+  const stiftName = (a: string): string => T.stifte.namen[a] ?? a;
+  const stiftBeschreibung = (s: StiftWahl): string => T.stifte.nehmen(stiftName(s.art), farbName(s.farbe), mm(s.staerke));
+  // Derselbe Vergleich wie beim Stern im Stiftmenü: Ein Liebling ist genau dann gewählt, wenn das Menü ihn als Liebling zeigt.
+  const gleicherStift = (s: StiftWahl): boolean => stiftAn && gleich(s, wahlVon(art, werte));
+
+  // ---------- Stiftmenü ----------
+
+  let stiftKnopf = $state<HTMLButtonElement | null>(null);
+  let stiftMenueOffen = $state(false);
+
+  function stiftTaste(): void {
+    if (stiftAn) stiftMenueOffen = !stiftMenueOffen;
+    else artWaehlen(wahl, art);
+  }
+
+  /** Übungslinien für die Feder: Papier des offenen Blatts als Befehl, zurücknehmbar wie jede Papierwahl. */
+  function uebungslinien(federMm: number): void {
+    const f = schreibzustand.flaeche;
+    if (!f) return;
+    f.papierSetzen(uebungsPapier(f.blatt.papier, federMm));
+    stiftMenueOffen = false;
   }
 
   function farbName(id: string): string {
@@ -165,19 +205,25 @@
   // ---------- Schalter ----------
 
   let zeigenKnopf = $state<HTMLButtonElement | null>(null);
+  let schwebeEl = $state<HTMLDivElement | null>(null);
   let zuKnopf = $state<HTMLButtonElement | null>(null);
   let zeigenGroesse = $state({ breite: 0, hoehe: 0 });
 
-  // Der schwebende Schalter liegt über dem Blatt: Wo er sitzt, meldet die Leiste der Seite (auch nach anderer Schrift).
+  /** Eingeklappt neben dem Schalter: Lieblinge, dahinter die zuletzt benutzten Stifte. */
+  const schnellwahl = $derived(ohneWerkzeuge ? [] : [...wahl.lieblinge, ...wahl.zuletzt]);
+
+  // Der schwebende Schalter liegt samt Schnellwahl über dem Blatt: Wo er sitzt, meldet die Leiste der Seite (auch nach
+  // anderer Schrift oder anderen Lieblingen).
   $effect(() => {
-    const k = zeigenKnopf;
-    void [zeigenGroesse.breite, zeigenGroesse.hoehe];
+    const k = schwebeEl;
+    void [zeigenGroesse.breite, zeigenGroesse.hoehe, schnellwahl.length];
     schalter = zu && k ? { x0: k.offsetLeft, y0: k.offsetTop, x1: k.offsetLeft + k.offsetWidth, y1: k.offsetTop + k.offsetHeight } : null;
   });
 
   async function einklappen(): Promise<void> {
     papierOffen = false;
     menueOffen = false;
+    stiftMenueOffen = false;
     wahl.leisteZu = true;
     await tick();
     zeigenKnopf?.focus({ preventScroll: true });
@@ -191,9 +237,15 @@
 
   // ---------- Schwebendes ----------
 
-  let papierKnopf = $state<HTMLButtonElement | null>(null);
   let menueKnopf = $state<HTMLButtonElement | null>(null);
   let papierOffen = $state(false);
+
+  /** Papier aus der Papierwahl: für das offene Blatt als Befehl (zurücknehmbar) oder für neue Seiten. */
+  function papierUebernehmen(papier: Papier, ziel: 'seite' | 'neue'): void {
+    if (ziel === 'seite') schreibzustand.flaeche?.papierSetzen(papier);
+    else papierNeuerSeitenSetzen(papier);
+    papierOffen = false;
+  }
   let menueOffen = $state(false);
   /** Darstellung öffnet hier, solange die Seitenleiste zu ist (sonst dort an ihrem Knopf). */
   const darstellungHier = $derived(sitzung.darstellungOffen && !leisteSichtbar());
@@ -223,6 +275,12 @@
         </button>
       {/if}
     </span>
+    <!-- Das Haus steht in jeder Ansicht oben links; führt der Rücksprung woandershin, steht er daneben. -->
+    {#if !ziel.start}
+      <button class="taste" title={T.leiste.zurStart} aria-label={T.leiste.zurStart} onclick={() => void aktion.bereichSchliessen()}>
+        <i class="fa-solid fa-house"></i>
+      </button>
+    {/if}
     <button class="taste" title={ziel.name} aria-label={ziel.name} onclick={() => void ziel.gehen()}>
       <i class={ziel.start ? 'fa-solid fa-house' : 'fa-solid fa-arrow-left'}></i>
     </button>
@@ -232,26 +290,47 @@
 
 {#snippet werkzeuge()}
   <div class="teil werkzeuge">
+    {#snippet stiftBild()}<i class={stiftVon(art).symbol}></i>{/snippet}
+    {@render taste(stiftName(art), stiftAn, () => artWaehlen(wahl, art), stiftBild, { beschriftet: gross })}
     {#each WERKZEUGE as [id, symbol, name] (id)}
       {#snippet bild()}<i class={symbol}></i>{/snippet}
       {@render taste(name, wahl.werkzeug === id, () => (wahl.werkzeug = id), bild, { beschriftet: gross })}
+    {/each}
+    {#each HILFE_ARTEN as id (id)}
+      {#snippet bild()}<i class={HILFE_SYMBOL[id]}></i>{/snippet}
+      {@render taste(T.zeichenhilfe[id], zeichenhilfe.lage?.art === id, () => zeichenhilfe.umschalten(id), bild, { beschriftet: gross })}
     {/each}
   </div>
 {/snippet}
 
 {#snippet kontext()}
   <div class="teil kontext">
-    {#if istStift(wahl.werkzeug)}
-      {@const art = wahl.werkzeug}
-      {#each farbenFuer(art) as t (t.id)}
+    {#if stiftAn}
+      <button bind:this={stiftKnopf} class="taste stiftwahl" class:aktiv={stiftMenueOffen} title={T.stifte.stiftWahl(stiftName(art))}
+        aria-label={T.stifte.stiftWahl(stiftName(art))} aria-haspopup="dialog" aria-expanded={stiftMenueOffen} onclick={stiftTaste}>
+        <StrichProbe {art} farbe={werte.farbe} staerke={werte.staerke} winkel={werte.winkel} gefuehl={werte.gefuehl} breite={40} hoehe={24} />
+        <span class="stiftname">{stiftName(art)}</span>
+        <i class="fa-solid fa-angle-down klein"></i>
+      </button>
+      <span class="trenner" aria-hidden="true"></span>
+      {#each paletteVon(art) as t (t.id)}
         {#snippet bild()}<span class="farbe" style:background={`var(--kt-${t.id})`}></span>{/snippet}
-        {@render taste(farbName(t.id), stiftWahl.farbe === t.id, () => farbeWaehlen(t.id), bild)}
+        {@render taste(farbName(t.id), werte.farbe === t.id, () => farbeWaehlen(t.id), bild)}
       {/each}
       <span class="trenner" aria-hidden="true"></span>
-      {#each staerkenFuer(art) as s, i (s.wert)}
-        {#snippet bild()}<span class="staerke" class:eckig={art === 'marker'} style:--d={`${PUNKTE[i] ?? 8}px`}></span>{/snippet}
-        {@render taste(T.schreibseite.staerken[s.name] ?? s.name, stiftWahl.staerke === s.wert, () => staerkeWaehlen(s.wert), bild)}
+      {#each leistenBreiten(art) as b (b)}
+        {#snippet bild()}<StrichProbe {art} farbe={werte.farbe} staerke={b} winkel={werte.winkel} gefuehl={werte.gefuehl} breite={34} hoehe={22} />{/snippet}
+        {@render taste(mm(b), Math.abs(werte.staerke - b) < 0.01, () => staerkeWaehlen(b), bild)}
       {/each}
+      {#if fein}
+        <span class="fein">
+          {#snippet minus()}<i class="fa-solid fa-minus"></i>{/snippet}
+          {@render taste(T.stifte.schmaler, false, () => feiner(-1), minus, { druck: false, gesperrt: werte.staerke <= stiftVon(art).spanne.min + 0.01 })}
+          <span class="wert" aria-live="polite">{mm(werte.staerke)}</span>
+          {#snippet plus()}<i class="fa-solid fa-plus"></i>{/snippet}
+          {@render taste(T.stifte.breiter, false, () => feiner(1), plus, { druck: false, gesperrt: werte.staerke >= stiftVon(art).spanne.max - 0.01 })}
+        </span>
+      {/if}
     {:else if wahl.werkzeug === 'radierer'}
       {#each VORGABEN.radierer.staerken as s (s.wert)}
         {#snippet bild()}<span class="staerke" style:--d={`${PUNKT_RADIERER[s.wert] ?? 11}px`}></span>{/snippet}
@@ -289,7 +368,7 @@
 {#snippet seite()}
   <div class="teil seite">
     {#if !ohneWerkzeuge}
-      <button bind:this={papierKnopf} class="taste" class:aktiv={papierOffen} title={T.schreibseite.papier} aria-label={T.schreibseite.papier}
+      <button class="taste" class:aktiv={papierOffen} title={T.schreibseite.papier} aria-label={T.schreibseite.papier}
         aria-haspopup="dialog" aria-expanded={papierOffen} onclick={() => (papierOffen = !papierOffen)}><i class="fa-solid fa-grip-lines"></i></button>
     {/if}
     <span class="mehr"><MenueKnopf bind:knopf={menueKnopf} offen={menueOffen} mitZustand onclick={() => (menueOffen = !menueOffen)} /></span>
@@ -307,9 +386,26 @@
 {/snippet}
 
 {#if zu}
-  <!-- Eingeklappt schwebt der Schalter genau dort, wo er in der Leiste saß: zweimal tippen bringt dich zurück. -->
-  <button bind:this={zeigenKnopf} bind:offsetWidth={zeigenGroesse.breite} bind:offsetHeight={zeigenGroesse.hoehe} class="zeigen kt-nicht-drucken"
-    title={T.schreibseite.leisteZeigen} aria-label={T.schreibseite.leisteZeigen} aria-expanded="false" onclick={aufklappen}><i class="fa-solid fa-angle-down"></i></button>
+  <!-- Eingeklappt schwebt der Schalter genau dort, wo er in der Leiste saß; daneben die Lieblinge und zuletzt benutzten Stifte. -->
+  <div bind:this={schwebeEl} bind:offsetWidth={zeigenGroesse.breite} bind:offsetHeight={zeigenGroesse.hoehe} class="schwebe kt-nicht-drucken"
+    role="toolbar" aria-label={T.stifte.lieblinge}>
+    <button bind:this={zeigenKnopf} class="zeigen" title={T.schreibseite.leisteZeigen} aria-label={T.schreibseite.leisteZeigen} aria-expanded="false"
+      onclick={aufklappen}><i class="fa-solid fa-angle-down"></i></button>
+    {#each schnellwahl as s, i (i)}
+      {#if i === wahl.lieblinge.length && i > 0}<span class="trenner" aria-hidden="true"></span>{/if}
+      <button class="taste lieb" class:aktiv={gleicherStift(s)} aria-pressed={gleicherStift(s)} title={stiftBeschreibung(s)} aria-label={stiftBeschreibung(s)}
+        onclick={() => stiftNehmen(wahl, s)}>
+        <StrichProbe art={s.art} farbe={s.farbe} staerke={s.staerke} winkel={s.winkel} gefuehl={s.gefuehl} breite={40} hoehe={24} />
+      </button>
+    {/each}
+    {#if !ohneWerkzeuge}
+      {#if schnellwahl.length}<span class="trenner" aria-hidden="true"></span>{/if}
+      {#each HILFE_ARTEN as id (id)}
+        <button class="taste lieb" class:aktiv={zeichenhilfe.lage?.art === id} aria-pressed={zeichenhilfe.lage?.art === id} title={T.zeichenhilfe[id]}
+          aria-label={T.zeichenhilfe[id]} onclick={() => zeichenhilfe.umschalten(id)}><i class={HILFE_SYMBOL[id]}></i></button>
+      {/each}
+    {/if}
+  </div>
 {:else}
   <div bind:this={leisteEl} class="schreibleiste kt-nicht-drucken" class:gross role="toolbar" aria-label={T.schreibseite.werkzeuge}
     data-form={ohneWerkzeuge ? 'lesen' : form} data-titel={titelZeigen ? 'ja' : 'nein'}>
@@ -321,11 +417,16 @@
   </div>
 {/if}
 
-{#if papierOffen && !zu}
-  <Papierwahl anker={papierKnopf} onschliessen={() => (papierOffen = false)} />
+{#if papierOffen && !zu && schreibzustand.flaeche}
+  <PapierDialog start={schreibzustand.flaeche.blatt.papier} ziel="seite" ziele={['seite', 'neue']} massstab={schreibzustand.flaeche.zoom}
+    onuebernehmen={papierUebernehmen} onschliessen={() => (papierOffen = false)} />
+{/if}
+{#if stiftMenueOffen && !zu && stiftAn}
+  <StiftMenue anker={stiftKnopf} massstab={schreibzustand.flaeche?.zoom ?? 1}
+    onuebungslinien={schreibzustand.flaeche ? uebungslinien : undefined} onschliessen={() => (stiftMenueOffen = false)} />
 {/if}
 {#if menueOffen && !zu}
-  <SchreibMenue anker={menueKnopf} {lesen} mitStart={!ziel.start} onschliessen={() => (menueOffen = false)} />
+  <SchreibMenue anker={menueKnopf} {lesen} onschliessen={() => (menueOffen = false)} />
 {/if}
 {#if darstellungHier}
   <Schwebend anker={schwebAnker} art="popover" lage="unten-rechts" klasse="darstellung" beschriftung={T.darstellung.titel}
@@ -365,7 +466,7 @@
    * Die Eigenschaften halten den Platz des breitesten Werkzeugs frei (Stifte: fünf Farben, Trenner, drei Stärken), damit
    * die Leiste beim Wechsel des Werkzeugs dieselbe Form behält.
    */
-  .kontext { min-width: calc(8 * var(--taste) + 25px); }
+  .kontext { min-width: calc(11 * var(--taste) + 34px); }
   /* Eine Linie zwischen benachbarten Teilen derselben Reihe; die Lücke vor dem Verlauf trennt ohne Linie. */
   .reihe > .teil + .teil::before, .trenner {
     content: '';
@@ -416,7 +517,17 @@
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kt-text) 14%, transparent);
   }
   .staerke { display: block; width: var(--d); height: var(--d); border-radius: 50%; background: currentColor; }
-  .staerke.eckig { border-radius: 2px; }
+  .taste.stiftwahl { width: auto; gap: 4px; padding: 0 6px; }
+  .stiftname { font-size: 0.9rem; color: var(--kt-text); white-space: nowrap; }
+  .klein { font-size: 0.75em; }
+  /* Breitentasten mit Strichprobe; die Stiftwahl trägt auch eine Probe, ist aber so breit wie ihr Inhalt. */
+  .kontext .taste:not(.stiftwahl):has(:global(.probe)) { width: calc(var(--taste) * 1.1); }
+  .fein { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; }
+  .wert { min-width: 3.6em; text-align: center; font-size: 0.85rem; color: var(--kt-text-gedimmt); font-variant-numeric: tabular-nums; }
+  /* Schmal (iPad hochkant): Name der Stiftwahl und Feinschritte weichen, sie stehen im Stiftmenü. */
+  @media (max-width: 900px) {
+    .stiftname, .fein { display: none; }
+  }
   .seite :global(.fertig) { margin-left: 4px; }
 
   /* Groß: nur die Tasten des Stifts wachsen, die Werkzeuge tragen ihren Namen. */
@@ -428,15 +539,26 @@
   .name { font-size: 0.7rem; font-weight: 500; line-height: 1; white-space: nowrap; }
   .taste.aktiv .name { font-weight: 600; }
 
-  /* Eingeklappt: nur das Blatt, der Schalter schwebt genau dort, wo er in der Leiste saß (erste Taste der ersten Reihe). */
-  .zeigen {
+  /*
+   * Eingeklappt: nur das Blatt, der Schalter schwebt genau dort, wo er in der Leiste saß (erste Taste der ersten Reihe),
+   * daneben in derselben Schwebe die Lieblinge und zuletzt benutzten Stifte.
+   */
+  .schwebe {
     --taste: max(var(--kt-tippziel), min(var(--kt-knopf), 44px));
+    --linie-lang: 1.4rem;
     position: absolute;
     top: var(--kt-abstand-1);
     left: 8px;
     z-index: 9;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    max-width: calc(100% - 16px);
+    overflow-x: auto;
+    border-radius: 4px;
     background: var(--kt-flaeche-schwebend);
     box-shadow: var(--kt-schatten);
   }
   .zeigen:hover, .zeigen:focus-visible { background: var(--kt-flaeche-hover); color: var(--kt-text); }
+  .taste.lieb { width: calc(var(--taste) * 1.15); }
 </style>

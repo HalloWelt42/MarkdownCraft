@@ -3,7 +3,12 @@ title: Tastenkürzel
 icon: ⌨️
 reihenfolge: 90
 ---
+<!-- ausgabe: pro -->
 Hier stehen alle Tastenkürzel auf einen Blick. `Mod` ist am Mac die Befehlstaste und unter Windows und Linux Strg. In der App siehst du die Kürzel immer so, wie sie auf deiner Tastatur heißen.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Hier stehen alle Tastenkürzel auf einen Blick. `Mod` ist am Mac die Befehlstaste und unter Windows und Linux Strg.
+<!-- /ausgabe -->
 
 ## Tastenkürzel ansehen
 
@@ -36,12 +41,18 @@ Alt mit Pfeiltaste geht nur, wenn du gerade nicht im Text oder in einem Feld sch
 
 | Befehl | Kürzel |
 |---|---|
+<!-- ausgabe: pro -->
 | Neue Seite | `Mod+N` in der App für den Rechner, `Mod+Alt+N` im Browser |
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+| Neue Seite | `Mod+Alt+N` |
+<!-- /ausgabe -->
 | Datei öffnen | `Mod+O` |
 | Ordner öffnen | `Mod+Shift+O` |
 | Speichern | `Mod+S` |
 | Speichern unter | `Mod+Shift+S` bei einem einzelnen Dokument |
 | Seite umbenennen | `F2` |
+| Eine Ebene höher | `Mod+Alt+ArrowUp` |
 
 Im Browser öffnet `Mod+N` ein neues Fenster des Browsers. Deshalb nimmst du dort zusätzlich Alt.
 
@@ -140,7 +151,9 @@ Diese Kürzel verwandeln den Block, in dem der Cursor steht, in eine andere Art 
 | in Tabellen | `Mod+A` | zuerst den Inhalt der Zelle markieren, beim zweiten Mal alles |
 | beim Ziehen in Tabellen | Esc | Ziehen abbrechen |
 | im Raster beim Anlegen einer Tabelle | Pfeiltasten, Enter | Größe wählen, Tabelle anlegen |
+<!-- ausgabe: pro -->
 | im Codeblock | `Mod+Enter` | Code ausführen, wenn eine Anbindung die Sprache kann |
+<!-- /ausgabe -->
 | am Zeilenanfang oder nach einem Leerzeichen | `/` | Menü zum Einfügen |
 | im Text | `[[` oder `@` | Link auf eine Seite |
 | im Text | `:` und ein Name | Emoji |

@@ -137,6 +137,8 @@ export const TEXTE_MEDIEN = {
       nichtAbgelegt: m('TEXTE_MEDIEN.einbettung.karte.nichtAbgelegt'),
       bildFehlt: m('TEXTE_MEDIEN.einbettung.karte.bildFehlt'),
       fehler: m('TEXTE_MEDIEN.einbettung.karte.fehler'),
+      /** Wo es nie ein Kartenbild gibt (Basic): nur der Weg zur Karte, ohne zu sagen, was fehlt. */
+      nurLink: m('TEXTE_MEDIEN.einbettung.karte.nurLink'),
     },
   },
   /**

@@ -2,11 +2,25 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Annotated
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+#: Sprachen der Texterkennung als BCP-47-Kennungen (etwa de-DE), höchstens vier je Auftrag
+SPRACHE = re.compile(r"^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?$")
+SPRACHEN_HOECHSTENS = 4
+
+
+def sprachen_aus(roh: str) -> list[str] | None:
+    """Sprachen aus einer Liste mit Kommas; None, wenn sie nicht passen."""
+    sprachen = [s.strip() for s in roh.split(",") if s.strip()]
+    if not sprachen or len(sprachen) > SPRACHEN_HOECHSTENS or not all(SPRACHE.match(s) for s in sprachen):
+        return None
+    return sprachen
 
 
 class Einstellungen(BaseSettings):
@@ -49,7 +63,7 @@ class Einstellungen(BaseSettings):
 
     # KiZentrale: KI-Dienste im Heimnetz, angemeldet mit dem Schlüssel der Anwendung MarkdownCraft
     kizentrale_adresse: str = Field("", description="Adresse der KiZentrale, etwa https://kizentrale.example.org; leer heißt: kein Umsetzen von Handschrift")
-    kizentrale_schluessel: SecretStr = Field(SecretStr(""), description="Schlüssel der Anwendung MarkdownCraft in der KiZentrale (Fähigkeit handschrift_erkennen)")
+    kizentrale_schluessel: SecretStr = Field(SecretStr(""), description="Schlüssel der Anwendung MarkdownCraft in der KiZentrale (Fähigkeiten handschrift_erkennen und bild_erkennen)")
     # Handschrift erkennen: beide Fristen zusammen unter der Frist der Geräte (60 s je Antwort)
     handschrift_zeitgrenze_s: float = Field(
         40, gt=0, description="So lange darf ein Auftrag mit dem Bildmodell dauern; danach liest nur die Strich-Erkennung des Systems"
@@ -63,6 +77,11 @@ class Einstellungen(BaseSettings):
         "", description="Bei beiden Erkennern: wessen Lesart gilt (system oder bildmodell); leer heißt: die Vorgabe des Dienstes"
     )
     handschrift_bildmodell: str = Field("", description="Bildmodell der KiZentrale für den Bildweg; leer heißt: die Vorgabe des Dienstes")
+    # Texterkennung (Stufe E): Text gescannter Seiten über den Dienst bild-erkennen der KiZentrale
+    texterkennung_zeitgrenze_s: float = Field(45, gt=0, description="So lange darf das Lesen einer Seite samt Antwort dauern (unter der Frist der Geräte)")
+    texterkennung_pruefen_s: float = Field(5, gt=0, description="So lange wartet die Prüfung der Erreichbarkeit der KiZentrale")
+    texterkennung_hoechstens_mb: float = Field(32, gt=0, description="Größtes Bild einer Seite; größere werden ungelesen abgewiesen (413)")
+    texterkennung_sprachen: str = Field("de-DE,en-US", description="Sprachen der Texterkennung in ihrer Reihenfolge, durch Komma getrennt (höchstens vier)")
 
     # Linkvorschau und Kartenbilder: Abrufe außerhalb des Heimnetzes, nur auf ausdrücklichen Wunsch
     linkvorschau: bool = Field(True, description="Vorschauen von Links holen; aus heißt: kein Abruf fremder Seiten")
@@ -91,6 +110,15 @@ class Einstellungen(BaseSettings):
     netzbild_zeitgrenze_s: float = Field(
         30, gt=0, description="So lange darf ein Bild samt Umleitungen dauern; unter der Frist der Geräte (60 s)"
     )
+
+    # Schulferien für den Notizkalender: fragt den freien Dienst OpenHolidays nach Bundesland und Zeitraum
+    schulferien_adresse: str = Field(
+        "https://openholidaysapi.org", description="Adresse von OpenHolidays; leer schaltet die Schulferien im Notizkalender ab"
+    )
+
+    # Pinnwand: Kartenkennungen wie TRI-4 in Kommentaren werden zum Link auf die Karte
+    pinnwand_adresse: str = Field("", description="Adresse der Pinnwand, etwa https://pinnwand.example.org; leer heißt: Kennungen bleiben Text")
+    pinnwand_pruefen_s: float = Field(5, gt=0, description="So lange wartet die Prüfung der Erreichbarkeit")
 
     # Karten aus eigenen Diensten: Suche, Angaben und Vorschaubild, angemeldet mit dem App-Schlüssel der
     # Cloud (MARKDOWNCRAFT_CLOUD_SCHLUESSEL); der Proxy vor Videoarchiv lässt ihn durch, Bildarchiv nimmt ihn an
@@ -149,6 +177,13 @@ class Einstellungen(BaseSettings):
     def _getrimmt(cls, wert: str) -> str:
         return wert.strip()
 
+    @field_validator("texterkennung_sprachen")
+    @classmethod
+    def _texterkennung_sprachen(cls, wert: str) -> str:
+        if sprachen_aus(wert) is None:
+            raise ValueError("Sprachen als Kennungen mit Komma, etwa de-DE,en-US (höchstens vier)")
+        return wert
+
     @field_validator("handschrift_vorrang")
     @classmethod
     def _vorrang(cls, wert: str) -> str:
@@ -157,7 +192,9 @@ class Einstellungen(BaseSettings):
             raise ValueError("MARKDOWNCRAFT_HANDSCHRIFT_VORRANG ist system, bildmodell oder leer")
         return wert
 
-    @field_validator("cloud_adresse", "codesandbox_adresse", "kizentrale_adresse", "videoarchiv_adresse", "bildarchiv_adresse")
+    @field_validator(
+        "cloud_adresse", "codesandbox_adresse", "kizentrale_adresse", "videoarchiv_adresse", "bildarchiv_adresse", "pinnwand_adresse"
+    )
     @classmethod
     def _ohne_schraegstrich(cls, wert: str) -> str:
         return wert.strip().rstrip("/")

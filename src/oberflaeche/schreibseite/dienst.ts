@@ -3,6 +3,7 @@
  */
 import { blattAlsInkml, inkmlLesen } from '../../handschrift/format/inkml';
 import { gesamtRahmen } from '../../handschrift/geometrie';
+import { zeilenRaster } from '../../handschrift/papier/papier';
 import { VORGABEN } from '../../handschrift/vorgaben';
 import { dokumente } from '../../kern/dokument.svelte';
 import { T } from '../../texte/huelle';
@@ -26,7 +27,8 @@ export async function inkmlAusDatei(datei: File): Promise<void> {
   const f = schreibzustand.flaeche;
   if (!f) return;
   const rahmen = gesamtRahmen(f.blatt.striche);
-  const obenAb = rahmen ? rahmen.y1 + f.blatt.papier.zeilenhoehe : VORGABEN.blatt.linienOben;
+  const raster = zeilenRaster(f.blatt.papier);
+  const obenAb = rahmen ? rahmen.y1 + raster.hoehe : raster.erste || VORGABEN.blatt.linienOben;
   const r = inkmlLesen(await datei.text(), { breite: f.blatt.breite, obenAb, jetzt: Date.now() });
   if (!r.ok) {
     melden(r.grund === 'kein_inkml' ? T.schreibseite.keinInkml : T.schreibseite.keineStriche, 'fehler');

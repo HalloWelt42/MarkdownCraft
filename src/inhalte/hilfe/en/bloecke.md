@@ -52,7 +52,12 @@ A room with a view of the lake.
 If you collapse "Trip", this section appears right below it.
 ```
 
+<!-- ausgabe: pro -->
 - Collapsing doesn't change the file. MarkdownCraft remembers, in this browser or in the app, for each page and each file opened on its own, what's collapsed. After reloading, everything is still as it was, also after "Save as" and "Open in folder".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Collapsing doesn't change the file. MarkdownCraft remembers in this browser, for every page and every file opened on its own, what is collapsed. After reloading, everything is still the same, even after "Save as" and "Open in folder".
+<!-- /ausgabe -->
 - "Expand all" and "Collapse all" apply to headings and collapsible blocks together. The menu only shows what would actually change something right now.
 - If you jump to a collapsed section via the outline, a link, or search, it expands on its own.
 - If you change something in a collapsed section, it expands. That happens with Enter at the end of the heading, with Delete after it, with Backspace at the start of the next block, and with Undo. So nothing ever changes out of your sight.
@@ -167,7 +172,12 @@ This collapsible block shows up in the outline and the table of contents, and yo
 - Press Enter in the title to jump into the content. Press Enter in the empty last paragraph to leave the collapsible block.
 - Press Tab to move from the text to the arrow of the innermost collapsible block or section the cursor is in, and collapse it with Enter or the space bar. `Mod+Z` works at the arrow just like in the text, and `Shift+Tab` brings you back into the text.
 - In the file, the collapsible block sits between two lines of colons: `:::details` with the title at the top, `:::` at the bottom. Other programs show the title and content as normal text.
+<!-- ausgabe: pro -->
 - Expanding and collapsing doesn't change the file. MarkdownCraft remembers it in this browser or in the app, for each page separately. If `<!-- kt:offen -->` follows the title, the collapsible block is open when the page opens.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Expanding and collapsing doesn't change the file. MarkdownCraft remembers it in this browser, for each page. If `<!-- kt:offen -->` follows the title, the collapsible block is open when you open the page.
+<!-- /ausgabe -->
 - If a search, the outline, or a link leads into a collapsed collapsible block, it expands on its own.
 
 ## Columns

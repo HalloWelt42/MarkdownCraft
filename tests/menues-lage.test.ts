@@ -21,6 +21,44 @@ describe('Lage schwebender Elemente', () => {
     const lage = berechneLage(anker(750, 100), { breite: 200, hoehe: 100 }, FENSTER);
     expect(lage.x).toBe(800 - 8 - 200);
   });
+  describe('lässt den Block frei, zu dem das Menü gehört', () => {
+    const ueberdeckt = (l: { y: number }, hoehe: number, block: { top: number; bottom: number }) => l.y < block.bottom && l.y + hoehe > block.top;
+    it('unter dem ganzen Block statt unter dem Griff', () => {
+      const block = { left: 60, top: 100, right: 700, bottom: 260 };
+      const ohne = berechneLage(anker(30, 100), { breite: 220, hoehe: 200 }, FENSTER);
+      expect(ueberdeckt(ohne, 200, block)).toBe(true);
+      const lage = berechneLage(anker(30, 100), { breite: 220, hoehe: 200 }, FENSTER, { freilassen: block });
+      expect(lage).toMatchObject({ seite: 'unten', y: 264 });
+    });
+    it('klappt über den Block, nicht über seine erste Zeile (iPad quer, Block unten)', () => {
+      const block = { left: 60, top: 380, right: 700, bottom: 470 };
+      const lage = berechneLage(anker(30, 380), { breite: 220, hoehe: 260 }, FENSTER, { freilassen: block });
+      expect(lage.seite).toBe('oben');
+      expect(ueberdeckt(lage, Math.min(260, lage.maxHoehe), block)).toBe(false);
+    });
+    it('rollt lieber in sich, als den Block zu verdecken', () => {
+      const block = { left: 60, top: 200, right: 700, bottom: 380 };
+      const lage = berechneLage(anker(30, 200), { breite: 220, hoehe: 400 }, FENSTER, { freilassen: block });
+      expect(lage.maxHoehe).toBeGreaterThanOrEqual(160);
+      expect(ueberdeckt(lage, lage.maxHoehe, block)).toBe(false);
+    });
+    it('neben dem Griff einer Tabellenzeile weicht es unter die Zeile aus', () => {
+      const zeile = { left: 60, top: 200, right: 700, bottom: 240 };
+      const neben = berechneLage(anker(30, 200), { breite: 220, hoehe: 200 }, FENSTER, { seite: 'rechts' });
+      expect(ueberdeckt(neben, 200, zeile)).toBe(true);
+      const lage = berechneLage(anker(30, 200), { breite: 220, hoehe: 200 }, FENSTER, { seite: 'rechts', freilassen: zeile });
+      expect(lage).toMatchObject({ seite: 'unten', y: 244 });
+    });
+    it('bleibt daneben, wo es die Fläche nicht trifft', () => {
+      const lage = berechneLage(anker(30, 200), { breite: 220, hoehe: 200 }, FENSTER, { seite: 'rechts', freilassen: { left: 400, top: 0, right: 700, bottom: 600 } });
+      expect(lage.seite).toBe('rechts');
+    });
+    it('gilt wieder der Anker, wenn der Block fast den ganzen Bildschirm füllt', () => {
+      const block = { left: 60, top: 40, right: 700, bottom: 560 };
+      const lage = berechneLage(anker(30, 40), { breite: 220, hoehe: 200 }, FENSTER, { freilassen: block });
+      expect(lage).toMatchObject({ seite: 'unten', y: 64 });
+    });
+  });
   it('begrenzt die Höhe, wenn nirgends Platz ist', () => {
     const lage = berechneLage(anker(100, 300), { breite: 200, hoehe: 900 }, FENSTER);
     expect(lage.maxHoehe).toBeLessThan(600);

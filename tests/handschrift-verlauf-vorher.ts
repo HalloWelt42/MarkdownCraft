@@ -238,7 +238,7 @@ export function befehlBuendel(befehle: readonly Befehl[]): Befehl {
   };
 }
 
-const gleichesPapier = (a: Papier, b: Papier): boolean => a.art === b.art && a.zeilenhoehe === b.zeilenhoehe;
+const gleichesPapier = (a: Papier, b: Papier): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** Papier wählen; Zurück gilt nur, solange das Blatt noch dieses Papier trägt (ein anderes Gerät kann es geändert haben). */
 export function befehlPapier(papier: Papier): Befehl {

@@ -17,6 +17,8 @@
   interface Props {
     flaeche: Schreibflaeche;
     form: Form;
+    /** Hängt ein Ende der Linie an einer anderen (oder eine andere an ihr)? Dann gibt es "Lösen". */
+    verbunden?: boolean;
     /** Rahmen der Form in Pixeln der Fläche (oben mit Platz für den Drehgriff). */
     rahmen: Rahmen;
     ort: { breite: number; hoehe: number };
@@ -26,7 +28,7 @@
     beiMeldungen: (px: number) => void;
   }
 
-  let { flaeche, form, rahmen, ort, frei = null, beiMeldungen }: Props = $props();
+  let { flaeche, form, rahmen, verbunden = false, ort, frei = null, beiMeldungen }: Props = $props();
 
   /** Durchmesser der Punkte für die Stärken (Pixel), Fein, Mittel, Breit. */
   const PUNKTE = [5, 8, 12];
@@ -56,6 +58,10 @@
     {@const name = gefuellt ? T.schreibseite.fuellungAus : T.schreibseite.fuellungAn}
     <button class="kt-symbolknopf" class:aktiv={gefuellt} aria-pressed={gefuellt} title={name} aria-label={name}
       onclick={() => flaeche.formen.setzen({ fuellung: !gefuellt })}><i class="fa-solid fa-fill-drip"></i></button>
+  {/if}
+  {#if verbunden}
+    <button class="kt-symbolknopf" title={T.schreibseite.verbindungLoesen} aria-label={T.schreibseite.verbindungLoesen}
+      onclick={() => flaeche.formen.verbindungLoesen()}><i class="fa-solid fa-link-slash"></i></button>
   {/if}
   <button class="kt-symbolknopf" title={T.schreibseite.duplizieren} aria-label={T.schreibseite.duplizieren}
     onclick={() => flaeche.formen.duplizieren()}><i class="fa-solid fa-clone"></i></button>

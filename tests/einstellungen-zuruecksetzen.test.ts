@@ -41,8 +41,8 @@ function allesVerstellen(): void {
   einstellungen.schreibseite.werkzeug = 'lasso';
   einstellungen.schreibseite.leisteZu = true;
   einstellungen.schreibseite.radierer = 48;
-  einstellungen.schreibseite.bleistift.staerke = 9;
-  einstellungen.schreibseite.marker.farbe = 'rot';
+  einstellungen.schreibseite.stifte.bleistift.staerke = 9;
+  einstellungen.schreibseite.stifte.marker.farbe = 'mark-pink';
   einstellungen.ohneNetz.bereiche = 10;
   einstellungen.autoSpeichern.vorgabe.an = false;
   abweichungSetzen(einstellungen.autoSpeichern, 'cloud', { an: true, nachMs: 3000 });
@@ -67,7 +67,7 @@ describe('Einstellungen zurücksetzen', () => {
   it('jedes verschachtelte Objekt bleibt dasselbe, damit Ansichten, die es halten, nicht abgehängt werden', () => {
     allesVerstellen();
     const vorher = verschachtelte(einstellungen as unknown as Record<string, unknown>);
-    expect([...vorher.keys()]).toEqual(expect.arrayContaining(['einstellungen.schreibseite', 'einstellungen.schreibseite.bleistift', 'einstellungen.ohneNetz', 'einstellungen.autoSpeichern.vorgabe']));
+    expect([...vorher.keys()]).toEqual(expect.arrayContaining(['einstellungen.schreibseite', 'einstellungen.schreibseite.stifte.bleistift', 'einstellungen.ohneNetz', 'einstellungen.autoSpeichern.vorgabe']));
     zuruecksetzen();
     const nachher = verschachtelte(einstellungen as unknown as Record<string, unknown>);
     for (const [pfad, objekt] of vorher) {
@@ -85,17 +85,17 @@ describe('Einstellungen zurücksetzen', () => {
     allesVerstellen();
     zuruecksetzen();
     expect(wahl.werkzeug).toBe(vorgaben().schreibseite.werkzeug);
-    expect(wahl.bleistift).toEqual(vorgaben().schreibseite.bleistift);
+    expect(wahl.stifte.bleistift).toEqual(vorgaben().schreibseite.stifte.bleistift);
     expect(ohneNetz.bereiche).toBe(vorgaben().ohneNetz.bereiche);
     expect(auto.abweichungen).toEqual({});
     await bisAbgelegt();
     // Danach wählt man in der Leiste den Marker und stellt die Wartezeit um: Das gilt und wird abgelegt.
     wahl.werkzeug = 'marker';
-    wahl.marker.staerke = 30;
+    wahl.stifte.marker.staerke = 30;
     auto.vorgabe.nachMs = 3000;
     await bisAbgelegt();
     expect(einstellungen.schreibseite.werkzeug).toBe('marker');
-    expect(abgelegt()).toMatchObject({ schreibseite: { werkzeug: 'marker', marker: { staerke: 30 } }, autoSpeichern: { vorgabe: { nachMs: 3000 } } });
+    expect(abgelegt()).toMatchObject({ schreibseite: { werkzeug: 'marker', stifte: { marker: { staerke: 30 } } }, autoSpeichern: { vorgabe: { nachMs: 3000 } } });
   });
 
   it('legt ab, auch wenn der Stand im Speicher schon den Vorgaben gleicht, die Ablage aber nicht', async () => {
@@ -159,9 +159,9 @@ const zugriff = (name: string) => `(?:\\.${name}\\b|\\[\\s*['"]${name}['"]\\s*\\
  * `Object.assign` auf die Einstellungen oder eines ihrer verschachtelten Objekte und Zuweisungen an ein verschachteltes
  * Objekt, mit Punkt oder eckigen Klammern und über jeden Namen (Zuweisung an `e.schreibseite` nach
  * `const e = einstellungen`). Ein tieferes Objekt zählt mit seinem ganzen Weg ab der obersten Ebene (Zuweisung an
- * `.schreibseite.bleistift`).
+ * `.schreibseite.stifte.bleistift`).
  *
- * Grenzen: Ein eigener Name für ein tieferes Objekt (Zuweisung an `s.bleistift` nach `const s = einstellungen.schreibseite`)
+ * Grenzen: Ein eigener Name für ein tieferes Objekt (Zuweisung an `s.stifte` nach `const s = einstellungen.schreibseite`)
  * und ein Feldname aus einer Variablen (Zuweisung an `einstellungen[name]`) fallen nicht auf. Zeilen mit `localStorage` arbeiten an der
  * abgelegten Kopie, nicht an den geltenden Einstellungen, und bleiben außen vor.
  */
@@ -191,7 +191,7 @@ describe('Einstellungen werden nur über einstellungenAngleichen als Ganzes gese
 
   it('die Suche erkennt beide Muster, auch für ein tief verschachteltes Objekt', () => {
     // Aus Teilen gebaut, damit diese Datei selbst keinen Fund enthält.
-    const zuweisen = ['einstellungen.schreibseite.bleistift', '= { farbe: "rot", staerke: 2 };'].join(' ');
+    const zuweisen = ['einstellungen.schreibseite.stifte.bleistift', '= { farbe: "rot", staerke: 2 };'].join(' ');
     const kopieren = ['Object', 'assign(einstellungen, vorgaben());'].join('.');
     expect(ersetzendeStellen([kopieren, zuweisen, 'einstellungen.schreibseite.werkzeug = "marker";', 'einstellungen.ohneNetz.bereiche === 3'].join('\n')))
       .toEqual([kopieren, zuweisen]);

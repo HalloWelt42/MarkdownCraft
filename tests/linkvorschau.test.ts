@@ -443,7 +443,7 @@ describe('Ablage im Bereich', () => {
     const dienst = { kannVorschau: vi.fn(() => true), vorschauHolen: vi.fn(async () => JSON.parse(json('2026-12-02T11:00:00Z'))) };
     let nummer = 0;
     const freigegeben: string[] = [];
-    const ablage = vorschauAblage({ bereich: () => b, dienst, bildAdresse: () => `blob:bild-${++nummer}`, bildFreigeben: (a) => freigegeben.push(a) });
+    const ablage = vorschauAblage({ bereich: () => b, dienst, holenGibtEs: true, bildAdresse: () => `blob:bild-${++nummer}`, bildFreigeben: (a) => freigegeben.push(a) });
     const gelesen = await ablage.lesen('seite', adresse);
     expect(gelesen).toMatchObject({ titel: 'T', beschreibung: 'B', bild: 'blob:bild-1' });
     // Dasselbe Bild nicht doppelt
@@ -466,7 +466,7 @@ describe('Ablage im Bereich', () => {
   it('lokale Bereiche lesen, holen aber nie', async () => {
     const b = bereich('browser-ordner', {});
     const dienst = { kannVorschau: () => true, vorschauHolen: vi.fn() };
-    const ablage = vorschauAblage({ bereich: () => b, dienst });
+    const ablage = vorschauAblage({ bereich: () => b, dienst, holenGibtEs: true });
     expect(ablage.kannHolen('seite')).toBe(false);
     await expect(ablage.holen('seite', 'https://x.test/')).rejects.toThrow('nur für Bereiche');
     expect(dienst.vorschauHolen).not.toHaveBeenCalled();

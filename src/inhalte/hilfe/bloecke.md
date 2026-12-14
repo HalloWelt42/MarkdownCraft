@@ -52,7 +52,12 @@ Zimmer mit Blick auf den See.
 Wenn du "Reise" einklappst, steht dieser Abschnitt direkt darunter.
 ```
 
+<!-- ausgabe: pro -->
 - Einklappen ändert die Datei nicht. MarkdownCraft merkt sich in diesem Browser beziehungsweise in der App für jede Seite und jede einzeln geöffnete Datei, was eingeklappt ist. Nach dem Neuladen ist alles noch so, auch nach "Speichern unter" und "In Ordner öffnen".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Einklappen ändert die Datei nicht. MarkdownCraft merkt sich in diesem Browser für jede Seite und jede einzeln geöffnete Datei, was eingeklappt ist. Nach dem Neuladen ist alles noch so, auch nach "Speichern unter" und "In Ordner öffnen".
+<!-- /ausgabe -->
 - "Alle aufklappen" und "Alle zuklappen" gelten für Überschriften und Aufklapper zusammen. Im Menü steht nur, was gerade etwas ändern würde.
 - Wenn du über die Gliederung, einen Link oder die Suche in einen eingeklappten Abschnitt springst, klappt er von selbst auf.
 - Wenn du an einem eingeklappten Abschnitt etwas änderst, klappt er auf. Das passiert bei Enter am Ende der Überschrift, bei Entf dahinter, bei der Rücktaste am Anfang des nächsten Blocks und bei Rückgängig. So ändert sich nie etwas, das du nicht siehst.
@@ -167,7 +172,12 @@ Dieser Aufklapper steht in der Gliederung und im Inhaltsverzeichnis, und du kann
 - Mit Enter im Titel springst du in den Inhalt. Mit Enter im leeren letzten Absatz verlässt du den Aufklapper.
 - Mit Tab kommst du aus dem Text zum Pfeil des innersten Aufklappers oder Abschnitts, in dem der Cursor steht, und klappst mit Enter oder der Leertaste. `Mod+Z` wirkt am Pfeil wie im Text, und mit `Shift+Tab` bist du wieder im Text.
 - In der Datei steht der Aufklapper zwischen zwei Zeilen aus Doppelpunkten: oben `:::details` mit dem Titel, unten `:::`. Andere Programme zeigen Titel und Inhalt als normalen Text.
+<!-- ausgabe: pro -->
 - Auf- und Zuklappen ändert die Datei nicht. MarkdownCraft merkt es sich in diesem Browser beziehungsweise in der App für jede Seite. Steht hinter dem Titel `<!-- kt:offen -->`, ist der Aufklapper beim Öffnen offen.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Auf- und Zuklappen ändert die Datei nicht. MarkdownCraft merkt es sich in diesem Browser für jede Seite. Steht hinter dem Titel `<!-- kt:offen -->`, ist der Aufklapper beim Öffnen offen.
+<!-- /ausgabe -->
 - Wenn Suche, Gliederung oder ein Link in einen zugeklappten Aufklapper führen, klappt er von selbst auf.
 
 ## Spalten

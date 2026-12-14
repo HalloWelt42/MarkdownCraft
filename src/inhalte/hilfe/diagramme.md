@@ -136,6 +136,11 @@ Tippe `/zeichnung` oder wähl die Zeichnung über das Plus links am Block oder i
 
 - Die Zeichnung öffnet im Vollbild. Mit "Speichern" schreibst du die Datei. Wenn du "Schließen" wählst und noch nicht gespeichert hast, fragt MarkdownCraft nach.
 - Das Diagramm steckt in der SVG-Datei selbst, du kannst es also jederzeit weiter bearbeiten.
+<!-- ausgabe: pro -->
 - Die Zeichnungs-Anwendung ist in MarkdownCraft eingebaut, im Browser wie in der App für den Rechner. Sie lädt nichts aus dem Internet nach und funktioniert auch ohne Netz.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Die Zeichnungs-Anwendung ist in MarkdownCraft eingebaut. Sie lädt nichts aus dem Internet nach und funktioniert auch ohne Netz.
+<!-- /ausgabe -->
 - Ob die Zeichnung hell oder dunkel ist, richtet sich nach dem Farbschema von MarkdownCraft.
 - Wenn du eine eigene Installation der Zeichnungs-Anwendung hast, trägst du sie in den Einstellungen im Tab "Editor" unter "Zeichnungs-Anwendung" ein. Wenn das Feld leer ist, nimmt MarkdownCraft die eingebaute.

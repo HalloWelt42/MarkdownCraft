@@ -5,10 +5,11 @@
  * und Durchstreichen nach CommonMark (linktext.ts, codebereich.ts).
  */
 import type { MarkdownLexerConfiguration, MarkdownToken } from '@tiptap/core';
-import { Lexer, Marked, Tokenizer, type MarkedOptions, type Tokens, type TokensList } from 'marked';
+import { Lexer, Marked, Tokenizer, type MarkedExtension, type MarkedOptions, type Token, type Tokens, type TokensList } from 'marked';
 import { backticksAb, codeBereiche } from './codebereich';
 import { linkMitCodeImText } from './linktext';
 import { listeMitTabulatoren } from './liste';
+import { imLauf, startImLauf } from './startsuche';
 
 export type Verweise = TokensList['links'];
 
@@ -22,13 +23,31 @@ export interface MarkedKern {
 
 export function erstelleMarkedKern(): MarkedKern {
   const instanz = new Marked({ gfm: true, breaks: false });
+  // Jede `start`-Funktion im Text sucht je Leselauf vorwärts (startsuche.ts), auch die von Erweiterungen, die sich
+  // später anmelden.
+  const anmelden = instanz.use.bind(instanz);
+  instanz.use = (...erweiterungen) => anmelden(...erweiterungen.map(startsImLauf));
   instanz.use({ tokenizer: { del: nurDoppelteTilde, emStrong: betonungUmCode, link: linkMitCodeImText, list: listeMitTabulatoren } });
+  /** Der Tokenizer aller Lexer dieser Instanz (`instanz.use` mit `tokenizer` legt ihn an), mit den Regeln des Lexers, der gerade liest. */
+  let tokenizer: Tokenizer | null = null;
+  // Der Haken bekommt nur den Text; welche Regeln gelten, steht am gemeinsamen Tokenizer.
+  instanz.use({ hooks: { emStrongMask: (text) => (tokenizer ? verdeckenNachholen(tokenizer.rules.inline, text) : text) } });
 
   let vorgabe: Verweise | null = null;
   class VerweisLexer<P = string, R = string> extends Lexer<P, R> {
+    /** Die Regeln von marked, nur mit eigenem Verdecken (`verdeckenNachholen`). */
+    private readonly regeln: Tokenizer['rules'];
     constructor(optionen?: MarkedOptions<P, R>) {
       super(optionen);
       if (vorgabe) Object.assign(this.tokens.links, vorgabe);
+      tokenizer = tokenizerVon(this);
+      this.regeln = mitEigenemVerdecken(tokenizer.rules);
+      tokenizer.rules = this.regeln;
+    }
+    override inlineTokens(src: string, tokens?: Token[]): Token[] {
+      // Der Tokenizer ist allen Lexern gemeinsam, jeder neue setzt ihm seine Regeln (wie marked `tokenizer.lexer`).
+      tokenizerVon(this).rules = this.regeln;
+      return imLauf(this, src, () => super.inlineTokens(src, tokens));
     }
   }
   instanz.Lexer = VerweisLexer;
@@ -45,6 +64,60 @@ export function erstelleMarkedKern(): MarkedKern {
         vorgabe = vorher;
       }
     },
+  };
+}
+
+/** Der Tokenizer eines Lexers (in den Typen von marked privat). */
+const tokenizerVon = (lexer: object) => (lexer as { tokenizer: Tokenizer }).tokenizer;
+
+/**
+ * Eine Regel, die marked in seiner Schleife zum Verdecken nie trifft; `replace` ersetzt weiter mit der ursprünglichen
+ * (marked nimmt so maskierte Zeichen aus Linkziel und Titel).
+ */
+class NurErsetzen extends RegExp {
+  constructor(readonly ursprung: RegExp) {
+    super(ursprung.source, ursprung.flags);
+  }
+  override exec(): RegExpExecArray | null {
+    return null;
+  }
+  override [Symbol.replace](text: string, ersatz: string | ((treffer: string, ...gruppen: unknown[]) => string)): string {
+    return typeof ersatz === 'string' ? text.replace(this.ursprung, ersatz) : text.replace(this.ursprung, ersatz);
+  }
+}
+
+/** Regeln, bei denen marked maskierte Zeichen sowie Links, Code und HTML nicht selbst verdeckt (`verdeckenNachholen`). */
+function mitEigenemVerdecken(regeln: Tokenizer['rules']): Tokenizer['rules'] {
+  const { anyPunctuation, blockSkip } = regeln.inline;
+  if (anyPunctuation instanceof NurErsetzen) return regeln;
+  return { ...regeln, inline: { ...regeln.inline, anyPunctuation: new NurErsetzen(anyPunctuation), blockSkip: new NurErsetzen(blockSkip) } };
+}
+
+/**
+ * Verdeckt im Suchtext von Betonung und Durchstreichen, was marked vor diesem Haken selbst verdeckt: jedes maskierte
+ * Zeichen mit `++`, dann Links, Code und HTML, mit demselben Ergebnis. marked baut den Text dafür je maskiertem Zeichen
+ * neu, ein Absatz mit vielen (`\$` an `\$`) kostete quadratisch. Ein Ersatz ist gleich lang und die Suche geht dahinter
+ * weiter: In einem Zug ergibt sich dasselbe. Links, Code und HTML verdeckt es wie marked, denn deren Suche sieht das
+ * Zeichen davor (`(?<!`)`).
+ */
+function verdeckenNachholen(regeln: Tokenizer['rules']['inline'], text: string): string {
+  // Regeln eines Lexers von marked selbst (etwa `marked.lexer`): Er hat schon verdeckt.
+  if (!(regeln.anyPunctuation instanceof NurErsetzen) || !(regeln.blockSkip instanceof NurErsetzen)) return text;
+  let verdeckt = text.replace(regeln.anyPunctuation.ursprung, '++');
+  const suche = new RegExp(regeln.blockSkip.ursprung.source, regeln.blockSkip.ursprung.flags);
+  for (let treffer = suche.exec(verdeckt); treffer; treffer = suche.exec(verdeckt)) {
+    const davor = treffer[2] ? treffer[2].length : 0;
+    verdeckt = verdeckt.slice(0, treffer.index + davor) + '[' + 'a'.repeat(treffer[0].length - davor - 2) + ']' + verdeckt.slice(suche.lastIndex);
+  }
+  return verdeckt;
+}
+
+/** Erweiterung mit Tokenizern im Text, deren `start` je Leselauf vorwärts sucht (`startImLauf`). */
+function startsImLauf<P, R>(erweiterung: MarkedExtension<P, R>): MarkedExtension<P, R> {
+  if (!erweiterung.extensions) return erweiterung;
+  return {
+    ...erweiterung,
+    extensions: erweiterung.extensions.map((e) => ('level' in e && e.level === 'inline' && e.start ? { ...e, start: startImLauf(e.start) } : e)),
   };
 }
 

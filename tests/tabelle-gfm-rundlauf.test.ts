@@ -67,6 +67,41 @@ describe('Zellen im Rundlauf', () => {
   }
 });
 
+describe('Zelle mit zwei Absätzen, der zweite beginnt mit einem Blockzeichen', () => {
+  const text = (t: string, ...marken: string[]): JSONContent => ({ type: 'text', text: t, ...(marken.length ? { marks: marken.map((m) => ({ type: m })) } : {}) });
+  /** Zeichen der Zelle mit ihren Marken, Absätze und Umbrüche als Trenner. */
+  const zeichen = (zelle: JSONContent | undefined): string[] =>
+    (zelle?.content ?? []).flatMap((absatz, i) => [
+      ...(i ? ['|'] : []),
+      ...(absatz.content ?? []).flatMap((k) => (k.type === 'text' ? [...(k.text ?? '')].map((z) => `${z}${(k.marks ?? []).map((m) => m.type).sort().join(',')}`) : ['|'])),
+    ]);
+  const FAELLE: [JSONContent[], JSONContent[]][] = [
+    [[text('# a')], [text('- b')]],
+    [[text('a')], [text('1. b')]],
+    [[text('a')], [text('> b')]],
+    [[text('a')], [text('---')]],
+    [[text('a')], [text('```')]],
+    [[text('a')], [text('<div>')]],
+    [[text('a')], [text('| b')]],
+    [[text('# '), text('a', 'bold')], [text('- '), text('b', 'italic')]],
+  ];
+  for (const [eins, zwei] of FAELLE) {
+    it(JSON.stringify([eins, zwei].map((a) => a.map((k) => k.text).join(''))), () => {
+      const e = editor('| K |\n| --- |\n| x |\n');
+      const zelle: JSONContent = { type: 'tableCell', content: [{ type: 'paragraph', content: eins }, { type: 'paragraph', content: zwei }] };
+      e.tiptap.commands.setContent({ type: 'doc', content: [{ type: 'table', content: [
+        { type: 'tableRow', content: [{ type: 'tableHeader', content: [{ type: 'paragraph', content: [text('K')] }] }] },
+        { type: 'tableRow', content: [zelle] },
+      ] }] });
+      const datei = frisch(e);
+      const zurueck = editor(datei);
+      const gelesen = tabellen(zurueck.tiptap.getJSON())[0]?.content?.[1]?.content?.[0];
+      expect(zeichen(gelesen)).toEqual(zeichen(zelle));
+      expect(frisch(zurueck)).toBe(datei);
+    });
+  }
+});
+
 describe('Notiz in Behältern und neben anderen Tabellen', () => {
   const TABELLE = '| A   | B   |\n| --- | --- |\n| 1   |     |\n\n<!-- kt:tabelle {"kopfspalte":true,"farben":[[null,"rot"]],"verbunden":[[1,0,1,2]]} -->';
   const einruecken = (text: string, vorne: string) => text.split('\n').map((z) => (z ? vorne + z : vorne.trimEnd())).join('\n');

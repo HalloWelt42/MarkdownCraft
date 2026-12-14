@@ -9,7 +9,6 @@ import { SvelteMap } from 'svelte/reactivity';
 import type { RelPfad } from '../../ablage/schnittstelle';
 import { blattLesen } from '../../handschrift/format/svg';
 import { vorschauSvg } from '../../handschrift/vorschau';
-import type { PapierArt } from '../../handschrift/vorgaben';
 import { arbeitsbereich } from '../../kern/arbeitsbereich.svelte';
 
 export interface BlattVorschau {
@@ -18,7 +17,8 @@ export interface BlattVorschau {
   /** null: die Datei ließ sich nicht als Handschrift lesen. */
   svg: string | null;
   laenger: boolean;
-  papier: PapierArt | null;
+  /** Vorlage des Papiers (`papier/katalog.ts`). */
+  papier: string | null;
   /** Feste Seite eines Hefts (ganz gezeigt, Stufe 4). */
   fest: boolean;
 }
@@ -104,7 +104,7 @@ class Vorschauen {
       return;
     }
     const v = vorschauSvg(blatt.blatt, `kt-vorschau-${++kennungen}`, { ruecken: art === 'deckblatt' });
-    this.fertig.set(`${datei}|${art}`, { schluessel, svg: v.svg, laenger: v.laenger, papier: blatt.blatt.papier.art, fest: v.fest });
+    this.fertig.set(`${datei}|${art}`, { schluessel, svg: v.svg, laenger: v.laenger, papier: blatt.blatt.papier.vorlage, fest: v.fest });
   }
 }
 

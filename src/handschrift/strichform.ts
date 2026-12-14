@@ -22,6 +22,9 @@ export interface StrichEinstellung {
   nachziehen: number;
   /** Druck aus dem Tempo schätzen (nur ohne echten Druck, also nie für den Stift). */
   druckSchaetzen: boolean;
+  /** Anfang und Ende laufen über so viele Blattpixel spitz aus (Pinsel, Spitzfeder); fehlt: runde Enden. */
+  anfang?: number;
+  ende?: number;
 }
 
 export interface Strichform {
@@ -68,6 +71,8 @@ export const strichformFreihand: Strichform = {
       streamline: einstellung.nachziehen,
       simulatePressure: einstellung.druckSchaetzen,
       last: abgeschlossen,
+      ...(einstellung.anfang ? { start: { taper: einstellung.anfang } } : {}),
+      ...(einstellung.ende && abgeschlossen ? { end: { taper: einstellung.ende } } : {}),
     });
   },
 };

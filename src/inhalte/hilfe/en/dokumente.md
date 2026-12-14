@@ -13,14 +13,24 @@ MarkdownCraft also opens a single file, without a workspace around it. There you
 You can open a single `.md`, `.markdown`, or `.txt` file, including a handwritten note with the extension `.handschrift.svg`. In that case there is no sidebar and no page tree, just the file and a slim header above it.
 
 1. Go to the start page.
+<!-- ausgabe: pro -->
 2. Under "This browser", tap "Open" next to "Open file". In the app for the computer, the storage is called "This computer".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+2. Under "This browser", click "Open" and then "Open file".
+<!-- /ausgabe -->
 3. Pick the file.
 
 You can also type `>` in Quick search and choose the "Open file" command, tap the name of the workspace at the top of the sidebar and choose "Open file ...", or simply drag the file onto MarkdownCraft, see [[#drag-in|Drag and drop]].
 
 - The file stays where it is. MarkdownCraft saves into exactly that file, and only when you change something.
 - If the browser can't open real files, you edit a copy in the browser, see [[#documents-in-the-browser|Documents in the browser]].
+<!-- ausgabe: pro -->
 - Individual documents then appear on the start page in the list under "This browser" or "This computer" with "File" behind them, documents in the browser with "Browser".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Single documents then appear on the start page in the list of "This browser" with "File" after them, documents in the browser with "Browser".
+<!-- /ausgabe -->
 - MarkdownCraft doesn't open a different kind of file, such as an image, as a document. You'll get a message telling you which files work.
 
 ## The header of a document
@@ -30,7 +40,12 @@ You can also type `>` in Quick search and choose the "Open file" command, tap th
 Instead of a sidebar and a path, a single document has a slim header. On the left are the house for the start page and the file name. On the right are the storage status, "Save as", the view, the appearance, the outline, and the page menu.
 
 - Next to the name you see where the file is located, if it isn't on the computer: "No location yet" for a new document and "In the browser" for a copy in the browser.
+<!-- ausgabe: pro -->
 - The storage status shows things like "Saved 10:41 PM", "Waiting for network", or "Not saved", see [[Save#storage-status|Storage status]].
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- The storage status shows, for example, "Saved 22:41" or "Not saved", see [[Save#storage-status|Storage status]].
+<!-- /ausgabe -->
 - There's no page tree, no terms, and no `Mod+Shift+B` here, because no workspace is open.
 - The outline only exists for Markdown.
 - A handwritten note has its own bar instead of this header. "Save as", "Open in folder", the storage status, and the appearance are in the menu with the three dots there, see [[Handwriting#the-bar|The bar]].
@@ -41,10 +56,20 @@ Instead of a sidebar and a path, a single document has a slim header. On the lef
 
 <!-- deckt: -->
 
+<!-- ausgabe: pro -->
 With a new document you start writing right away - as Markdown, as plain text, or as a [[Handwriting#add-a-handwritten-note|handwritten note]]. You choose the location later with "Save as". Until then, MarkdownCraft saves the document in the browser's or the app's storage starting from the first change. Nothing gets lost.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+With a new document you start writing right away, as Markdown, as plain text, or as a [[Handwriting#add-a-handwritten-note|handwritten note]]. You choose the location later with "Save as". Until then, MarkdownCraft saves the document in the browser's storage from the very first change on. Nothing gets lost.
+<!-- /ausgabe -->
 
 1. Go to the start page.
+<!-- ausgabe: pro -->
 2. Under "This browser" or "This computer", click "Markdown", "Text", or "Handwriting" next to "New document".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+2. Under "This browser", click "Markdown", "Text", or "Handwriting" for "New document".
+<!-- /ausgabe -->
 3. Start writing.
 
 There is no "Handwriting" on the phone, because you can't draw there.
@@ -64,7 +89,12 @@ There is no "Handwriting" on the phone, because you can't draw there.
 
 <!-- deckt: befehl:datei.speichern, befehl:datei.speichernUnter -->
 
+<!-- ausgabe: pro -->
 With "Save as" you save the document under a new name in a new location. After that you keep working there, and the old file stays as it was. The backup of a new document ends up in the Trash in the browser, in the app in the system's Trash. You can get it back from there if you need to.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+With "Save as" you save the document under a new name in a new location. You then keep working there, and the old file stays just as it was. The backup copy of a new document goes to the Trash in the browser. You can get it back from there if you need it.
+<!-- /ausgabe -->
 
 1. In the document header, click "Save as" or press `Mod+Shift+S`. In a new document you also get here with `Mod+S` or the "Save" command.
 2. Enter a file name.
@@ -74,8 +104,18 @@ With "Save as" you save the document under a new name in a new location. After t
 
 These locations exist:
 
+<!-- ausgabe: pro -->
 - "As file" creates a new file on the computer. The browser or the system asks you for the folder.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- "As file" creates a new file on this computer. The browser asks you for the folder.
+<!-- /ausgabe -->
+<!-- ausgabe: pro -->
 - "In the browser" saves the document only in this browser, see [[#documents-in-the-browser|Documents in the browser]]. In the app this location is called "In the app" and saves the document in the app's storage on this computer.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- "In the browser" saves the document only in this browser, see [[#documents-in-the-browser|Documents in the browser]].
+<!-- /ausgabe -->
 <!-- ausgabe: pro -->
 - "Cloud" and "NAS" put the document in a workspace there, so it's available on all devices. A window asks you for the workspace, an existing one or a new one, and shows where the file goes. After that the workspace is open, with the document as a page. Both locations only exist as long as they're reachable.
 <!-- /ausgabe -->
@@ -131,7 +171,12 @@ Open the page menu with the three dots at the top right and choose "Text" under 
 
 Drag a folder or a `.md` or `.txt` file onto MarkdownCraft and it opens right away. A folder opens as a workspace, a file as a single document.
 
+<!-- ausgabe: pro -->
 You can drag onto the start page or onto the open window. In the app for the computer, the Dock icon works too.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+You can drag onto the start page or onto the open window.
+<!-- /ausgabe -->
 
 - On the start page, the surface changes color while you drag, and "Release to open" appears at the top.
 - Images and other files that you drag onto the text of a Markdown page become attachments, see [[Images and media#insert-and-store-files|Insert and place files]].
@@ -152,28 +197,57 @@ Some browsers, for example on the tablet, can't open real files. There you edit 
 <!-- ausgabe: pro -->
 - You move it into Cloud, to the NAS, or to the computer as a file with "Apply", see [[#apply|Apply]].
 <!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- To get it on your computer as a file, also use "Apply", see [[#apply|Apply]].
+<!-- /ausgabe -->
 
 ## Apply
 
 <!-- deckt: -->
 
+<!-- ausgabe: pro -->
 What sits in the browser, you can move to a permanent location. Documents and workspaces from the browser go into Cloud or to the NAS, a document as a file to the computer, and a workspace into a folder on the computer. You can copy or move. When you move, the original goes into the Trash in the browser. You find it under "This browser" in the Trash, a document in the "Documents" group and a workspace in the "Workspaces" group.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Anything stored in the browser can be moved to a permanent place. A document goes to the computer as a file, a workspace into a folder on the computer. You can copy or move. When you move, the original goes to the Trash in the browser. You'll find it under "This browser" in the Trash: a document in the "Documents" group and a workspace in the "Workspaces" group.
+<!-- /ausgabe -->
 
 1. Go to the start page.
 2. For a document or a workspace in the browser, click "More" at the end of the row and choose "Apply".
 3. Choose the target and whether you want to copy or move.
 4. Check in the list which files go where, and confirm.
 
-```beispiel
 <!-- ausgabe: pro -->
+```beispiel
 > [!tip] Notes into Cloud
 > On the start page under "This browser", tap "More" next to the "Notes" workspace and then tap "Apply". Choose "Cloud" and "Move", then tap "Move". The list below shows every file that goes along.
-<!-- /ausgabe -->
 ```
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+```beispiel
+> [!tip] Notes onto this computer
+> On the start page under "This browser", click "More" in the "Notes" section and then click "Apply". Choose "Into a folder on this computer" and "Move", then click "Move". The list below shows every file that goes along.
+```
+<!-- /ausgabe -->
 
+<!-- ausgabe: pro -->
 - Only what's currently possible is offered: Cloud and the NAS as long as they're reachable, and the computer only if the browser can write real files. If there's no target, the button is missing.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- The computer is only offered if the browser can write real files. Otherwise the button is missing.
+<!-- /ausgabe -->
+<!-- ausgabe: pro -->
 - A document goes into an existing or a new workspace. A workspace becomes a new workspace with its name. If the name already exists, MarkdownCraft adds a number.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- For a document, you pick a folder and a name in the save dialog. For a workspace, you pick a folder, and MarkdownCraft creates a folder with the workspace's name inside it.
+<!-- /ausgabe -->
+<!-- ausgabe: pro -->
 - When you move, the original stays until everything has arrived. If the connection drops, the copy stays in this browser's outgoing queue and is sent later. The original then stays in the browser. Once the copy has arrived, you put the original in the Trash yourself. A second Apply would only create another copy.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- When you move, the original stays put until everything has arrived.
+<!-- /ausgabe -->
 - If a workspace changes while MarkdownCraft is applying it, the original also stays. Only the exact version that was applied goes into the Trash.
 - Terms and the order in the page tree come along, but a workspace's Trash doesn't.
 

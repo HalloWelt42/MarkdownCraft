@@ -8,7 +8,12 @@ Every page is a Markdown file. Pages can have subpages, at any depth. Links in t
 ## Create a page
 <!-- deckt: befehl:datei.neueSeite -->
 
+<!-- ausgabe: pro -->
 Click "New page" at the top of the sidebar. You can also press `Mod+Alt+N`, or `Mod+N` in the app for the computer, or choose "New page" in the commands (`Mod+Shift+P`). In an empty workspace, the buttons "Create first page" and "First handwritten note" appear in the sidebar and in the center.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Click "New page" at the top of the sidebar. You can also press `Mod+Alt+N` or choose "New page" in the commands (`Mod+Shift+P`). In an empty workspace, the buttons "Create first page" and "First handwritten note" appear in the sidebar and in the middle.
+<!-- /ausgabe -->
 
 The new page sits at the top level of the page tree, and the cursor is already in the title. Just start typing. The title is also the file name: "Travel plan" becomes `Travel plan.md`.
 
@@ -102,7 +107,12 @@ Click the title at the top of the page and type a new one. You can also press `F
 
 Enter accepts the new title and takes you straight into the text; Esc brings back the old one. If the name already exists, MarkdownCraft tells you and keeps your draft in the title field. You then stay on the page and in your view until you type a different name or bring back the old one, with Esc or with "Discard" in the message. Saving still secures the page's text. If the page no longer exists by then, because it was moved or deleted somewhere else, MarkdownCraft discards the new title and tells you. If you move the page to the Trash, a new title is dropped.
 
+<!-- ausgabe: pro -->
 If you reload the page or the browser discards it in the background before a new title is accepted, it appears in the field again afterward. With Enter you accept it, with Esc you discard it. The same applies to a keyword in the input, to the values of the properties, and to a property you are just creating. Whatever is open in the text at the time, such as a formula, the text of a chart, or a block with Markdown, is still open afterward, with everything you typed. If someone has changed the title or value somewhere else in the meantime, for example on another device, MarkdownCraft drops your old entry so it doesn't overwrite anything newer. If you close the workspace, MarkdownCraft no longer remembers any of it.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+If you reload the page or the browser discards it in the background before a new title has been applied, it will be back in the field afterwards. Press Enter to apply it, Esc to discard it. The same goes for a keyword in the input, for the values of the properties, and for a property you are just creating. Whatever is open in the text right now, such as a formula, the text of a diagram, or a block with Markdown, will still be open afterwards, with everything you typed. If someone has changed the title or value somewhere else in the meantime, for example in another window, MarkdownCraft drops your old entry so it does not overwrite anything newer. When you close the workspace, MarkdownCraft no longer remembers any of it.
+<!-- /ausgabe -->
 
 Links don't break in the process. MarkdownCraft adjusts links with a path and shows you beforehand which ones they are. If links point to the page via the old title, MarkdownCraft creates a redirect from the old to the new title. The message afterward offers you "Rewrite links" and shows every occurrence beforehand.
 
@@ -125,7 +135,12 @@ When you no longer need a page, you can move it to the Trash. Nothing is deleted
 
 Choose "Move to Trash" in the row menu or the page menu. You can also press Delete in the page tree or choose "Move page to Trash" in Commands.
 
+<!-- ausgabe: pro -->
 MarkdownCraft always asks for confirmation and shows you what will happen beforehand: how many subpages will go along, for example "3 subpages will be moved to the Trash.", all affected files, and all links that will point nowhere afterward. Depending on your storage, the files go into its Trash or into the `.klartext/papierkorb` folder of the workspace. The confirmation tells you where. In the app for the computer, it's the system's Trash.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+MarkdownCraft always asks first and shows you what will happen: how many subpages go along, for example "3 subpages will go into the Trash.", all the files affected, and all the links that will lead nowhere afterward. Depending on the storage, the files end up in its Trash or in the workspace's `.klartext/papierkorb` folder. The prompt tells you where.
+<!-- /ausgabe -->
 
 ## Favorites
 <!-- deckt: befehl:datei.favorit -->
@@ -145,7 +160,7 @@ As you type, MarkdownCraft suggests tags that already exist in the workspace, al
 
 ```yaml
 ---
-tags: [reise, planung]
+tags: [travel, planning]
 ---
 ```
 

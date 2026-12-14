@@ -25,6 +25,7 @@ import { sichtbareZeilen, ablageZiel } from '../src/oberflaeche/logik/baum';
 import { T } from '../src/texte/huelle';
 import { adressenAttrappe, attrappe } from './ablage-attrappe';
 import { einstellungen, zuruecksetzen } from '../src/kern/einstellungen.svelte';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 const geoeffnet: string[] = [];
 vi.mock('../src/oberflaeche/dienste/aktionen', async (original) => ({
@@ -47,7 +48,7 @@ function strich(y: number, id = `s-${y}`): Strich {
 }
 
 function seite(...ys: number[]): string {
-  const b = seiteNeu(heftNeu({ format: 'a5', lage: 'hoch', papier: 'liniert' }));
+  const b = seiteNeu(heftNeu({ format: 'a5', lage: 'hoch', papier: papierAusDatei({ art: 'liniert' }) }));
   b.striche.push(...ys.map((y) => strich(y)));
   return blattSchreiben(b);
 }
@@ -57,7 +58,7 @@ const B = 'seite-b.handschrift.svg';
 const C = 'seite-c.handschrift.svg';
 
 function heftText(seiten: string[], fremd: Record<string, unknown> = {}): string {
-  return heftSchreiben({ ...heftNeu({ format: 'a5', lage: 'hoch', papier: 'kariert' }, seiten), fremd });
+  return heftSchreiben({ ...heftNeu({ format: 'a5', lage: 'hoch', papier: papierAusDatei({ art: 'kariert' }) }, seiten), fremd });
 }
 
 const BESTAND = {
@@ -84,14 +85,14 @@ describe('heft.json', () => {
     const text = heftText([A, B]);
     expect(text).toContain(`\n    "${A}",\n    "${B}"\n`);
     const h = heftLesen(text);
-    expect(h.ok && h.heft).toMatchObject({ fassung: 1, format: 'a5', lage: 'hoch', papier: { art: 'kariert', zeilenhoehe: 72 }, seiten: [A, B] });
+    expect(h.ok && h.heft).toMatchObject({ fassung: 1, format: 'a5', lage: 'hoch', papier: { vorlage: 'kariert', werte: {} }, seiten: [A, B] });
     expect(h.ok && heftSchreiben(h.heft)).toBe(text);
   });
 
   it('unbekannte Angaben bleiben erhalten, Unsinn wird zur Vorgabe, Pfade und Doppelte zählen nicht', () => {
     const h = heftLesen(JSON.stringify({ format: 'b7', lage: 'schief', papier: { art: 'gold', zeilenhoehe: 9999 }, seiten: [A, A, '../x.handschrift.svg', 'a/b.handschrift.svg', 7, 'bild.png', B], farbe: 'rot' }));
     if (!h.ok) throw new Error('unlesbar');
-    expect(h.heft).toMatchObject({ format: 'a5', lage: 'hoch', papier: { art: 'liniert', zeilenhoehe: 400 }, seiten: [A, B], fremd: { farbe: 'rot' } });
+    expect(h.heft).toMatchObject({ format: 'a5', lage: 'hoch', papier: { vorlage: 'liniert', werte: { abstand: 34 } }, seiten: [A, B], fremd: { farbe: 'rot' } });
     expect(heftSchreiben(h.heft)).toContain('"farbe": "rot"');
   });
 
@@ -102,7 +103,7 @@ describe('heft.json', () => {
 
   it('Quadrat hat keine Lage', () => {
     expect(hatLage('quadrat')).toBe(false);
-    expect(heftNeu({ format: 'quadrat', lage: 'quer', papier: 'blanko' }).lage).toBe('hoch');
+    expect(heftNeu({ format: 'quadrat', lage: 'quer', papier: papierAusDatei({ art: 'blanko' }) }).lage).toBe('hoch');
     const h = heftLesen(JSON.stringify({ format: 'quadrat', lage: 'quer' }));
     expect(h.ok && h.heft.lage).toBe('hoch');
   });
@@ -180,7 +181,7 @@ describe('Reihenfolge der Seiten', () => {
   });
 
   it('einfügen, verschieben und entfernen schreiben die ganze wirksame Reihenfolge', () => {
-    const h = heftNeu({ format: 'a5', lage: 'hoch', papier: 'liniert' }, [A]);
+    const h = heftNeu({ format: 'a5', lage: 'hoch', papier: papierAusDatei({ art: 'liniert' }) }, [A]);
     expect(seiteAnStelle(h, [A, B], C, 1).seiten).toEqual([A, C, B]);
     expect(seiteAnStelle(h, [A, B, C], C, 0).seiten).toEqual([C, A, B]);
     expect(seiteAnStelle(h, [A, B, C], A, 9).seiten).toEqual([B, C, A]);
@@ -189,7 +190,7 @@ describe('Reihenfolge der Seiten', () => {
 
   it('Gegenprüfung: ein Name, dessen Datei gerade fehlt, behält beim Schreiben seine Stelle', () => {
     const X = 'seite-x.handschrift.svg';
-    const h = heftNeu({ format: 'a5', lage: 'hoch', papier: 'liniert' }, [A, X, B]);
+    const h = heftNeu({ format: 'a5', lage: 'hoch', papier: papierAusDatei({ art: 'liniert' }) }, [A, X, B]);
     const ordnung = seitenOrdnen(h, [A, B]);
     expect(ordnung).toEqual([A, B]);
     expect(seiteAnStelle(h, [...ordnung, C], C, 1).seiten).toEqual([A, C, X, B]);
@@ -270,13 +271,13 @@ describe('Handlungen eines Hefts über die Ablage', () => {
 
   it('Heft anlegen: Ordner, heft.json und eine feste erste Seite im gewählten Format; sie öffnet', async () => {
     const { fs } = await oeffnen({ 'Start.md': '# Start\n' });
-    expect(await heftAktion.heftAnlegen('Reise', { format: 'a4', lage: 'quer', papier: 'punktiert' })).toBe(true);
+    expect(await heftAktion.heftAnlegen('Reise', { format: 'a4', lage: 'quer', papier: papierAusDatei({ art: 'punktiert' }) })).toBe(true);
     const h = heftLesen(fs.lesen('Handschrift/Reise/heft.json') ?? '');
     if (!h.ok) throw new Error('heft.json fehlt');
-    expect(h.heft).toMatchObject({ format: 'a4', lage: 'quer', papier: { art: 'punktiert' } });
+    expect(h.heft).toMatchObject({ format: 'a4', lage: 'quer', papier: { vorlage: 'punkte' } });
     expect(h.heft.seiten).toHaveLength(1);
     const r = blattLesen(fs.lesen(`Handschrift/Reise/${h.heft.seiten[0]}`) ?? '');
-    expect(r.ok && r.blatt).toMatchObject({ fest: true, breite: 1605, hoehe: 1135, papier: { art: 'punktiert' } });
+    expect(r.ok && r.blatt).toMatchObject({ fest: true, breite: 1605, hoehe: 1135, papier: { vorlage: 'punkte' } });
     expect(geoeffnet).toEqual([`Handschrift/Reise/${h.heft.seiten[0]}`]);
     expect(istHeftKnoten(arbeitsbereich.knoten('Handschrift/Reise'))).toBe(true);
   });
@@ -290,7 +291,7 @@ describe('Handlungen eines Hefts über die Ablage', () => {
     const neu = seiten?.[1] ?? '';
     expect(neu).toMatch(/^seite-/);
     const r = blattLesen(fs.lesen(`Handschrift/Besprechung/${neu}`) ?? '');
-    expect(r.ok && r.blatt).toMatchObject({ fest: true, breite: 800, hoehe: 1135, papier: { art: 'kariert' } });
+    expect(r.ok && r.blatt).toMatchObject({ fest: true, breite: 800, hoehe: 1135, papier: { vorlage: 'kariert' } });
     expect(geoeffnet.at(-1)).toBe(`Handschrift/Besprechung/${neu}`);
   });
 

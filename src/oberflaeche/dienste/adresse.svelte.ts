@@ -240,6 +240,8 @@ async function ortAnwenden(ort: Ort): Promise<Ausgang> {
   if (bereich !== 'offen') return bereich;
   if (ort.art === 'begriffe') return ausgang(await aktion.begriffeOeffnen());
   if (ort.art === 'handschrift') return ausgang(await aktion.handschriftOeffnen(ort.pfad));
+  if (ort.art === 'scan') return ausgang(await aktion.scanmappeOeffnen(ort.pfad));
+  if (ort.art === 'uebersicht') return ausgang(await aktion.uebersichtOeffnen(ort.mappe));
   sitzung.sonderansicht = null;
   if (!ort.seite) return 'gefolgt';
   const pfad = seiteFinden(ort.seite);
@@ -407,6 +409,14 @@ export function seitenAdresse(pfad: RelPfad, anker?: string): string {
 }
 
 /** Adresse des Bereichs Handschrift oder eines Stapels darin (`~handschrift/<Stapel>`). */
+/** Adresse der Übersicht oder einer Mappe darin, für Links, die auch in einem neuen Tab öffnen. */
+export function uebersichtAdresse(mappe?: string): string {
+  const bereich = arbeitsbereich.zustand.bereich;
+  if (!bereich) return location.href;
+  const ort: Ort = { art: 'uebersicht', speicher: sitzung.speicher ?? LOKAL, bereich: bereich.id, ...(mappe ? { mappe } : {}) };
+  return new URL(mitBasis(adresseBilden(ort), BASIS), location.origin).href;
+}
+
 export function handschriftAdresse(pfad?: string): string {
   const bereich = arbeitsbereich.zustand.bereich;
   if (!bereich) return location.href;

@@ -26,8 +26,8 @@ export function sichtbareZeilen(baum: Knoten[], aufgeklappt: ReadonlySet<string>
   const gehen = (liste: Knoten[], ebene: number, elternId: string | null) => {
     const gleichnamig = gleichnamigeSeiten(liste);
     liste.forEach((knoten, index) => {
-      // Ein Heft steht als eine Zeile da: Seine Seiten zeigt es selbst, in seiner Reihenfolge.
-      const hatKinder = !knoten.heft && knoten.kinder.length > 0;
+      // Ein Heft und ein Kalender stehen als eine Zeile da: Ihre Seiten zeigen sie selbst.
+      const hatKinder = !knoten.heft && !knoten.kalender && knoten.kinder.length > 0;
       const offen = hatKinder && aufgeklappt.has(knoten.id);
       zeilen.push({ knoten, name: anzeigeTitel(knoten, gleichnamig), ebene, elternId, index, anzahl: liste.length, hatKinder, offen });
       if (offen) gehen(knoten.kinder, ebene + 1, knoten.id);
@@ -176,7 +176,7 @@ export function ablageZiel(baum: Knoten[], gezogenId: string, ziel: Zeile, art: 
   if (zielId === gezogenId || istNachfahre(baum, gezogenId, zielId)) return null;
   if (art === 'kind') {
     // Seiten bekommt ein Heft nur über seine eigenen Handlungen (Seite einfügen), nie durch Ziehen im Baum.
-    if (ziel.knoten.art === 'datei' || ziel.knoten.heft) return null;
+    if (ziel.knoten.art === 'datei' || ziel.knoten.heft || ziel.knoten.kalender) return null;
     const kinder = ziel.knoten.kinder.filter((k) => k.id !== gezogenId);
     return { elternId: zielId, index: kinder.length };
   }
@@ -198,7 +198,7 @@ export function ablageOhneWirkung(baum: Knoten[], gezogenId: string, gezogenElte
 export function einrueckZiel(zeile: Zeile, baum: Knoten[]): AblageZiel | null {
   if (zeile.index === 0) return null;
   const vorgaenger = kinderVon(baum, zeile.elternId)[zeile.index - 1];
-  if (!vorgaenger || vorgaenger.art === 'datei' || vorgaenger.heft) return null;
+  if (!vorgaenger || vorgaenger.art === 'datei' || vorgaenger.heft || vorgaenger.kalender) return null;
   return { elternId: vorgaenger.id, index: vorgaenger.kinder.length };
 }
 

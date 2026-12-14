@@ -3,6 +3,7 @@
   der ausdrückliche Knopf löst aus. Der Fokus liegt zuerst auf "Abbrechen". Lange Listen kürzt "und n weitere".
 -->
 <script lang="ts">
+  import { tastatur } from '../../kern/tastaturart';
   import { T } from '../../texte/huelle';
   import Dialog from '../bausteine/Dialog.svelte';
   import Fundstellen from '../bausteine/Fundstellen.svelte';
@@ -23,6 +24,24 @@
 
   function sichtbar(schluessel: string, liste: string[]): string[] {
     return ganz.has(schluessel) ? liste : liste.slice(0, GRENZE);
+  }
+
+  // Geschützte Bestätigung: erst das richtige Kennwort löst aus.
+  let kennwort = $state('');
+  let falsch = $state(false);
+  let prueft = $state(false);
+
+  async function ja(): Promise<void> {
+    const schutz = anfrage.kennwort;
+    if (!schutz) return antwort(true);
+    if (!kennwort || prueft) return;
+    prueft = true;
+    try {
+      falsch = !(await schutz.pruefen(kennwort));
+      if (!falsch) antwort(true);
+    } finally {
+      prueft = false;
+    }
   }
 
   function dateiSymbol(pfad: string): string {
@@ -95,13 +114,26 @@
     <Fundstellen stellen={anfrage.fundstellen} titel={anfrage.fundstellenTitel} />
   {/if}
 
+  {#if anfrage.kennwort}
+    <form class="kennwort" onsubmit={(e) => { e.preventDefault(); void ja(); }}>
+      <label><span>{anfrage.kennwort.feld}</span>
+        <input class="kt-eingabe" type="password" autocomplete="current-password" use:tastatur={'kennung'} bind:value={kennwort}
+          oninput={() => (falsch = false)} aria-invalid={falsch} /></label>
+      {#if falsch}<p class="falsch" role="alert">{anfrage.kennwort.falsch}</p>{/if}
+    </form>
+  {/if}
+
   {#snippet fuss()}
     <button class="kt-knopf" data-anfang="ja" onclick={() => antwort(false)}>{T.dialog.abbrechen}</button>
-    <button class="kt-knopf {anfrage.gefahr ? 'gefahr' : 'primaer'}" onclick={() => antwort(true)}>{anfrage.knopf}</button>
+    <button class="kt-knopf {anfrage.gefahr ? 'gefahr' : 'primaer'}" disabled={!!anfrage.kennwort && (!kennwort || prueft)} onclick={() => void ja()}>{anfrage.knopf}</button>
   {/snippet}
 </Dialog>
 
 <style>
+  .kennwort { margin-top: var(--kt-abstand-3); display: grid; gap: 6px; max-width: 22rem; }
+  .kennwort label { display: grid; gap: 4px; }
+  .kennwort label span { font-size: 0.9em; color: var(--kt-text-gedimmt); }
+  .falsch { margin: 0; color: var(--kt-gefahr); }
   .text { margin: 0 0 var(--kt-abstand-3); color: var(--kt-text-leiste); }
   section + section, section + :global(section) { margin-top: var(--kt-abstand-3); }
   h3 {

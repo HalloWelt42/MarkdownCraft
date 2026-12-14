@@ -5,7 +5,11 @@
  */
 import { neuesBlatt, type Blatt, type Punkt, type Strich } from '../src/handschrift/modell';
 import { befehlEntfernen, befehlErsetzen, befehlHinzu, befehlPapier, Verlauf, type Befehl } from '../src/handschrift/verlauf';
-import { PAPIERARTEN, VORGABEN } from '../src/handschrift/vorgaben';
+import { VORGABEN } from '../src/handschrift/vorgaben';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
+
+/** Die vier Papierarten älterer Dateien. */
+const PAPIERARTEN = ['blanko', 'liniert', 'kariert', 'punktiert'] as const;
 
 export const GROSS = {
   /** Striche im Blatt nach allen Schritten. */
@@ -76,7 +80,7 @@ export function grosseNotiz(): GrosseNotiz {
       const alt = blatt.striche.slice(-3);
       befehl = befehlErsetzen(alt.map((s, k) => [s, { ...strich(`s-lasso-${i}-${k}`, n++), punkte: s.punkte.map((p) => ({ ...p, x: p.x + 8 })) }] as const));
     } else if (a === 'papier') {
-      befehl = befehlPapier({ art: PAPIERARTEN[i % PAPIERARTEN.length], zeilenhoehe: VORGABEN.blatt.zeilenhoehe });
+      befehl = befehlPapier(papierAusDatei({ art: PAPIERARTEN[i % PAPIERARTEN.length], zeilenhoehe: VORGABEN.blatt.zeilenhoehe }));
     } else {
       befehl = befehlHinzu([strich(`s-eigen-${i}`, n++)]);
     }

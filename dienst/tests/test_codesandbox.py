@@ -105,7 +105,7 @@ async def aufbau(tmp_path: Path) -> AsyncIterator[Aufbau]:
 async def _codesandbox(a: Aufbau) -> dict[str, object]:
     liste = (await a.client.get("/api/v1/anbindungen")).json()
     assert [x["id"] for x in liste] == [
-        "codesandbox", "linkvorschau", "karte", "netzbild", "pdfsatz", "handschrift", "videoarchiv", "cloud-dateien", "bildarchiv"
+        "codesandbox", "linkvorschau", "karte", "netzbild", "pdfsatz", "handschrift", "texterkennung", "schulferien", "pinnwand", "videoarchiv", "cloud-dateien", "bildarchiv"
     ]
     return liste[0]
 

@@ -125,6 +125,21 @@ def test_anfang_einer_datei(dienst: httpx.Client, speicher: str) -> None:
     assert fehlt.status_code == 404 and fehlt.json()["art"] == "nicht_gefunden"
 
 
+@pytest.mark.parametrize("speicher", ["cloud", "nas"])
+def test_html_und_svg_laufen_nie_mit_skript(dienst: httpx.Client, speicher: str) -> None:
+    """Gleicher Ursprung wie die App: kein Raten des Typs, HTML und SVG als Seite abgeschottet."""
+    bid = dienst.post("/bereiche", json={"speicher": speicher, "name": "Abschottung"}).json()["id"]
+    for pfad in ("böse.html", "Bild.svg", "ohne"):
+        assert dienst.put(f"/bereiche/{bid}/datei", params={"pfad": pfad}, content=b"<script>alert(1)</script>").status_code == 200
+        antwort = dienst.get(f"/bereiche/{bid}/datei", params={"pfad": pfad})
+        assert antwort.headers["x-content-type-options"] == "nosniff"
+        assert antwort.headers["content-security-policy"].startswith("sandbox")
+    assert dienst.put(f"/bereiche/{bid}/datei", params={"pfad": "a.png"}, content=b"\x89PNG").status_code == 200
+    bild = dienst.get(f"/bereiche/{bid}/datei", params={"pfad": "a.png"})
+    assert bild.headers["x-content-type-options"] == "nosniff"
+    assert "content-security-policy" not in bild.headers
+
+
 def test_anfang_liest_nur_den_anfang_aus_der_cloud(tmp_path: Path) -> None:
     """Die Cloud liefert nur den verlangten Bereich; die ganze Datei geht nicht durchs Netz."""
     import asyncio
@@ -151,6 +166,11 @@ def test_fehler_als_json(dienst: httpx.Client) -> None:
     assert falsch.status_code == 400 and falsch.json()["art"] == "ungueltiger_name"
     fehlt = dienst.get(f"/bereiche/{bid}/datei", params={"pfad": "fehlt.md"})
     assert fehlt.status_code == 404 and fehlt.json()["art"] == "nicht_gefunden" and fehlt.json()["pfad"] == "fehlt.md"
+    # Auf Wunsch kommt "gibt es nicht" als leere Antwort, nicht als Fehler; andere Fehler bleiben Fehler.
+    leer = dienst.get(f"/bereiche/{bid}/datei", params={"pfad": "fehlt.md"}, headers={"X-Klartext-Fehlt": "leer"})
+    assert leer.status_code == 204 and leer.headers["X-Klartext-Fehlt"] == "leer" and leer.content == b""
+    falsch_leer = dienst.get(f"/bereiche/{bid}/datei", params={"pfad": "../geheim"}, headers={"X-Klartext-Fehlt": "leer"})
+    assert falsch_leer.status_code == 400
     unbekannt = dienst.get("/bereiche/nas:00000000-0000-0000-0000-000000000000/baum")
     assert unbekannt.status_code == 410 and unbekannt.json()["art"] == "bereich_weg"
     kaputt = dienst.put(f"/bereiche/{bid}/text", params={"pfad": "a.md"}, content=b"kein json")

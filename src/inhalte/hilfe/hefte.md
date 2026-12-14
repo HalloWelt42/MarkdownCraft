@@ -44,7 +44,9 @@ Im Menü einer Seite mit den drei Punkten findest du diese Einträge. Dieselben 
 - Mit "Nach vorn schieben" und "Nach hinten schieben" rückt die Seite um eine Stelle.
 - Mit "Seite in den Papierkorb" löschst du die Seite. Vorher siehst du sie noch einmal und bestätigst. Die Seiten dahinter rücken dann nach vorn.
 
+<!-- ausgabe: pro -->
 Das geht auch ohne Netz. MarkdownCraft merkt es vor und sendet es, sobald die Verbindung wieder steht.
+<!-- /ausgabe -->
 
 ## Heft in den Papierkorb
 <!-- deckt: -->

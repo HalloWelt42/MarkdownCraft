@@ -109,7 +109,12 @@ Statt im Thema zu suchen, kannst du einen Baustein über seinen Namen finden. Ti
 Bausteine, die du oft brauchst, findest du in den Reihen "Zuletzt" und "Favoriten". Mit einem Rechtsklick legst du einen Baustein zu den Favoriten oder nimmst ihn wieder heraus. Auf dem Tablet drückst du lange auf den Baustein.
 
 - "Zuletzt" zeigt die zwölf Bausteine, die du zuletzt genutzt hast.
+<!-- ausgabe: pro -->
 - Zuletzt und Favoriten merkt sich MarkdownCraft in diesem Browser beziehungsweise in der App. In einem privaten Fenster gelten sie nur, solange es offen ist.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Zuletzt und Favoriten merkt sich MarkdownCraft in diesem Browser. In einem privaten Fenster gelten sie nur, solange es offen ist.
+<!-- /ausgabe -->
 
 ## Kürzel in der Formel-Werkstatt
 
@@ -222,6 +227,9 @@ Drück im Codeblock `Mod+Enter`. Oder fahr mit der Maus über den Block und klic
 
 - Welche Sprachen laufen, legt der eingerichtete Dienst fest. Bei anderen Sprachen und bei "Automatisch" erscheint die Taste nicht, denn der Block braucht eine feste Sprache.
 - Während der Code läuft, brichst du mit "Abbrechen" ab. Bei einem Fehler mit Zeilennummer springst du mit einem Klick zur Zeile.
-- Die Ausgabe siehst du nur in der Seite, gespeichert wird sie nie. Mit "Ausgabe schließen" blendest du sie aus.
+- Die Ausgabe steht in einem eigenen Fenster wie in einer Konsole. Ist sie länger, rollt das Fenster innen, und das Ende bleibt im Blick. Am unteren Rand ziehst du es größer.
+- Was dein Code ausgibt, etwa mit `print()`, kopierst du mit "Ausgabe kopieren". "Ausgabe als Block darunter einfügen" setzt sie als Textblock unter den Code, dann steht sie auch in der Datei.
+- Mit dem Pfeil klappst du die Ausgabe ein. Dann bleibt nur die Kopfzeile mit der Zahl der Zeilen stehen.
+- Sonst siehst du die Ausgabe nur in der Seite, gespeichert wird sie nicht. Mit "Ausgabe schließen" blendest du sie aus.
 - Wenn der Code zu lange läuft oder zu viel ausgibt, bricht MarkdownCraft ab und sagt dir das.
 <!-- /ausgabe -->

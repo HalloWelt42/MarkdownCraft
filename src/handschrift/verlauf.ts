@@ -16,6 +16,7 @@
  */
 import type { Form } from './formen/modell';
 import type { Blatt, Papier, Strich } from './modell';
+import { gleichesPapier } from './papier/papier';
 import { hoeheMitSeiten, noetigeBreite, noetigeHoehe, seitenHoehe, seitenZahl } from './seiten';
 import { gleicheGestalt, mitNeuemStand, type MitStand } from './stand';
 import { VORGABEN } from './vorgaben';
@@ -286,7 +287,6 @@ export function befehlBuendel(befehle: readonly Befehl[]): Befehl {
   };
 }
 
-const gleichesPapier = (a: Papier, b: Papier): boolean => a.art === b.art && a.zeilenhoehe === b.zeilenhoehe;
 
 /** Papier wählen; Zurück gilt nur, solange das Blatt noch dieses Papier trägt (ein anderes Gerät kann es geändert haben). */
 export function befehlPapier(papier: Papier): Befehl {
@@ -294,7 +294,7 @@ export function befehlPapier(papier: Papier): Befehl {
   return {
     tun: (b) => {
       alt = b.papier;
-      b.papier = { ...papier };
+      b.papier = { ...papier, werte: { ...papier.werte } };
     },
     zurueck: (b) => {
       if (alt && gleichesPapier(b.papier, papier)) b.papier = alt;

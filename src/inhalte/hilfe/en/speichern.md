@@ -18,7 +18,12 @@ Press `Mod+S` to save right away, without waiting for the pause. You'll find the
 
 <!-- deckt: -->
 
+<!-- ausgabe: pro -->
 You can set whether MarkdownCraft saves on its own and how long it waits after you stop typing. You set this once for all storage, and if needed for each storage separately - that is, for Cloud, NAS, in the browser, Folder on this computer, and in the app. So for example Cloud can save right away while a Folder on this computer only saves when you want it to.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+You can set whether MarkdownCraft saves on its own and how long it waits after you stop typing. You set this once for all storage, and if you need to, for each storage separately: in the browser and for folders on this computer. That way, for example, the browser can save right away and a folder on this computer only when you want it to.
+<!-- /ausgabe -->
 
 1. Open Settings with `Mod+,`.
 2. Switch to the "Save" tab.
@@ -52,8 +57,6 @@ At the top of the header of every page and every document you can see whether ev
 - "Saving..." means MarkdownCraft is writing right now. A single dot means MarkdownCraft will save on its own shortly.
 <!-- ausgabe: pro -->
 - "Waiting for network" means Cloud or the NAS can't be reached right now. Your text is safe in this browser or on this computer and will be sent as soon as the connection is back. Nothing is lost.
-<!-- /ausgabe -->
-<!-- ausgabe: pro -->
 - "Waiting on you" means a queued restructure on this page is waiting for your decision, see [[Offline#when-another-device-was-faster|When another device was faster]].
 <!-- /ausgabe -->
 - "Not saved" with the "Save" button means automatic saving is off for this storage.
@@ -62,7 +65,12 @@ At the top of the header of every page and every document you can see whether ev
   More on this in [[#when-the-storage-wont-accept-anything|When the storage won't accept anything]].
 <!-- /ausgabe -->
 - "Conflict" with the "Resolve" button means another program changed the file while you were writing in it too. See [[#changes-from-outside|Changes from outside]].
+<!-- ausgabe: pro -->
 - "Secured 10:41 PM" appears for a new document without a location. It lives in the browser's or the app's storage until you give it a location.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- "Saved 22:41" appears for a new document without a location. It sits in the browser's storage until you give it a location.
+<!-- /ausgabe -->
 
 Tap the status and MarkdownCraft tells you the cause. If the header is too cramped, the storage status appears at the top of the page menu, and a dot on the page menu points to it, see [[View and appearance#narrow-header|Cramped header]].
 

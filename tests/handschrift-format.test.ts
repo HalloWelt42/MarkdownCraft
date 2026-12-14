@@ -7,6 +7,7 @@ import { blattLesen, blattSchreiben, KT_NAMENSRAUM, punkteDekodieren, punkteKodi
 import { blattAlsInkml, inkmlLesen, traceWerte } from '../src/handschrift/format/inkml';
 import { neuesBlatt, strichGestuft, type Blatt, type Punkt, type Strich } from '../src/handschrift/modell';
 import { dokumentArt, endung, istHandschrift, istSeitenDatei, ohneEndung } from '../src/kern/pfade';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 function punkte(n: number, x0 = 100, y0 = 200): Punkt[] {
   return Array.from({ length: n }, (_, i) => ({
@@ -24,7 +25,7 @@ function strich(id: string, n: number, extra: Partial<Strich> = {}): Strich {
 }
 
 function blattMit(...striche: Strich[]): Blatt {
-  const b = neuesBlatt({ art: 'kariert', zeilenhoehe: 88 });
+  const b = neuesBlatt(papierAusDatei({ art: 'kariert', zeilenhoehe: 88 }));
   b.striche = striche;
   return b;
 }
@@ -68,7 +69,8 @@ describe('Format .handschrift.svg', () => {
   it('schreibt eine Zeile je Strich und den Kopf mit Papier und Kanälen', () => {
     const zeilen = text.split('\n');
     expect(zeilen.filter((z) => z.startsWith('<path id="s-'))).toHaveLength(2);
-    expect(text).toContain('"papier":{"art":"kariert","zeilenhoehe":88}');
+    // Ältere Fassungen lesen Art und Zeilenhöhe, die neue liest Vorlage und Werte.
+    expect(text).toContain('"papier":{"art":"kariert","zeilenhoehe":88,"vorlage":"kariert","werte":{"abstand":8.14}}');
     expect(text).toContain('"reihe":"X Y T F OA OE"');
   });
 
@@ -113,7 +115,7 @@ describe('Format .handschrift.svg', () => {
   it('ein leeres Blatt ergibt eine gültige Datei mit Papier', () => {
     const leer = blattSchreiben(neuesBlatt());
     expect(leer).toContain('kt:papier=""');
-    expect(lesen(leer).papier).toEqual({ art: 'liniert', zeilenhoehe: 72 });
+    expect(lesen(leer).papier).toEqual(neuesBlatt().papier);
   });
 });
 
@@ -249,7 +251,7 @@ describe('Gegenprüfung: nichts geht verloren, nichts wird eingeschleust', () =>
     const gelesen = lesen(text);
     expect(gelesen.breite).toBe(4000);
     expect(gelesen.hoehe).toBe(1_000_000);
-    expect(gelesen.papier.zeilenhoehe).toBe(16);
+    expect(gelesen.papier.werte.abstand).toBe(3);
   });
 
   it('das Blatt reicht nach dem Lesen bis unter den untersten Strich (Höhe eines anderen Geräts)', () => {

@@ -18,6 +18,7 @@
  * - Der Zustand der Seite auf diesem Gerät (Klappzustand, Breite) zieht bei "Speichern unter" und "In Ordner öffnen"
  *   mit an den neuen Ort.
  */
+import { einstellungen } from '../../kern/einstellungen.svelte';
 import type { AblageFehler, Arbeitsbereich, RelPfad } from '../../ablage/schnittstelle';
 import { EntwurfBereich, mitOrdnerZugang, type EinzeldateiZiele } from '../../ablage/gemeinsam';
 import { browserDokumente, uebergabeMitGriffen, uebergabeWaehlen } from '../../ablage/browser-ordner';
@@ -246,7 +247,7 @@ export async function neuesDokument(art: DokumentArt, vorlage: DokumentVorlage |
  * einem leeren Blatt und ihrem eigenen Titel, damit Schreibseite und Datei gleich ein gültiges Blatt haben.
  */
 function leereVorlage(art: DokumentArt): DokumentVorlage | undefined {
-  return art === 'handschrift' ? { titel: T.schreibseite.ohneTitel, text: blattSchreiben(neuesBlatt()) } : undefined;
+  return art === 'handschrift' ? { titel: T.schreibseite.ohneTitel, text: blattSchreiben(neuesBlatt(einstellungen.papierwahl.neue)) } : undefined;
 }
 
 /** Ist das offene Dokument noch ohne Ort (Entwurf oder Sicherung)? */

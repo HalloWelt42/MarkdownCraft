@@ -264,6 +264,7 @@
   "TEXTE_MEDIEN.einbettung.karte.nichtAbgelegt": "Für diese Karte ist noch kein Bild gespeichert. Über den Link kommst du zur Karte.",
   "TEXTE_MEDIEN.einbettung.karte.bildFehlt": "Das gespeicherte Bild der Karte fehlt. Über den Link kommst du zur Karte.",
   "TEXTE_MEDIEN.einbettung.karte.fehler": "Das Bild der Karte konnte nicht geholt werden. Über den Link kommst du zur Karte.",
+  "TEXTE_MEDIEN.einbettung.karte.nurLink": "Über den Link kommst du zur Karte.",
   "TEXTE_MEDIEN.dateiname.skizze": "skizze",
   "TEXTE_MEDIEN.dateiname.zeichnung": "zeichnung",
   "TEXTE_MEDIEN.dialog.skizze": "Skizze",

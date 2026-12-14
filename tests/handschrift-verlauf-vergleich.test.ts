@@ -17,7 +17,8 @@
  * Schritt auf einer festen Zeit: Jeder Lauf prüft dieselben Abläufe, und beide Welten geben denselben Stand.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { farbenFuer, formenStaerkePaare, formenUmfaerbenPaare, formenVerschiebenPaare, formKopien, kopien, staerkenFuer, staerkePaare, umfaerbenPaare, verschiebenPaare } from '../src/handschrift/auswahl';
+import { farbenFuer, formenStaerkePaare, formenUmfaerbenPaare, formenVerschiebenPaare, formKopien, kopien, staerkePaare, umfaerbenPaare, verschiebenPaare } from '../src/handschrift/auswahl';
+import { stiftVon } from '../src/handschrift/stifte';
 import { ziehen, type GriffArt } from '../src/handschrift/formen/bearbeiten';
 import { FORMARTEN, formAus, formGeaendert, istOffen, type Form, type FormUmriss } from '../src/handschrift/formen/modell';
 import { inkmlLesen } from '../src/handschrift/format/inkml';
@@ -26,9 +27,13 @@ import { seiteNeu } from '../src/handschrift/heft';
 import { neuesBlatt, STRICHARTEN, strichGestuft, type Blatt, type Papier, type Punkt, type Strich } from '../src/handschrift/modell';
 import { mitNeuemStand } from '../src/handschrift/stand';
 import * as neu from '../src/handschrift/verlauf';
-import { PAPIERARTEN, VORGABEN } from '../src/handschrift/vorgaben';
+import { VORGABEN } from '../src/handschrift/vorgaben';
+
+/** Die vier Papierarten älterer Dateien. */
+const PAPIERARTEN = ['blanko', 'liniert', 'kariert', 'punktiert'] as const;
 import { handschriftZusammenfuehren } from '../src/handschrift/zusammenfuehren';
 import * as alt from './handschrift-verlauf-vorher';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 const SAAT = 0x4b4c_5a90;
 const LAEUFE = 120;
@@ -89,7 +94,7 @@ class Ablauf {
 
   constructor(saat: number) {
     this.zufall = zufallAus(saat);
-    const start = this.zufall() < 0.3 ? seiteNeu({ format: 'a5', lage: 'hoch', papier: { art: 'liniert', zeilenhoehe: 72 } }) : neuesBlatt({ art: this.wahl(PAPIERARTEN) });
+    const start = this.zufall() < 0.3 ? seiteNeu({ format: 'a5', lage: 'hoch', papier: papierAusDatei({ art: 'liniert', zeilenhoehe: 72 }) }) : neuesBlatt(papierAusDatei({ art: this.wahl(PAPIERARTEN) }));
     start.striche = Array.from({ length: this.ganz(0, 12) }, () => this.strich(start));
     start.formen = Array.from({ length: this.ganz(0, 3) }, () => this.form(start));
     const text = blattSchreiben(start);
@@ -128,7 +133,7 @@ class Ablauf {
       druck: this.zahl(0, 1), azimut: this.zahl(-3.2, 3.2), hoehe: this.zahl(0.2, 1.6),
     }));
     return strichGestuft({
-      id: `s-${++this.zaehler}`, werkzeug, farbe: this.wahl(farbenFuer(werkzeug)).id, staerke: this.wahl(staerkenFuer(werkzeug)).wert,
+      id: `s-${++this.zaehler}`, werkzeug, farbe: this.wahl(farbenFuer(werkzeug)).id, staerke: this.wahl(stiftVon(werkzeug).breiten),
       beginn: 1_764_700_000_000 + this.zahl(0, 1e6), ohneDruck: this.zufall() < 0.2, punkte,
     });
   }
@@ -235,7 +240,7 @@ class Ablauf {
         : formGeaendert(basis, { farbe: this.wahl(farbenFuer('fueller')).id, staerke: this.wahl(VORGABEN.stift.staerken).wert, ...(istOffen(basis) ? {} : { fuellung: this.zufall() < 0.5 }) });
       this.ausfuehren('griff', (f, _, form) => f.befehlFormenErsetzen([[form(basis.id), geaendert]]));
     } else if (r < 0.63) {
-      const papier: Papier = { art: this.wahl(PAPIERARTEN), zeilenhoehe: this.wahl([48, 72, 96]) };
+      const papier: Papier = papierAusDatei({ art: this.wahl(PAPIERARTEN), zeilenhoehe: this.wahl([48, 72, 96]) });
       this.ausfuehren('papier', (f) => f.befehlPapier(papier));
     } else if (r < 0.76) {
       for (const w of this.welten) w.verlauf.rueckgaengig(w.blatt);
@@ -282,7 +287,7 @@ class Ablauf {
       text = blattSchreiben(x);
     } else if (r < 0.65) {
       art = 'fremdes Papier';
-      x.papier = { art: this.wahl(PAPIERARTEN), zeilenhoehe: this.wahl([48, 72, 96]) };
+      x.papier = papierAusDatei({ art: this.wahl(PAPIERARTEN), zeilenhoehe: this.wahl([48, 72, 96]) });
       text = blattSchreiben(x);
     } else if (r < 0.8) {
       art = 'älterer Stand';
@@ -333,6 +338,8 @@ describe('Verlauf: Bestand je Kennung gegen das alte Zurückrechnen am Blatt', (
     let takt = 0;
     const zaehlung = new Map<string, number>();
     for (let lauf = 0; lauf < LAEUFE; lauf++) {
+      // Die nachgestellte Uhr merkt sich jeden Aufruf; über alle Läufe wären das Millionen Einträge im Speicher.
+      uhr.mockClear();
       const ablauf = new Ablauf(SAAT + lauf);
       const pruefen = (schritt: string): void => {
         zaehlung.set(schritt, (zaehlung.get(schritt) ?? 0) + 1);

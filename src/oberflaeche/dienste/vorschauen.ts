@@ -30,6 +30,8 @@ export interface VorschauQuellen {
   /** Adresse für Bilddaten; ohne Angabe `URL.createObjectURL`. */
   bildAdresse?: (daten: Uint8Array) => string;
   bildFreigeben?: (adresse: string) => void;
+  /** Gibt es in dieser Ausgabe einen Weg zu holen (`VorschauAblage.holenGibtEs`)? */
+  holenGibtEs: boolean;
 }
 
 function blobAdresse(daten: Uint8Array): string {
@@ -78,6 +80,8 @@ export function vorschauAblage(q: VorschauQuellen): VorschauAblage {
       if (!gelesen || gelesen.adresse !== adresse.trim()) return null;
       return mitBild<A>(bereich, gelesen);
     },
+
+    holenGibtEs: q.holenGibtEs,
 
     kannHolen(art: VorschauArt, adresse?: string, anbindung?: string): boolean {
       return q.bereich()?.art === 'zentral' && q.dienst.kannVorschau(art, adresse, anbindung);

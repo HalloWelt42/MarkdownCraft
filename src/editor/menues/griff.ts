@@ -5,7 +5,8 @@
  * hat seinen Griff, auch in Listen, Hinweisboxen, Aufklappern und Spalten. Am Telefon ist links kein Platz: Dort
  * erscheint der Griff nur auf Abruf, wenn langes Drücken auf den Rand oder einen Block ohne Text das Kontextmenü
  * öffnet, oben links im Block (über einer Tabelle im freien Streifen) und ohne Plus. An einer Überschrift mit
- * Klapp-Pfeil bleibt er dann weg, er läge auf ihrem Text.
+ * Klapp-Pfeil bleibt er dann weg, er läge auf ihrem Text, ebenso überall sonst, wo er dort auf Text läge;
+ * das Menü hängt dann am Block. Jedes Menü eines Blocks lässt den Block frei.
  */
 import { Extension, type Editor } from '@tiptap/core';
 import { DragHandlePlugin, normalizeNestedOptions, type DragHandleRule } from '@tiptap/extension-drag-handle';
@@ -51,6 +52,32 @@ declare module '@tiptap/core' {
   interface Storage {
     ktGriff: GriffSpeicher;
   }
+}
+
+/** Liegt `rahmen` auf sichtbarem Text in `dom`? Auf Abruf darf der Griff nie Text verdecken. */
+function liegtAufText(dom: HTMLElement, rahmen: DOMRect): boolean {
+  const schneidet = (r: DOMRect) =>
+    Math.min(r.right, rahmen.right) - Math.max(r.left, rahmen.left) > 0.5 && Math.min(r.bottom, rahmen.bottom) - Math.max(r.top, rahmen.top) > 0.5;
+  const texte = document.createTreeWalker(dom, NodeFilter.SHOW_TEXT);
+  const bereich = document.createRange();
+  for (let n = texte.nextNode(); n; n = texte.nextNode()) {
+    if (!n.textContent?.trim()) continue;
+    bereich.selectNodeContents(n);
+    if ([...bereich.getClientRects()].some(schneidet)) return true;
+  }
+  return false;
+}
+
+/**
+ * Mit dem Finger stehen Plus und Griff übereinander (88 px) und gehören in die freie Rinne links vom ganzen Text, auch
+ * für Blöcke in Listen, Hinweisboxen und Aufklappern: Links von einem inneren Block lägen sie auf Aufzählungszeichen,
+ * Symbolen oder dem Text darunter. Liefert, um wie viel der Griff dafür weiter nach links rückt.
+ */
+function einzugZurRinne(editor: Editor, block: { getBoundingClientRect(): { left: number } }): number {
+  if (typeof window === 'undefined' || !window.matchMedia?.('(pointer: coarse)').matches) return 0;
+  const wurzel = editor.view.dom as HTMLElement;
+  const textLinks = wurzel.getBoundingClientRect().left + (parseFloat(getComputedStyle(wurzel).paddingLeft) || 0);
+  return Math.max(0, block.getBoundingClientRect().left - textLinks);
 }
 
 /** Griff zeigt auf die erste Zeile des Blocks: Höhe nach deren Zeilenhöhe. */
@@ -137,7 +164,10 @@ class GriffSteuerung implements GriffAbruf {
     const { state, view } = this.editor;
     // Schreibmarke in den Block, damit "Umwandeln in" den aktuellen Typ zeigt.
     view.dispatch(state.tr.setSelection(TextSelection.near(state.doc.resolve(ort.pos + 1))).setMeta('lockDragHandle', true));
+    const dom = view.nodeDOM(ort.pos);
     this.menue = menueZeigen(anker, blockTeile(this.editor, ort, this.kontext), {
+      // Das Menü lässt den Block frei, zu dem es gehört.
+      freilassen: () => (dom instanceof HTMLElement && dom.isConnected ? dom.getBoundingClientRect() : null),
       titel: T.griff.menue,
       klasse: 'blockmenue',
       fokus: true,
@@ -185,9 +215,14 @@ class GriffSteuerung implements GriffAbruf {
     Object.assign(this.element.style, { visibility: '', pointerEvents: 'auto', position: 'absolute' });
     const block = dom.getBoundingClientRect();
     const bezug = (this.element.offsetParent ?? this.element.parentElement)?.getBoundingClientRect();
-    const links = this.amRand ? block.left - this.element.offsetWidth - this.versatz : block.left;
+    const links = this.amRand ? block.left - this.element.offsetWidth - this.versatz - einzugZurRinne(this.editor, dom) : block.left;
     this.element.style.left = `${links - (bezug?.left ?? 0)}px`;
     this.element.style.top = `${block.top - (bezug?.top ?? 0)}px`;
+    // Am Telefon steht er im Block; läge er dort auf Text, bleibt er weg, das Menü hängt am Block.
+    if (!this.amRand && liegtAufText(dom, this.element.getBoundingClientRect())) {
+      this.freigeben();
+      return null;
+    }
     return this.element.querySelector<HTMLElement>('button.ziehen');
   }
 
@@ -227,7 +262,14 @@ export const Griff = Extension.create<GriffOptionen, GriffSpeicher>({
       element,
       nestedOptions: normalizeNestedOptions({ rules: GRIFF_REGELN, edgeDetection: 'none' }),
       // Am Telefon mit Fingern ist links neben dem Text kein Platz (schmaler Rand): dort stellt ihn nur der Abruf.
-      computePositionConfig: { placement: 'left-start', strategy: 'absolute', middleware: [{ name: 'ktKlappPfeil', fn: ({ x, y }) => ({ x: x - steuerung.versatz, y }) }] },
+      computePositionConfig: {
+        placement: 'left-start',
+        strategy: 'absolute',
+        middleware: [{
+          name: 'ktKlappPfeil',
+          fn: ({ x, y, elements }) => ({ x: x - steuerung.versatz - einzugZurRinne(editor, elements.reference), y }),
+        }],
+      },
       onNodeChange: ({ pos }) => steuerung.blockGeaendert(pos),
       // Das Bild beim Ziehen baut das Paket als Kopie des Blocks; es geht durch dieselbe Übergabe wie jedes Bild des
       // Editors: ohne Kennungen, träge, gleich nach dem Aufnehmen fort.

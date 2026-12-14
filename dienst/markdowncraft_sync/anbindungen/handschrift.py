@@ -43,6 +43,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from ..fehler import MarkdownCraftFehler
 from ..rumpf import koerper_lesen
 from .basis import Anbindung, AnbindungInfo
+from .kizentrale import grund as _grund
+from .kizentrale import ursache as _ursache
 
 log = logging.getLogger(__name__)
 
@@ -246,32 +248,6 @@ def _felder_pruefen(anfrage: ErkennenAnfrage, erkannt: Erkannt) -> None:
     zurueck = Counter(z.id for z in erkannt.zeichen)
     if gefragt != zurueck:
         raise ValueError(f"Eingabefelder der Antwort passen nicht zum Auftrag: gefragt {sorted(gefragt)}, zurück {sorted(zurueck.elements())}")
-
-
-def _ursache(fehler: httpx.HTTPError) -> str:
-    if isinstance(fehler, httpx.TimeoutException):
-        return "keine Antwort in der Zeit"
-    if isinstance(fehler, httpx.ConnectError):
-        return "keine Verbindung"
-    return type(fehler).__name__
-
-
-def _grund(antwort: httpx.Response) -> tuple[str, str]:
-    """Grundwort (`error.code`) und Meldung einer Fehlerantwort der KiZentrale oder des Dienstes ({error: {code,
-    message}}); die Meldung nur fürs Protokoll."""
-    try:
-        daten = antwort.json()
-    except ValueError:
-        daten = None
-    code, meldung = "", ""
-    if isinstance(daten, dict):
-        fehler = daten.get("error")
-        if isinstance(fehler, dict):
-            code = str(fehler.get("code") or "").strip()
-            meldung = str(fehler.get("message") or "").strip()
-        elif isinstance(daten.get("detail"), str):
-            meldung = daten["detail"].strip()
-    return code, (meldung or antwort.text.strip() or antwort.reason_phrase or "")[:300]
 
 
 def _protokollieren(was: str, antwort: httpx.Response) -> str:

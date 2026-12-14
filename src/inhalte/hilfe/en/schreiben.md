@@ -137,12 +137,19 @@ On a Mac, Control-click works too. The context menu key or `Shift+F10` opens it 
 
 <!-- deckt: befehl:format.zeichen.fett, befehl:format.zeichen.kursiv, befehl:format.zeichen.unterstrichen, befehl:format.zeichen.durchgestrichen, befehl:format.zeichen.code, befehl:format.zeichen.hochgestellt, befehl:format.zeichen.tiefgestellt, befehl:format.link, befehl:format.entfernen, befehl:format.block.text, befehl:format.block.ueberschrift1, befehl:format.block.ueberschrift2, befehl:format.block.ueberschrift3, befehl:format.block.aufzaehlung, befehl:format.block.nummeriert, befehl:format.block.aufgaben, befehl:format.block.zitat, befehl:format.block.code, befehl:format.block.hinweisbox, befehl:format.block.aufklapper, befehl:format.ausrichtung.left, befehl:format.ausrichtung.center, befehl:format.ausrichtung.right, befehl:format.ausrichtung.justify -->
 
+<!-- ausgabe: pro -->
 You'll find everything for formatting and inserting in the commands (`Mod+Shift+P`) and in the app's menu under Edit. Both act where the cursor is in the text.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+You'll find everything for formatting and inserting in the Commands (`Mod+Shift+P`) as well. They apply where the cursor is in the text.
+<!-- /ausgabe -->
 
 - The formats have the same names as in the menu over selected text, such as "Bold", "Superscript", "Link", and "Clear formatting".
 - You turn blocks with "Block: Heading 1", "Block: Quote", and so on. "Alignment: Center" aligns a paragraph.
 - With "Insert" and the name, you insert what's in the slash menu, such as "Insert: Table" or "Insert: Image". Text, headings, and lists are under "Block".
+<!-- ausgabe: pro -->
 - In the app's menu they're under "Format" and "Insert", with blocks and alignment as their own submenus. A check mark shows which format and which block is set at that spot.
+<!-- /ausgabe -->
 - The commands work only while editing and only as long as the cursor is in the text. If you're typing in the title or another field, they don't change the text. The shortcuts for them are listed under [[Keyboard shortcuts#in-the-text-format|In text: Format]].
 
 ## Undo and redo

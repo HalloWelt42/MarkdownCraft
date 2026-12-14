@@ -66,9 +66,18 @@ export function leistenAktionen(ziel: Node, grenze: Element): { medium: Element;
   return null;
 }
 
+/** Merkmal der Leiste, solange eines ihrer Menüs offen ist: Dann bleibt sie stehen, obwohl der Fokus im Menü liegt. */
+export const MENUE_OFFEN = 'data-menue-offen';
+
 /** Menü einer Wahl am Knopf; die gewählte Stufe trägt das Häkchen. Es schließt, wenn `signal` abbricht. */
 function wahlZeigen(anker: HTMLElement, titel: string, eintraege: WahlEintrag[], signal: AbortSignal): void {
-  menueZeigen(anker, eintraege.map((e) => ({ art: 'eintrag' as const, titel: e.titel, aktiv: e.aktiv, aktion: e.aktion })), { titel, signal });
+  const leiste = anker.closest('.kt-medien-leiste');
+  leiste?.setAttribute(MENUE_OFFEN, '');
+  menueZeigen(anker, eintraege.map((e) => ({ art: 'eintrag' as const, titel: e.titel, aktiv: e.aktiv, aktion: e.aktion })), {
+    titel,
+    signal,
+    beimSchliessen: () => leiste?.removeAttribute(MENUE_OFFEN),
+  });
 }
 
 /** Vervollständigt eine Angabe: Ein Knopf mit Wahl bekommt als Aktion das Öffnen seines Menüs. */

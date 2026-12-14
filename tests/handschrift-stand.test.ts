@@ -22,6 +22,7 @@ import { zusammenfuehrerFuer } from '../src/kern/zusammenfuehren';
 import { Schreibflaeche } from '../src/oberflaeche/schreibseite/flaeche';
 import { KachelTinte } from '../src/oberflaeche/schreibseite/kacheln';
 import { SvgTinte } from '../src/oberflaeche/schreibseite/tinte';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 const BEGINN = 1_764_800_000_000;
 /** Zeitpunkte der Änderungen in den Proben (ms seit 1970). */
@@ -259,7 +260,7 @@ describe('Hefte mit mehreren Seiten', () => {
     const zweiZusammen = gelesen(fuehre(pfad('2'))(zwei, seite([]), seite([verschoben(b, 10, 0, T + 3)])));
     expect(zweiZusammen.striche).toEqual([]);
     // heft.json führt je Angabe zusammen: neue Seiten beider Geräte bleiben.
-    const wahl = { format: 'a5', lage: 'hoch', papier: 'liniert' } as const;
+    const wahl = { format: 'a5' as const, lage: 'hoch' as const, papier: papierAusDatei({ art: 'liniert' }) };
     const heft = (namen: string[]) => heftSchreiben(heftNeu(wahl, namen.map((n) => `seite-${n}.handschrift.svg`)));
     const heftZusammen = fuehre('Handschrift/Reise/heft.json')(heft(['1', '2']), heft(['1', '2', 'hier']), heft(['1', 'dort', '2']));
     const r = heftLesen(heftZusammen ?? '');

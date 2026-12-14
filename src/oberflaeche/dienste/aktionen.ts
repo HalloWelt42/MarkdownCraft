@@ -8,10 +8,13 @@ import { dokumente } from '../../kern/dokument.svelte';
 import { einstellungen } from '../../kern/einstellungen.svelte';
 import type { Begriff, Knoten, LinkZiel } from '../../kern/vertrag';
 import { begriffSchluessel } from '../../kern/begriffe/tabelle';
-import { HANDSCHRIFT_ORDNER, istReinText } from '../../kern/pfade';
+import { HANDSCHRIFT_ORDNER, KALENDER_ORDNER, SCAN_ORDNER, dateiName, istReinText } from '../../kern/pfade';
+import { sicherAnzeigbar } from '../../kern/extern';
+import { herunterladen } from '../../editor/erweiterungen/medien/bedienung/dateiwahl';
 import { kuenftigeSeite } from '../../kern/seitenpfade';
 import { istHandschriftBereich, istHandschriftOrdner, istHeftKnoten, istStapelKnoten } from '../../kern/handschrift';
 import { hefte } from '../handschrift/hefte.svelte';
+import { kalenderOeffnen } from '../kalender/kalender.svelte';
 import { papierkorbAufschub } from '../../kern/aufschub.svelte';
 import { abwarten } from '../../kern/frist';
 import { alleJetztAblegen } from '../../kern/verzoegert-ablegen';
@@ -21,6 +24,7 @@ import { seitenAnker } from '../../kern/links';
 import { schreibzustand } from '../schreibseite/zustand.svelte';
 import { seiteAusZiel } from '../schreibseite/seitenziel';
 import { blattSchreiben } from '../../handschrift/format/svg';
+import type { Papier } from '../../handschrift/papier/papier';
 import { neuesBlatt } from '../../handschrift/modell';
 import { T } from '../../texte/huelle';
 import { ersteSeite, kette, startZiel, unterseitenAnzahl } from '../logik/baum';
@@ -43,6 +47,8 @@ import * as adresse from './adresse.svelte';
 import { freigeben, umzuegeVerfolgen, verwerfenKnopf } from './verlassen';
 import { anzeigeOeffnen, externOeffnen } from './extern';
 import { entwuerfeMerken, entwuerfeVergessen } from './entwuerfe';
+import { alleKalenderIn } from '../kalender/kalender.svelte';
+import { geschuetzt } from '../kalender/schutz';
 
 function fehlerMelden(erg: { ok: false; fehler: Parameters<typeof fehlerText>[0] }, vorgang: Vorgang, aktion?: MeldungsAktion): void {
   if (!istAbbruch(erg.fehler)) melden(fehlerText(erg.fehler, vorgang), fehlerStufe(erg.fehler), aktion);
@@ -153,10 +159,12 @@ export async function schliessenFreigeben(fristMs?: number): Promise<boolean> {
   const rechtzeitig = fristMs === undefined ? (await sichern, true) : await abwarten(fristMs, sichern);
   if (dokumente.hatUngespeichertes()) {
     const entwurf = dokumente.zustand.aktuell?.pfad === undefined;
+    // Ist die Frist um, läuft das Speichern noch: dann sagt die Frage das, statt einen Fehler zu behaupten.
+    const laeuft = !entwurf && !rechtzeitig;
     const fragen = () => bestaetigen({
-      titel: entwurf ? T.schliessen.entwurfFrage : T.schliessen.frage,
-      text: entwurf ? T.schliessen.entwurfText : T.schliessen.text,
-      knopf: T.schliessen.knopf, gefahr: true,
+      titel: entwurf ? T.schliessen.entwurfFrage : laeuft ? T.schliessen.laeuftFrage : T.schliessen.frage,
+      text: entwurf ? T.schliessen.entwurfText : laeuft ? T.schliessen.laeuftText : T.schliessen.text,
+      knopf: laeuft ? T.schliessen.laeuftKnopf : T.schliessen.knopf, gefahr: true,
     });
     const gesichert = sichern.then(() => !dokumente.hatUngespeichertes(), () => false);
     const ja = rechtzeitig ? await fragen() : await rueckfrageBisErledigt(fragen, gesichert, true);
@@ -259,6 +267,8 @@ export function sichtbareSeite(): RelPfad | undefined {
 export async function seiteOeffnen(pfad: RelPfad, anker?: string): Promise<boolean> {
   const k = arbeitsbereich.knoten(pfad);
   if (k && istHandschriftOrdner(k)) return handschriftOrdnerOeffnen(k, anker);
+  if (k?.mappe) return scanmappeOeffnen(k.id);
+  if (k?.kalender && k.ordner) return kalenderOeffnen(k.ordner);
   return adresse.gebuendelt(async () => {
     const aktuell = dokumente.zustand.aktuell;
     if (aktuell?.pfad === pfad) {
@@ -308,6 +318,40 @@ export async function sonderansichtZeigen(ansicht: Sonderansicht): Promise<boole
   return true;
 }
 
+/** Scanmappe im Ordner `ordner`: ihre Seiten als Raster, eigene Adresse `~scan/<Ordner>`. */
+export function scanmappeOeffnen(ordner: RelPfad): Promise<boolean> {
+  return sonderansichtZeigen({ art: 'scan', pfad: ordner });
+}
+
+/** Übersicht aller Dokumente und Mappen des Bereichs; mit `mappe` deren Inhalt. */
+export function uebersichtOeffnen(mappe?: RelPfad): Promise<boolean> {
+  return sonderansichtZeigen({ art: 'uebersicht', ...(mappe ? { mappe } : {}) });
+}
+
+/**
+ * Eine Ebene höher: aus einer Mappe in die Übersicht, aus der Übersicht zur Startseite, aus einem Dokument
+ * oder einer anderen Ansicht in die Mappe, in der es liegt (sonst in die Übersicht).
+ */
+export async function ebeneHoeher(): Promise<boolean> {
+  const sonder = sitzung.sonderansicht;
+  if (sonder?.art === 'uebersicht') {
+    if (sonder.mappe) return uebersichtOeffnen();
+    await bereichSchliessen();
+    return true;
+  }
+  const pfad = sonder?.art === 'scan' ? sonder.pfad : dokumente.zustand.aktuell?.pfad;
+  const mappe = pfad ? mappeVon(pfad) : undefined;
+  return uebersichtOeffnen(mappe);
+}
+
+/** Ordner der Mappe, in der ein Pfad liegt: der oberste Ordner, außer den Sammelordnern. */
+function mappeVon(pfad: RelPfad): RelPfad | undefined {
+  const oben = pfad.split('/')[0];
+  if (!oben || oben === pfad || oben === HANDSCHRIFT_ORDNER || oben === SCAN_ORDNER || oben === KALENDER_ORDNER) return undefined;
+  const k = arbeitsbereich.knoten(oben);
+  return k?.ordner && !k.heft && !k.mappe && !k.kalender ? oben : undefined;
+}
+
 /** Ansicht "Begriffe" des Bereichs. */
 export function begriffeOeffnen(): Promise<boolean> {
   return sonderansichtZeigen({ art: 'begriffe' });
@@ -345,10 +389,10 @@ export async function handschriftOeffnen(pfad?: string, seite?: number): Promise
  * Neue Handschrift-Notiz: unter `eltern` wie eine Unterseite, sonst im Ordner `Handschrift/`; sie öffnet
  * sofort auf der Schreibseite, die Zeile im Baum leuchtet kurz.
  */
-export async function neueHandschrift(eltern: string | null = null): Promise<void> {
+export async function neueHandschrift(eltern: string | null = null, papier: Papier = einstellungen.papierwahl.neue): Promise<void> {
   const ort = await anlegenFreigeben(eltern);
   if (ort === undefined) return;
-  const erg = await arbeitsbereich.handschriftAnlegen(ort, T.schreibseite.ohneTitel, blattSchreiben(neuesBlatt()));
+  const erg = await arbeitsbereich.handschriftAnlegen(ort, T.schreibseite.ohneTitel, blattSchreiben(neuesBlatt(papier)));
   if (!erg.ok) return fehlerMelden(erg, 'anlegen');
   vorfahrenAufklappen(erg.wert);
   if (ort) sitzung.aufgeklappt.add(ort);
@@ -400,7 +444,7 @@ export function oeffnetAlsDokument(knoten: Knoten): boolean {
 
 /** Öffnet der Knoten als Seite (Text oder Schreibseite)? Nur so ein Knoten kann in einem neuen Tab öffnen. */
 export function oeffnetAlsSeite(knoten: Knoten): boolean {
-  return !istHandschriftOrdner(knoten) && oeffnetAlsDokument(knoten);
+  return !istHandschriftOrdner(knoten) && !knoten.mappe && oeffnetAlsDokument(knoten);
 }
 
 function handschriftOrdnerOeffnen(knoten: Knoten, anker?: string): Promise<boolean> {
@@ -418,6 +462,10 @@ export async function knotenOeffnen(knoten: Knoten, anker?: string): Promise<voi
     await handschriftOrdnerOeffnen(knoten, anker);
     return;
   }
+  if (knoten.mappe) {
+    await scanmappeOeffnen(knoten.id);
+    return;
+  }
   if (oeffnetAlsDokument(knoten)) {
     await seiteOeffnen(seitenPfadVon(knoten));
     return;
@@ -430,8 +478,10 @@ export async function knotenOeffnen(knoten: Knoten, anker?: string): Promise<voi
   const bereich = arbeitsbereich.zustand.bereich;
   if (!bereich) return;
   const url = await bereich.anzeigeUrl(knoten.id);
-  if (url.ok) anzeigeOeffnen(url.wert);
-  else fehlerMelden(url, 'oeffnen');
+  if (!url.ok) return void fehlerMelden(url, 'oeffnen');
+  // HTML, SVG und Unbekanntes liefen in einem neuen Fenster im Ursprung der App: herunterladen.
+  if (sicherAnzeigbar(knoten.id)) anzeigeOeffnen(url.wert);
+  else herunterladen(url.wert, dateiName(knoten.id));
 }
 
 export function springen(anker: string): void {
@@ -786,15 +836,20 @@ async function inPapierkorbVerfolgt(id: string, nach: (pfad: RelPfad) => RelPfad
   if (!k || !bereich) return;
   const mitgehend = unterseitenAnzahl(k);
   const ort = bereich.faehigkeiten.papierkorb === 'system' ? T.papierkorb.textSystem : T.papierkorb.textEigen;
-  const ja = await bestaetigen({
-    titel: T.papierkorb.frage(k.titel),
-    text: mitgehend > 0 ? `${T.papierkorb.unterseiten(mitgehend)} ${ort}` : ort,
-    knopf: T.papierkorb.knopf,
-    gefahr: true,
-    folgen: arbeitsbereich.folgenPapierkorb(id),
-    verweisArt: 'leer',
-  });
-  if (!ja) return;
+  const anfrage = geschuetzt(
+    {
+      titel: T.papierkorb.frage(k.titel),
+      text: mitgehend > 0 ? `${T.papierkorb.unterseiten(mitgehend)} ${ort}` : ort,
+      knopf: T.papierkorb.knopf,
+      gefahr: true,
+      folgen: arbeitsbereich.folgenPapierkorb(id),
+      verweisArt: 'leer',
+    },
+    alleKalenderIn([k]).length > 0,
+    k.titel,
+    !!k.kalender,
+  );
+  if (!anfrage || !(await bestaetigen(anfrage))) return;
   const vorher = arbeitsbereich.knoten(nach(id));
   const offen = dokumente.zustand.aktuell?.pfad;
   const offeneBetroffen = !!vorher && !!offen && betrifft(offen, belegterPfad(vorher));

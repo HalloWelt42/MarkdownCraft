@@ -27,8 +27,6 @@ export const MARKER_FARBEN = [
   { id: 'mark-orange', name: 'Orange' },
 ] as const;
 
-export const PAPIERARTEN = ['blanko', 'liniert', 'kariert', 'punktiert'] as const;
-export type PapierArt = (typeof PAPIERARTEN)[number];
 
 /**
  * Seitenformate eines Hefts (Stufe 4) in Millimetern, hochkant. Alle Formate teilen einen Maßstab (`heft.pixelJeMm`): A5
@@ -45,20 +43,6 @@ export type SeitenFormat = (typeof SEITENFORMATE)[number]['id'];
 export const LAGEN = ['hoch', 'quer'] as const;
 export type Lage = (typeof LAGEN)[number];
 
-/**
- * Zeilenhöhen auf liniertem Papier, wählbar je Blatt. Vorgabe 72 Blattpixel: Eingepasst gelten die 800 Blattpixel der
- * Blattbreite über die kürzere Bildschirmseite; am iPad mini (744 CSS-Pixel, Zoom 0,93, hoch wie quer) sind das 67 CSS-Pixel.
- * Ein CSS-Pixel misst dort 0,156 mm (326 ppi, Faktor 2), die Zeile also 10,4 mm: deutlich über den 7 bis 8 mm
- * eines linierten Blocks, weil man mit dem Stift auf Glas größer schreibt als mit dem Füller auf Papier, und gut
- * doppelt so hoch wie im Entwurf (32 Blattpixel bei Zoom 0,89, rund 4,4 mm), der dem Nutzer zu dicht war.
- * Kästchen und Punkte stehen im halben Abstand (36, rund 5 mm wie Rechenpapier).
- */
-export const ZEILENHOEHEN = [
-  { id: 'eng', wert: 56 },
-  { id: 'normal', wert: 72 },
-  { id: 'weit', wert: 88 },
-] as const;
-
 export const VORGABEN = {
   blatt: {
     /**
@@ -72,7 +56,7 @@ export const VORGABEN = {
      * ändert sich nicht, ohne dass vorhandene Blätter anders geteilt würden.
      */
     seitenhoehe: 1200,
-    papier: 'liniert' as PapierArt,
+    /** Zeilenhöhe von "Liniert" (`papier/katalog.ts`) und Raster älterer Dateien ohne Vorlage. */
     zeilenhoehe: 72,
     /** Erste Linie liegt so weit unter dem oberen Rand (Platz für eine Überschrift). */
     linienOben: 96,
@@ -158,6 +142,10 @@ export const VORGABEN = {
    * Blattpixeln, wo nicht "Pixel der Fläche" dabeisteht.
    */
   formen: {
+    /** Längenangabe an einer Linie: sehr dünn und blass, damit sie die Zeichnung nicht stört. */
+    massGewicht: 300,
+    massDeckung: 0.6,
+    massSchrift: 'system-ui, sans-serif',
     /** So lange still halten (ms), bis aus dem Strich die Form wird. */
     halteMs: 500,
     /** Bewegung bis hierhin (Pixel der Fläche) gilt beim Halten noch als still. */
@@ -216,8 +204,11 @@ export const VORGABEN = {
     staerke: 24,
   },
   eingabe: {
-    /** Kontakte, deren Breite oder Höhe darüber liegt (CSS-Pixel), gelten als Hand. */
-    handAbPixel: 40,
+    /**
+     * Kontakte, deren Breite oder Höhe darüber liegt (CSS-Pixel), gelten als Hand. iPadOS meldet für einen Finger das
+     * Doppelte seines Berührungsradius, je nach Druck rund 40 bis 75 Pixel; ein Handballen liegt deutlich darüber.
+     */
+    handAbPixel: 80,
     /** Ein Finger rollt erst nach so viel Bewegung (CSS-Pixel). */
     rollenAbPixel: 8,
     /** Tippen mit zwei oder drei Fingern: höchstens so lange und so weit bewegt. */
@@ -227,6 +218,8 @@ export const VORGABEN = {
     tippenNachStiftMs: 300,
     /** Doppeltippen mit einem Finger passt die Breite ein. */
     doppeltippenMs: 320,
+    /** Ein Finger, so lange still (höchstens `tippenHoechstensPixel` bewegt), drückt lange (Farbe vom Blatt). */
+    langDrueckenMs: 550,
     /**
      * Blättern (Stufe 3,, `blaettern.ts`): Ein Finger wischt waagrecht (mindestens doppelt so weit wie
      * senkrecht), wo die Seite in dieser Richtung nicht weiter rollt; ab dieser Strecke (CSS-Pixel) kommt die nächste
@@ -235,11 +228,37 @@ export const VORGABEN = {
     blaetternAbPixel: 70,
     waagrechtVerhaeltnis: 2,
   },
+  /**
+   * Lineal und Geodreieck (`zeichenhilfe.ts`). Maße in CSS-Pixeln der Fläche: Die Hilfe liegt auf dem
+   * Bildschirm, das Blatt rollt darunter; ihre Skala zeigt Millimeter des Blatts im jeweiligen Zoom.
+   */
+  hilfe: {
+    /** Lineal: Tiefe, Länge als Anteil der Flächenbreite und höchstens. */
+    linealTiefe: 64,
+    linealAnteil: 0.78,
+    linealHoechstens: 1100,
+    /** Geodreieck: Länge der Zeichenkante (Hypotenuse) als Anteil der Flächenbreite und höchstens; die Höhe ist die Hälfte. */
+    geoAnteil: 0.7,
+    geoHoechstens: 640,
+    /** Ein Strich, der so nah an einer Kante beginnt (CSS-Pixel), läuft an ihr entlang. */
+    fangenPixel: 26,
+    /** Anfang oder Ende eines Strichs am Lineal ankern an einem Schnittpunkt, der höchstens so nah liegt (CSS-Pixel). */
+    ankerPixel: 14,
+    /** Enden vorhandener Linien, die so nah an der Bahn eines Strichs am Lineal liegen (CSS-Pixel), sind Ankerpunkte. */
+    endPixel: 3,
+    /** Linien am Lineal wachsen zusammen, wenn sie höchstens so weit neben derselben Geraden liegen (CSS-Pixel). */
+    vereinenPixel: 2,
+    /** Runder Griff zum Drehen: Halbmesser und Abstand zum Ende des Lineals. */
+    griffRadius: 17,
+    griffAbstand: 14,
+    /** Einrasten: so nah (Grad) an einem ganzen Grad bzw. an 15 Grad springt die Hilfe hin. */
+    rastenGrad: 0.5,
+    rastenTypisch: 3,
+  },
   /** Hefte mit festen Seiten (Stufe 4, docs/FORMAT.md, Abschnitt Handschrift). */
   heft: {
     format: 'a5' as SeitenFormat,
     lage: 'hoch' as Lage,
-    papier: 'liniert' as PapierArt,
     /** Blattpixel je Millimeter Papier: A5 (148 mm) ist 800 Blattpixel breit wie ein neues Blatt. */
     pixelJeMm: 800 / 148,
   },
@@ -278,6 +297,8 @@ export const VORGABEN = {
     rueckgaengigMs: 6000,
   },
   ansicht: {
+    /** Langes Drücken trifft einen Strich so nah am Finger (CSS-Pixel). */
+    langDrueckenRadius: 12,
     /**
      * Eingepasst gilt die Blattbreite über die kürzere Bildschirmseite, höchstens über die Breite der Fläche und
      * höchstens in diesem Zoom (Nutzer: "Quer gleiche Zeilenhöhe"). Die kürzere Seite ändert sich beim Drehen nicht, die

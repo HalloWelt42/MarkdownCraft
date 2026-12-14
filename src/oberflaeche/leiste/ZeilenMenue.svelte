@@ -56,6 +56,7 @@
     {#if !istTelefon()}
       <MenueEintrag symbol="fa-solid fa-signature" titel={T.schreibseite.unterNotiz} role="menuitem" onclick={() => tun(() => aktion.neueHandschrift(knoten.id))} />
     {/if}
+    <MenueEintrag symbol="fa-solid fa-file-import" titel={T.importieren.hierher} role="menuitem" onclick={() => tun(() => dialogOeffnen({ art: 'importieren', eltern: knoten.id }))} />
   {/if}
   {#if schreiben}
     <MenueEintrag symbol="fa-solid fa-pen" titel={T.baum.umbenennen} role="menuitem" onclick={() => tun(() => (sitzung.umbenennenId = knoten.id))}>

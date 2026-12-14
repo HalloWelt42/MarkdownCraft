@@ -11,7 +11,12 @@ import type { PaletteModus } from '../logik/palette';
 export type Ansicht = 'bearbeiten' | 'lesen' | 'quelltext';
 
 /** Ansichten des Bereichs, die keine Seite sind (eigene Adresse hinter dem Bereich). */
-export type Sonderansicht = { art: 'begriffe' } | { art: 'handschrift'; pfad?: string };
+export type Sonderansicht =
+  | { art: 'begriffe' }
+  | { art: 'handschrift'; pfad?: string }
+  | { art: 'scan'; pfad: string }
+  /** Übersicht aller Dokumente und Mappen; mit `mappe` deren Inhalt. */
+  | { art: 'uebersicht'; mappe?: string };
 
 export interface GliederungsEintrag {
   ebene: number;

@@ -7,6 +7,7 @@ import type { AdressTab } from '../logik/adresse';
 import type { DienstkartenArt } from '../../kern/dienstkarten';
 import type { DienstkartenWahl } from '../../editor/vertrag';
 import type { SeitenDateityp } from '../../export/png';
+import type { GeleseneSicherung } from '../../sicherung/einspielen';
 
 /** Tabs der Einstellungen; dieselbe Liste bildet die Adresse `/~einstellungen/<tab>`. */
 export type EinstellungsTab = AdressTab;
@@ -34,6 +35,11 @@ export interface BestaetigungsAnfrage {
   bild?: { svg: string; beschriftung: string };
   /** Weitere Listen nach "Betroffene Dateien", gekürzt wie diese; `zusatz` steht darunter. */
   abschnitte?: { titel: string; symbol: string; eintraege: string[]; zusatz?: string }[];
+  /**
+   * Geschützt (Notizkalender): Bestätigt wird erst mit dem richtigen Kennwort. `pruefen` vergleicht mit dem
+   * Fingerabdruck; bei false bleibt der Dialog offen und nennt `falsch`.
+   */
+  kennwort?: { feld: string; pruefen: (eingabe: string) => Promise<boolean>; falsch: string };
 }
 
 /** Nachfrage vor dem Verlassen eines Dokuments mit ungespeicherten Änderungen. */
@@ -75,7 +81,13 @@ export type Dialog =
   /** Handschrift-Notiz für einen Block wählen (Stufe 6); `antwort` mit der Datei oder null bei Abbruch. */
   | { art: 'handschrift'; antwort: (datei: string | null) => void }
   /** Karte aus einem eigenen Dienst suchen; `antwort` mit Adresse und Titel oder null bei Abbruch. */
-  | { art: 'dienstkarte'; dienst: DienstkartenArt; antwort: (wahl: DienstkartenWahl | null) => void };
+  | { art: 'dienstkarte'; dienst: DienstkartenArt; antwort: (wahl: DienstkartenWahl | null) => void }
+  /** Notizkalender anlegen; mit `ordner` einen vorhandenen gestalten. */
+  | { art: 'kalender'; ordner?: string }
+  /** Gesamtsicherung einspielen: Vorschau der gelesenen Sicherung, dann die gewählten Einträge. */
+  | { art: 'sicherung'; gelesen: GeleseneSicherung; dateiname: string }
+  /** Importieren: Dateien, Ordner oder ZIP in den offenen Bereich, unter `eltern` oder oben (null). */
+  | { art: 'importieren'; eltern: string | null };
 
 /** Rückfrage über dem offenen Dialog; `antwort` mit ja oder nein, nein auch beim Schließen. */
 export interface Rueckfrage {

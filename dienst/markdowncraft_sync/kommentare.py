@@ -90,6 +90,40 @@ def _lesen(text: str) -> _Datei | None:
     return _Datei(kopf=kopf, eintraege=eintraege)
 
 
+@dataclass(frozen=True)
+class KommentarZeilen:
+    """Eine Kommentardatei in Zeilenform: Kopf und Kommentare mit Kennung, Wert und wörtlicher Zeile."""
+
+    kopf: dict[str, Any]
+    kopfzeile: str
+    kommentare: list[tuple[str, dict[str, Any], str]]
+
+
+LEERER_KOPF = '{"fassung": 1'
+"""Kopfzeile einer neuen Datei (`LEERER_TEXT` in format.ts)."""
+
+
+def zeilen_lesen(text: str) -> KommentarZeilen | None:
+    """Kommentare einer Datei in Zeilenform (für den Programmweg); None in jeder anderen Form."""
+    d = _lesen(text)
+    if d is None:
+        return None
+    if d.kopf is None:
+        return KommentarZeilen(kopf={"fassung": 1}, kopfzeile=LEERER_KOPF, kommentare=[])
+    return KommentarZeilen(
+        kopf=d.kopf.wert, kopfzeile=d.kopf.zeile, kommentare=[(k, e.wert, e.zeile) for k, e in d.eintraege.items()]
+    )
+
+
+def kommentar_zeile(kennung: str, wert: dict[str, Any]) -> str:
+    """Eine Zeile wie das Gerät sie schreibt: Komma, Kennung, Wert in einer Zeile."""
+    return f",{_einzeilig(kennung)}: {_einzeilig(wert)}"
+
+
+def zeilen_text(kopfzeile: str, zeilen: list[str]) -> str:
+    return "\n".join([kopfzeile, *zeilen, "}"]) + "\n"
+
+
 def _kopf_lesen(zeile: str) -> _Eintrag | None:
     if not zeile.startswith("{") or zeile.rstrip().endswith("}"):
         return None

@@ -30,6 +30,10 @@
   import KuerzelListe from './KuerzelListe.svelte';
   import Anbindungen from './einstellungen/Anbindungen.svelte';
   import Lizenzen from './einstellungen/Lizenzen.svelte';
+  import KalenderKennwort from './einstellungen/KalenderKennwort.svelte';
+  import Sicherung from './einstellungen/Sicherung.svelte';
+  import { sicherungMoeglich } from '../sicherung/sicherung.svelte';
+  import { mitteilungErlaubt } from '../kalender/erinnern.svelte';
   import type { Snippet } from 'svelte';
   import { onMount } from 'svelte';
   import { abweichungSetzen, regelFuer, WARTEZEITEN_MS, type AutoSpeichernRegel } from '../../kern/autospeichern';
@@ -52,7 +56,7 @@
 
   let { tab }: { tab: EinstellungsTab } = $props();
   /** Tabs, die diese Ausgabe zeigt (src/ausgabe); eine Adresse auf einen anderen öffnet den ersten. */
-  const SICHTBAR = einstellungsTabs(AUSGABE.faehigkeiten);
+  const SICHTBAR = einstellungsTabs(AUSGABE.faehigkeiten).filter((t) => t !== 'sicherung' || sicherungMoeglich());
   let aktiv = $state<Tab>('darstellung');
   $effect.pre(() => {
     aktiv = SICHTBAR.includes(tab) ? tab : 'darstellung';
@@ -69,6 +73,8 @@
     { id: 'editor', symbol: 'fa-solid fa-pen' },
     { id: 'speichern', symbol: 'fa-regular fa-floppy-disk' },
     { id: 'dateien', symbol: 'fa-regular fa-folder' },
+    { id: 'sicherung', symbol: 'fa-solid fa-box-archive' },
+    { id: 'kalender', symbol: 'fa-regular fa-calendar' },
     { id: 'drucken', symbol: 'fa-solid fa-print' },
     { id: 'anbindungen', symbol: 'fa-solid fa-plug' },
     { id: 'kuerzel', symbol: 'fa-regular fa-keyboard' },
@@ -81,7 +87,7 @@
   }
 
   /** Tabs ohne eigene Einstellungen haben kein "Zurücksetzen". */
-  const OHNE_ZURUECKSETZEN: Tab[] = ['anbindungen', 'kuerzel', 'info'];
+  const OHNE_ZURUECKSETZEN: Tab[] = ['sicherung', 'anbindungen', 'kuerzel', 'info'];
 
   const MB = 1024 * 1024;
   const QUELLTEXT_STUFEN = [MB / 2, MB, 2 * MB, 5 * MB, 10 * MB, 20 * MB];
@@ -162,6 +168,11 @@
     e.preventDefault();
     aktiv = TABS[(i + schritt + TABS.length) % TABS.length].id;
     queueMicrotask(() => document.getElementById(`einstellung-tab-${aktiv}`)?.focus());
+  }
+
+  /** Mitteilungen nur mit Erlaubnis des Browsers; ohne sie bleibt es bei der Erinnerung in MarkdownCraft. */
+  async function mitteilungSetzen(an: boolean): Promise<void> {
+    einstellungen.kalender.mitteilung = an && (await mitteilungErlaubt());
   }
 
   async function allesZuruecksetzen(): Promise<void> {
@@ -370,6 +381,14 @@
             </select>
           {/snippet}
           {@render zeile(T.einstellungen.startAnzahl, T.einstellungen.startAnzahlText, startAnzahl)}
+        </div>
+      {:else if aktiv === 'sicherung'}
+        <Sicherung />
+      {:else if aktiv === 'kalender'}
+        <div class="abschnitt">
+          {#snippet mitteilung()}<Schalter an={einstellungen.kalender.mitteilung} beschriftung={T.kalender.erinnerung.erlauben} onwechsel={(an) => void mitteilungSetzen(an)} />{/snippet}
+          {@render zeile(T.kalender.erinnerung.erlauben, T.kalender.erinnerung.nurOffen, mitteilung)}
+          <KalenderKennwort />
         </div>
       {:else if aktiv === 'drucken'}
         <div class="abschnitt">

@@ -3,7 +3,7 @@
  * zeigt, mit den Rohdaten jedes Strichs am eigenen Pfad.
  *
  * - Kopf als JSON in `<metadata><kt:kopf>`: Fassung, Blattgröße, Papier, Stufen der Kanäle, Symbol.
- * - Papier als Muster und Rechtecke mit `kt:papier`, der Strich als gefüllter Umriss (`d`) in der Farbe des Schemas Hell.
+ * - Papier mit `kt:papier` (Grund, eine Seite in `<defs>`, je Seite ein `<use>`), der Strich als gefüllter Umriss (`d`) in der Farbe des Schemas Hell.
  * - Je Strich eine Zeile `<path ... kt:p="...">` in der Gruppe `tinte`, neue Striche hinten angehängt: Die zeilenweise
  *   Zusammenführung des Sync-Dienstes hält gleichzeitige Striche zweier Geräte zusammen.
  * - `kt:p`: alle Rohpunkte ungedünnt mit den InkML-Kanälen X Y T F OA OE als ganze Vielfache ihrer Stufe
@@ -16,16 +16,22 @@
  *
  * Lesen braucht `DOMParser` (Browser, jsdom); Schreiben ist reine Textarbeit.
  */
+import { dokumentLesen } from './dokument';
 import { mittlereDeckung } from '../bleistift';
 import { pfadMerken, pfadVon } from '../geometrie';
-import { begrenzt, farbName, KANAL_REIHE, KANAL_STUFEN, neuesBlatt, strichArtAus, stufenZahl, symbolAus, type Blatt, type Papier, type Punkt, type Strich } from '../modell';
+import { begrenzt, farbName, gefuehlAus, KANAL_REIHE, KANAL_STUFEN, neuesBlatt, strichArtAus, winkelAus, stufenZahl, symbolAus, type Blatt, type Papier, type Punkt, type Strich } from '../modell';
 import { standAus } from '../stand';
 import { durchscheinend, farbeLesen } from '../zeichnen/farben';
 import { breiteBeimLesen, noetigeHoehe } from '../seiten';
-import { PAPIERARTEN, VORGABEN, type PapierArt } from '../vorgaben';
+import { papierAusDatei, papierFuerDatei } from '../papier/papier';
+import { blattPapierSvg, type AppFarben } from '../papier/zeichnung';
+import { VORGABEN } from '../vorgaben';
 import { FORMEN_GRUPPE, formAusElement, formInhalt, formZeile } from './formen';
 import { eindeutigeKennungen } from './kennungen';
 import { farbWert, fremdText, HELL, KT_NAMENSRAUM, SVG_NAMENSRAUM, xml, xmlInhalt, zahl } from './werte';
+
+/** Papier "Wie die App" in der Datei: die Farben des Schemas Hell. */
+const DATEI_FARBEN: AppFarben = { grund: HELL['flaeche-inhalt'], linie: HELL['linie-stark'], tisch: HELL['flaeche-leiste'] };
 
 export { farbWert, KT_NAMENSRAUM, SVG_NAMENSRAUM };
 
@@ -35,7 +41,8 @@ export interface Kopf {
   hoehe: number;
   /** Nur bei einer festen Seite eines Hefts (Stufe 4), sonst fehlt die Angabe. */
   fest?: true;
-  papier: Papier;
+  /** Papier wie in der Datei (`papierFuerDatei`), gelesen mit `papierAusDatei`. */
+  papier: Record<string, unknown>;
   kanaele: { reihe: string; stufen: Record<string, number> };
   /** Symbol vor dem Titel, als letzte Angabe; ohne Symbol fehlt sie. */
   symbol?: string;
@@ -43,52 +50,6 @@ export interface Kopf {
 
 export type LeseFehler = { ok: false; grund: 'kein_svg' | 'unlesbar' };
 export type LeseErgebnis = { ok: true; blatt: Blatt } | LeseFehler;
-
-// ---------- Papier ----------
-
-/** Farben des Papiers: in der Datei Werte, in der Ansicht Variablen des Schemas. */
-export interface PapierFarben {
-  linie: string;
-  flaeche?: string;
-  /** Stärke der Linien in Blattpixeln; die Ansicht hält sie beim Zoomen bei einem Bildschirmpixel. */
-  staerke?: number;
-}
-
-/** Abstand von Kästchen und Punkten: halbe Zeilenhöhe. */
-export function rasterAbstand(p: Papier): number {
-  return p.zeilenhoehe / 2;
-}
-
-/**
- * Papier als SVG-Elemente (Muster und Rechtecke mit `kt:papier`). Liniert beginnt unter dem Kopfraum, Kästchen und
- * Punkte füllen das ganze Blatt.
- */
-export function papierSvg(b: Blatt, farben: PapierFarben, kennung = 'kt-papier'): string {
-  const { breite, hoehe, papier } = b;
-  const teile: string[] = [];
-  const st = farben.staerke ?? 1;
-  const attr = (farbe: string, art: 'fill' | 'stroke') => (farbe.startsWith('var(') ? `style="${art}:${farbe}"` : `${art}="${farbe}"`);
-  if (farben.flaeche) teile.push(`<rect width="${zahl(breite)}" height="${zahl(hoehe)}" ${attr(farben.flaeche, 'fill')} kt:papier=""/>`);
-  if (papier.art === 'liniert') {
-    const zh = papier.zeilenhoehe;
-    const oben = VORGABEN.blatt.linienOben;
-    teile.push(
-      `<defs><pattern id="${kennung}" width="${zahl(breite)}" height="${zahl(zh)}" y="${zahl(oben)}" patternUnits="userSpaceOnUse">`
-        + `<rect width="${zahl(breite)}" height="${zahl(st)}" ${attr(farben.linie, 'fill')}/></pattern></defs>`,
-      `<rect y="${zahl(oben)}" width="${zahl(breite)}" height="${zahl(Math.max(0, hoehe - oben))}" fill="url(#${kennung})" kt:papier=""/>`,
-    );
-  } else if (papier.art === 'kariert' || papier.art === 'punktiert') {
-    const g = rasterAbstand(papier);
-    const muster = papier.art === 'kariert'
-      ? `<path d="M0 ${zahl(st / 2)}H${zahl(g)}M${zahl(st / 2)} 0V${zahl(g)}" ${attr(farben.linie, 'stroke')} stroke-width="${zahl(st)}"/>`
-      : `<circle cx="${zahl(st * 1.5)}" cy="${zahl(st * 1.5)}" r="${zahl(st * 1.5)}" ${attr(farben.linie, 'fill')}/>`;
-    teile.push(
-      `<defs><pattern id="${kennung}" width="${zahl(g)}" height="${zahl(g)}" patternUnits="userSpaceOnUse">${muster}</pattern></defs>`,
-      `<rect width="${zahl(breite)}" height="${zahl(hoehe)}" fill="url(#${kennung})" kt:papier=""/>`,
-    );
-  }
-  return teile.join('');
-}
 
 // ---------- Schreiben ----------
 
@@ -213,6 +174,8 @@ function strichZeileBilden(s: Strich): string {
     `kt:w="${xml(s.unbekannteArt ?? s.werkzeug)}"`,
     `kt:f="${xml(s.farbe)}"`,
     `kt:s="${zahl(s.staerke)}"`,
+    ...(s.winkel !== undefined ? [`kt:winkel="${zahl(s.winkel)}"`] : []),
+    ...(s.gefuehl && s.gefuehl !== 'mittel' ? [`kt:gefuehl="${s.gefuehl}"`] : []),
     `kt:t="${Math.round(s.beginn)}"`,
     ...(s.stand !== undefined ? [`kt:stand="${Math.round(s.stand)}"`] : []),
     ...(s.ohneDruck ? ['kt:druck="geschaetzt"'] : []),
@@ -226,7 +189,9 @@ function strichZeileBilden(s: Strich): string {
  * den Gleichstand beim Zusammenführen (`stand.ts`).
  */
 export function strichInhalt(s: Strich): string {
-  return [s.unbekannteArt ?? s.werkzeug, s.farbe, zahl(s.staerke), Math.round(s.beginn), s.ohneDruck ? 'geschaetzt' : '', punkteKodieren(s.punkte)].join(' ');
+  // Federwinkel und Druckgefühl nur, wo sie stehen: Striche ohne sie ergeben denselben Text wie vorher.
+  const stil = [...(s.winkel !== undefined ? [`w${zahl(s.winkel)}`] : []), ...(s.gefuehl && s.gefuehl !== 'mittel' ? [s.gefuehl] : [])];
+  return [s.unbekannteArt ?? s.werkzeug, s.farbe, zahl(s.staerke), ...stil, Math.round(s.beginn), s.ohneDruck ? 'geschaetzt' : '', punkteKodieren(s.punkte)].join(' ');
 }
 
 export function kopfVon(b: Blatt): Kopf {
@@ -235,7 +200,7 @@ export function kopfVon(b: Blatt): Kopf {
     breite: b.breite,
     hoehe: b.hoehe,
     ...(b.fest ? { fest: true as const } : {}),
-    papier: { art: b.papier.art, zeilenhoehe: b.papier.zeilenhoehe },
+    papier: papierFuerDatei(b.papier),
     kanaele: { reihe: KANAL_REIHE.join(' '), stufen: { ...KANAL_STUFEN } },
     ...(b.symbol ? { symbol: b.symbol } : {}),
   };
@@ -254,7 +219,7 @@ export function blattSchreiben(b: Blatt): string {
     `<svg xmlns="${SVG_NAMENSRAUM}" xmlns:kt="${KT_NAMENSRAUM}" viewBox="0 0 ${zahl(b.breite)} ${zahl(b.hoehe)}" width="${zahl(b.breite)}" height="${zahl(b.hoehe)}" kt:fassung="1">`,
     '<title>Handschrift</title>',
     `<metadata><kt:kopf>${xmlInhalt(kopf)}</kt:kopf></metadata>`,
-    papierSvg(b, { linie: HELL['linie-stark'], flaeche: HELL['flaeche-inhalt'] }),
+    blattPapierSvg(b, { ziel: 'datei', app: DATEI_FARBEN, grund: true, kennung: 'kt-papier' }),
     ...b.aussen.vor,
     ...formenZeilen(b),
     '<g id="tinte" fill-rule="nonzero">',
@@ -283,13 +248,8 @@ function zahlOder(wert: unknown, ersatz: number): number {
   return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : ersatz;
 }
 
-function papierAus(roh: unknown): Papier {
-  const p = (roh && typeof roh === 'object' ? roh : {}) as Record<string, unknown>;
-  const art = PAPIERARTEN.includes(p.art as PapierArt) ? (p.art as PapierArt) : VORGABEN.blatt.papier;
-  return { art, zeilenhoehe: begrenzt(zahlOder(p.zeilenhoehe, VORGABEN.blatt.zeilenhoehe), VORGABEN.blatt.grenzen.zeilenhoehe) };
-}
 
-function kopfLesen(svg: Element): Partial<Kopf> {
+function kopfLesen(svg: Element): Partial<Omit<Kopf, 'papier'>> & { papier?: Papier } {
   const kopf = svg.getElementsByTagNameNS(KT_NAMENSRAUM, 'kopf')[0];
   if (!kopf?.textContent) return {};
   try {
@@ -299,7 +259,7 @@ function kopfLesen(svg: Element): Partial<Kopf> {
       breite: zahlOder(roh.breite, 0),
       hoehe: zahlOder(roh.hoehe, 0),
       ...(roh.fest === true ? { fest: true as const } : {}),
-      papier: papierAus(roh.papier),
+      papier: papierAusDatei(roh.papier),
       ...(symbol ? { symbol } : {}),
     };
   } catch {
@@ -362,6 +322,10 @@ function strichAusAngaben(id: string | null, kt: (name: string) => string | null
     ohneDruck: kt('druck') === 'geschaetzt',
     punkte,
   };
+  const winkel = winkelAus(kt('winkel'));
+  if (winkel !== undefined) s.winkel = winkel;
+  const gefuehl = gefuehlAus(kt('gefuehl'));
+  if (gefuehl) s.gefuehl = gefuehl;
   const stand = standAus(kt('stand'));
   if (stand !== undefined) s.stand = stand;
   // Der Umriss der Datei gilt weiter, solange er zur Strichform passt: Öffnen und Speichern großer Blätter rechnen
@@ -469,12 +433,11 @@ export function blattLesen(text: string): LeseErgebnis {
 
 /** Blatt über den DOM; die Striche aus `vorab` stehen an ihren Platzhaltern. Null, wenn diese nicht passen. */
 function blattAusDom(text: string, vorab: readonly Strich[]): LeseErgebnis | null {
-  let dok: Document;
-  try {
-    dok = new DOMParser().parseFromString(text, 'image/svg+xml');
-  } catch {
-    return { ok: false, grund: 'unlesbar' };
-  }
+  const gelesen = dokumentLesen(text, 'image/svg+xml', (dok) => ({ ergebnis: blattAusDokument(dok, vorab) }));
+  return gelesen ? gelesen.ergebnis : { ok: false, grund: 'unlesbar' };
+}
+
+function blattAusDokument(dok: Document, vorab: readonly Strich[]): LeseErgebnis | null {
   const svg = dok.documentElement;
   if (!svg || svg.localName !== 'svg' || dok.getElementsByTagName('parsererror').length) return { ok: false, grund: 'kein_svg' };
   const kopf = kopfLesen(svg);
@@ -534,6 +497,8 @@ function eigenesElement(el: Element): boolean {
     case 'metadata':
       return el.getElementsByTagNameNS(KT_NAMENSRAUM, 'kopf').length > 0;
     case 'defs':
+      // Seit trägt das Papier in `<defs>` selbst `kt:papier`; davor nur Muster mit Kennung `kt-papier…`.
+      if (el.hasAttributeNS(KT_NAMENSRAUM, 'papier')) return true;
       return el.children.length > 0 && [...el.children].every((k) => k.localName === 'pattern' && (k.getAttribute('id') ?? '').startsWith('kt-papier'));
     default:
       return el.hasAttributeNS(KT_NAMENSRAUM, 'papier');

@@ -42,18 +42,23 @@ import {
 } from '../../handschrift/auswahl';
 import { Gesten, type Absichten, type Zeiger } from '../../handschrift/eingabe/gesten';
 import { punktAus, strichAbschliessen, strichBeginnen, zeigerAnbinden, type LaufenderStrich, type ZeigerBruecke } from '../../handschrift/eingabe/zeiger';
-import { papierSvg } from '../../handschrift/format/svg';
+import { aufMarke, endLagen, lageAuf, punktAuf, schnittLagen, streckenVereint, type Anlage, type Strecke } from '../../handschrift/zeichenhilfe';
+import { MM } from '../../handschrift/papier/katalog';
 import { formErkennen } from '../../handschrift/formen/erkennen';
-import { formTrifft } from '../../handschrift/formen/geometrie';
-import { formAus, type Form, type FormArt, type FormUmriss } from '../../handschrift/formen/modell';
-import { radiererTrifft } from '../../handschrift/geometrie';
-import { farbName, rahmenVon, type Blatt, type Papier, type Punkt, type Rahmen, type Strich, type StrichArt } from '../../handschrift/modell';
+import { formTrifft, linienzuege } from '../../handschrift/formen/geometrie';
+import { formAus, formGeaendert, type Form, type FormArt, type FormUmriss, type OffeneForm } from '../../handschrift/formen/modell';
+import { mitziehenAlle } from '../../handschrift/formen/verbindung';
+import { massAusweichen, massNachbarnAusweichen } from '../../handschrift/formen/mass';
+import { radiererTrifft, sichtbareBreite } from '../../handschrift/geometrie';
+import { farbName, rahmenVon, STRICHARTEN, type Blatt, type Gefuehl, type Papier, type Punkt, type Rahmen, type Strich, type StrichArt } from '../../handschrift/modell';
 import {
   befehlBuendel, befehlEntfernen, befehlErsetzen, befehlFormenEntfernen, befehlFormenErsetzen, befehlFormenHinzu, befehlHinzu, befehlPapier,
   befehlSeiteAnfuegen, befehlSeitenBis, Verlauf, type Befehl,
 } from '../../handschrift/verlauf';
 import { amRechtenRand, aufSeite, hoeheAllerSeiten, punktAufSeite, seiteAnfuegbar, seiteBegrenzt, seitenHoehe, seitenRahmen, seitenZahl } from '../../handschrift/seiten';
 import { formRahmen } from '../../handschrift/formen/geometrie';
+import { zeilenRaster } from '../../handschrift/papier/papier';
+import { APP_VARIABLEN, blattPapierSvg, sorteDunkel, tintenVariablen } from '../../handschrift/papier/zeichnung';
 import { VORGABEN } from '../../handschrift/vorgaben';
 import { ablageInhalt, zwischenablage } from '../../handschrift/zwischenablage';
 import type { NeuGeladenAnlass } from '../../kern/vertrag';
@@ -74,9 +79,12 @@ export type FormWahl = 'auto' | FormArt;
 
 export interface Wahl {
   werkzeug: Werkzeug;
-  /** Farbe und Stärke des gewählten Stifts (Füller, Bleistift oder Marker; beim Werkzeug Formen die des Füllers). */
+  /** Farbe und Stärke des gewählten Stifts (beim Werkzeug Formen die des Füllers). */
   farbe: string;
   staerke: number;
+  /** Federwinkel (wie er gezeichnet wird, Linkshand schon eingerechnet) und Druckgefühl des Stifts. */
+  winkel?: number;
+  gefuehl?: Gefuehl;
   /** Durchmesser des Radierers in Pixeln der Fläche. */
   radierer: number;
   /** Der Radierer nimmt nur Marker. */
@@ -88,7 +96,7 @@ export interface Wahl {
 
 /** Zeichnet das Werkzeug Striche (sonst radiert oder wählt es)? */
 export function istStift(w: Werkzeug): w is StrichArt {
-  return w === 'fueller' || w === 'bleistift' || w === 'marker';
+  return (STRICHARTEN as readonly string[]).includes(w);
 }
 
 export interface FlaechenRueckmeldung {
@@ -106,7 +114,77 @@ export interface FlaechenRueckmeldung {
    */
   auswahl?(rahmen: Rahmen | null): void;
   /** Gewählte Form geändert: sie und ihr Rahmen in Pixeln der Fläche, null ohne Wahl oder während des Ziehens. */
-  form?(wahl: { form: Form; rahmen: Rahmen } | null): void;
+  form?(wahl: { form: Form; rahmen: Rahmen; verbunden: boolean } | null): void;
+  /** Ein Strich mit dem gewählten Stift ist fertig ("zuletzt benutzt"). */
+  gezeichnet?(art: StrichArt): void;
+  /** Ein Finger drückt lange auf einen Strich (Farbe vom Blatt): true, wenn seine Farbe übernommen wurde. */
+  vomBlatt?(strich: Strich): boolean;
+  /**
+   * Lage des sichtbaren eigenen Papiers in Pixeln der Fläche (Register, Lesezeichen und Ecken des Kalenders
+   * liegen am Rand des Buchs), null ohne eigenes Papier.
+   */
+  papierLage?(rahmen: Rahmen | null): void;
+}
+
+/** Freier Rand um eigenes Papier in Pixeln der Fläche (der Tisch, auf dem das Buch liegt). */
+export interface PapierRand {
+  oben: number;
+  rechts: number;
+  unten: number;
+  links: number;
+}
+
+const OHNE_RAND: PapierRand = { oben: 0, rechts: 0, unten: 0, links: 0 };
+
+/** Eine Linie, die gerade an einer Kante der Hilfe entsteht (Lagen auf der Kante in CSS-Pixeln der Fläche). */
+interface LinealZug {
+  anlage: Anlage;
+  anfang: number;
+  ende: number;
+  /** Stift, Farbe und Beginn; als Strich gezeichnet hat die Linie gleich ihre fertigen Enden. */
+  laufend: LaufenderStrich;
+  /** Breite, die der Stift hier zeichnet (Blattpixel); so breit wird die Linie mit Längenangabe. */
+  breite: number;
+  /** Profil Mathematik und Geometrie: Die Linie wird eine Form mit ihrer Länge daneben. */
+  alsForm: boolean;
+}
+
+/** Die neue Strecke mit allen passenden, die sie berührt, zusammenwachsen lassen (auch über mehrere hinweg). */
+function vereinen<T>(neu: Strecke, kandidaten: readonly T[], strecke: (x: T) => Strecke, toleranz: number): { strecke: Strecke; alte: T[] } {
+  let s = neu;
+  const alte: T[] = [];
+  let weiter = true;
+  while (weiter) {
+    weiter = false;
+    for (const k of kandidaten) {
+      if (alte.includes(k)) continue;
+      const v = streckenVereint(strecke(k), s, toleranz);
+      if (!v) continue;
+      s = v;
+      alte.push(k);
+      weiter = true;
+    }
+  }
+  return { strecke: s, alte };
+}
+
+/**
+ * Lineal oder Geodreieck über der Fläche (`zeichenhilfe.svelte.ts`): Finger und Maus bewegen es, ein Strich,
+ * der an einer Kante beginnt, läuft an ihr entlang. Orte in CSS-Pixeln der Fläche.
+ */
+export interface HilfeZugang {
+  greifen(id: number, p: { x: number; y: number }): boolean;
+  weiter(id: number, p: { x: number; y: number }): void;
+  los(id: number): void;
+  /**
+   * Die Kante, an der ein Strich mit dieser halben Breite (CSS-Pixel) anliegt, wenn er hier beginnt; `mmPx` ist ein
+   * Millimeter des Blatts auf dem Schirm (für das Raster der Länge).
+   */
+  anlage(p: { x: number; y: number }, halbeBreite: number, mmPx: number): Anlage | null;
+  /** Profil Mathematik und Geometrie: Ein Strich am Lineal wird eine Linie mit Längenangabe. */
+  readonly mathematik: boolean;
+  /** Mausrad über der Hilfe dreht sie (fein in Zehntelgrad); true, wenn es gewirkt hat. */
+  rad(p: { x: number; y: number }, richtung: 1 | -1, fein: boolean): boolean;
 }
 
 interface Ansicht {
@@ -146,12 +224,24 @@ export class Schreibflaeche implements Absichten {
   private wischVersatz = 0;
   /** Unten so viel Platz (Pixel der Fläche), etwa über der Leiste zum Blättern: Die Seite rollt bis darüber. */
   private untenRaum = 0;
+  private rand: PapierRand = OHNE_RAND;
+  /**
+   * Eigenes Papier statt der Vorlage des Blatts (Notizkalender): liefert das SVG für Breite und Höhe in
+   * Blattpixeln. Mit ihm passt die Fläche die ganze Seite ein (oder die halbe, `haelfte`).
+   */
+  private papierEigen: ((breite: number, hoehe: number) => string) | null = null;
+  /** Nur eine Hälfte des Blatts eingepasst (Doppelseite hochkant): die linke oder die rechte. */
+  private haelfteSicht: 'links' | 'rechts' | null = null;
+  /** Ebene über dem Blatt in Blattpixeln (bewegt sich mit Zoom und Rollen), etwa getippte Einträge. */
+  private ebeneEl: HTMLElement | null = null;
   /** Offene Seite des Blatts (0 die erste). */
   private seiteIndex = 0;
   private readonly seiteEl: HTMLDivElement;
   private readonly welt: HTMLDivElement;
   private readonly blattEl: HTMLDivElement;
   private readonly fertig: SVGSVGElement;
+  /** Gilt für das Papier gerade die Tinte des Schemas Dunkel (`tintenFarbenSetzen`)? */
+  private dunklesPapier = false;
   private readonly papierEl: SVGGElement;
   private readonly live: SVGSVGElement;
   private readonly hilfe: SVGSVGElement;
@@ -162,6 +252,10 @@ export class Schreibflaeche implements Absichten {
   private readonly kennung = `kt-papier-${++instanzen}`;
   private bruecke: ZeigerBruecke | null = null;
   private laufend: LaufenderStrich | null = null;
+  /** Lineal oder Geodreieck. */
+  zeichenhilfe: HilfeZugang | null = null;
+  /** Linie, die gerade an einer Kante der Hilfe entsteht; fest wird sie erst beim Absetzen. */
+  private linealZug: LinealZug | null = null;
   /** Der laufende Strich wird beim Halten zur Form (`haltbar`) bzw. beim Absetzen begradigt (Werkzeug Formen). */
   private laufendWird = { haltbar: false, begradigen: false };
   /** Ruhepunkt des Stifts (Pixel der Fläche) und Uhr bis zum Begradigen. */
@@ -245,7 +339,19 @@ export class Schreibflaeche implements Absichten {
 
   /** Das Farbschema hat gewechselt (Kacheln in den neuen Farben). */
   farbenNeu(): void {
-    this.tinte.farbenNeu();
+    this.tinte.farbenNeu(this.dunklesPapier);
+  }
+
+  /** Auf dunklem Papier schreibt die Tinte in den Farben des Schemas Dunkel (SVG über Variablen, Kacheln neu). */
+  private tintenFarbenSetzen(): void {
+    const dunkel = sorteDunkel(this.blatt.papier.sorte);
+    if (dunkel === this.dunklesPapier) return;
+    this.dunklesPapier = dunkel;
+    for (const [name, wert] of tintenVariablen()) {
+      if (dunkel) this.blattEl.style.setProperty(name, wert);
+      else this.blattEl.style.removeProperty(name);
+    }
+    this.tinte.farbenNeu(dunkel);
   }
 
   // ---------- Blatt und Darstellung ----------
@@ -341,7 +447,14 @@ export class Schreibflaeche implements Absichten {
     }
     // Linien bleiben bei jedem Zoom einen Bildschirmpixel stark (sonst verschwimmen sie klein gezoomt).
     const staerke = Math.round((1 / this.ansicht.z) * 100) / 100;
-    this.papierEl.innerHTML = papierSvg({ ...this.blatt, breite: b, hoehe: h }, { linie: 'var(--kt-linie-stark)', staerke }, this.kennung);
+    this.papierEl.innerHTML = this.papierEigen
+      ? this.papierEigen(b, h)
+      : blattPapierSvg({ ...this.blatt, breite: b, hoehe: h }, { ziel: 'ansicht', app: APP_VARIABLEN, grund: true, mindestensPx: staerke, kennung: this.kennung });
+    if (this.ebeneEl) {
+      this.ebeneEl.style.width = `${b}px`;
+      this.ebeneEl.style.height = `${h}px`;
+    }
+    this.tintenFarbenSetzen();
     this.tinteAnsicht(true);
     // Griffe sind auf dem Schirm bei jedem Zoom gleich groß.
     this.formen?.zeigen();
@@ -409,9 +522,57 @@ export class Schreibflaeche implements Absichten {
 
   // ---------- Ansicht ----------
 
+  /**
+   * Eigenes Papier: `zeichnen` liefert das SVG des Papiers; die Fläche passt dann die ganze Seite ein, mit
+   * `haelfte` nur deren linke oder rechte Hälfte. `null` kehrt zur Vorlage des Blatts zurück.
+   */
+  eigenesPapier(zeichnen: ((breite: number, hoehe: number) => string) | null, haelfte: 'links' | 'rechts' | null = null): void {
+    const neuEinpassen = !!zeichnen !== !!this.papierEigen || (zeichnen ? haelfte : null) !== this.haelfteSicht;
+    this.papierEigen = zeichnen;
+    this.haelfteSicht = zeichnen ? haelfte : null;
+    // Nur ein anderer Ausschnitt passt neu ein; neue Einträge zeichnen das Papier, die Lage bleibt.
+    if (neuEinpassen) this.einpassen(true);
+    else this.groesseSetzen();
+  }
+
+  /** Eigenes Papier neu zeichnen (etwa nach geänderten Einträgen oder einem neuen Tag). */
+  eigenesPapierNeu(): void {
+    this.groesseSetzen();
+  }
+
+  /** Hochkant die andere Hälfte des eigenen Papiers zeigen (Blättern im Kalender). */
+  eigenesPapierHaelfte(h: 'links' | 'rechts'): void {
+    if (!this.papierEigen || this.haelfteSicht === h) return;
+    this.laufendAbschliessen();
+    this.auswahlAufheben();
+    this.haelfteSicht = h;
+    this.einpassen(true);
+    this.melde.zustand();
+  }
+
+  get haelfte(): 'links' | 'rechts' | null {
+    return this.haelfteSicht;
+  }
+
+  /** Ebene über dem Blatt: liegt in der Welt, folgt Zoom und Rollen, hat die Größe des Blatts in Blattpixeln. */
+  ebeneSetzen(el: HTMLElement | null): void {
+    this.ebeneEl?.remove();
+    this.ebeneEl = el;
+    if (!el) return;
+    el.classList.add('sf-ebene');
+    this.welt.append(el);
+    this.groesseSetzen();
+  }
+
   /** Eingepasster Maßstab; eine Seite, die breiter wäre als die Fläche, passt in die Breite. */
   private passend(): number {
     const vw = this.el.clientWidth;
+    if (this.papierEigen) {
+      // Eigenes Papier: die ganze Seite (oder Hälfte) sichtbar, im freien Rand des Tischs und über dem Platz unten.
+      const { breite: fb, hoehe: fh } = this.papierFeld();
+      const breite = this.haelfteSicht ? this.blatt.breite / 2 : this.blatt.breite;
+      return fb > 0 && fh > 0 ? Math.min(fb / breite, fh / seitenHoehe(this.blatt)) : 1;
+    }
     const z = einpassMassstab(vw, typeof screen !== 'undefined' ? screen : null);
     return vw > 0 ? Math.min(z, vw / this.blatt.breite) : z;
   }
@@ -440,6 +601,22 @@ export class Schreibflaeche implements Absichten {
     this.melde.zustand();
   }
 
+  /** Feld für eigenes Papier: die Fläche ohne Rand und ohne den Platz unten. */
+  private papierFeld(): { x: number; y: number; breite: number; hoehe: number } {
+    const r = this.rand;
+    const unten = Math.max(r.unten, this.untenRaum);
+    return { x: r.links, y: r.oben, breite: this.el.clientWidth - r.links - r.rechts, hoehe: this.el.clientHeight - r.oben - unten };
+  }
+
+  /** Freier Rand um eigenes Papier (Kalender: Platz für die Register); eingepasst bleibt es eingepasst. */
+  set papierRand(r: PapierRand | null) {
+    const neu = r ?? OHNE_RAND;
+    const alt = this.rand;
+    if (alt.oben === neu.oben && alt.rechts === neu.rechts && alt.unten === neu.unten && alt.links === neu.links) return;
+    this.rand = neu;
+    if (this.papierEigen) this.groesseGeaendert();
+  }
+
   /** Platz unten in Pixeln der Fläche (Leiste zum Blättern); die Ansicht hält ihn frei. */
   set platzUnten(px: number) {
     if (Math.abs(px - this.untenRaum) < 0.5) return;
@@ -452,7 +629,7 @@ export class Schreibflaeche implements Absichten {
   einpassen(weich = false, oben = true): void {
     const z = this.passend();
     const blattOben = oben ? this.seiteR().y0 : -this.ansicht.y / this.ansicht.z;
-    this.ansicht = { z, x: 0, y: -blattOben * z };
+    this.ansicht = { z, x: this.haelfteSicht === 'rechts' ? -(this.blatt.breite / 2) * z : 0, y: -blattOben * z };
     this.eingepasst = true;
     if (weich) this.weich();
     this.klemmen();
@@ -480,10 +657,28 @@ export class Schreibflaeche implements Absichten {
     const vw = this.el.clientWidth;
     const vh = this.el.clientHeight;
     const a = this.ansicht;
-    const bw = this.anzeigeBreite() * a.z;
     const s = this.seiteR();
     const oben = -s.y0 * a.z;
-    a.x = bw <= vw ? (vw - bw) / 2 : klemme(a.x, vw - bw, 0);
+    if (this.papierEigen) {
+      // Eigenes Papier liegt im Feld des Tischs: passt es, steht es mittig; hochkant ist die andere Hälfte abgedeckt
+      // (`anwenden`).
+      const feld = this.papierFeld();
+      const sb = (this.haelfteSicht ? this.blatt.breite / 2 : this.anzeigeBreite()) * a.z;
+      const versatz = this.haelfteSicht === 'rechts' ? sb : 0;
+      a.x = sb <= feld.breite ? feld.x + (feld.breite - sb) / 2 - versatz : klemme(a.x, feld.x + feld.breite - sb - versatz, feld.x - versatz);
+      const sh = (s.y1 - s.y0) * a.z;
+      if (sh <= feld.hoehe) {
+        a.y = feld.y + (feld.hoehe - sh) / 2 - s.y0 * a.z;
+        return;
+      }
+    } else if (this.haelfteSicht) {
+      const hb = (this.blatt.breite / 2) * a.z;
+      const versatz = this.haelfteSicht === 'rechts' ? hb : 0;
+      a.x = hb <= vw ? (vw - hb) / 2 - versatz : klemme(a.x, vw - hb - versatz, -versatz);
+    } else {
+      const bw = this.anzeigeBreite() * a.z;
+      a.x = bw <= vw ? (vw - bw) / 2 : klemme(a.x, vw - bw, 0);
+    }
     a.y = klemme(a.y, Math.min(oben, vh - s.y1 * a.z - this.untenRaum), oben);
   }
 
@@ -492,10 +687,24 @@ export class Schreibflaeche implements Absichten {
     // Auf Gerätepixel gerundet: Kacheln und Vordergrund liegen genau auf dem Raster des Bildschirms.
     const f = geraeteFaktor();
     this.welt.style.transform = `translate(${gerundet(a.x + this.wischVersatz, f)}px, ${gerundet(a.y, f)}px) scale(${a.z})`;
+    this.welt.style.clipPath = this.haelfteSicht === 'links' ? 'inset(0 50% 0 0)' : this.haelfteSicht === 'rechts' ? 'inset(0 0 0 50%)' : '';
     this.el.dataset.klein = a.z < 0.5 ? 'ja' : 'nein';
+    this.papierLageMelden();
     this.tinteAnsicht(false);
     if (this.auswahl.size && !this.ziehen) this.melde.auswahl?.(this.auswahlAufSchirm());
     this.formen?.melden();
+  }
+
+  /** Lage des sichtbaren eigenen Papiers auf der Fläche an die Ansicht (ohne eigenes Papier null). */
+  private papierLageMelden(): void {
+    if (!this.melde.papierLage) return;
+    if (!this.papierEigen) return void this.melde.papierLage(null);
+    const a = this.ansicht;
+    const s = this.seiteR();
+    const halb = this.blatt.breite / 2;
+    const x0 = this.haelfteSicht === 'rechts' ? halb : 0;
+    const x1 = this.haelfteSicht === 'links' ? halb : this.blatt.breite;
+    this.melde.papierLage({ x0: a.x + this.wischVersatz + x0 * a.z, y0: a.y + s.y0 * a.z, x1: a.x + this.wischVersatz + x1 * a.z, y1: a.y + s.y1 * a.z });
   }
 
   // ---------- Absichten der Eingabe ----------
@@ -507,6 +716,114 @@ export class Schreibflaeche implements Absichten {
 
   private punktAus(z: Zeiger, l: LaufenderStrich): Punkt {
     return punktAus(z, this.bruecke?.ereignis(z), l, this.blattPunkt(z));
+  }
+
+  /** Alle Striche und Umrisse der Formen des Blatts als Linienzüge in CSS-Pixeln der Fläche (für Schnittpunkte am Lineal). */
+  private zuegeAufDemSchirm(): { x: number; y: number }[][] {
+    const v = this.ansicht;
+    const schirm = (p: { x: number; y: number }) => ({ x: p.x * v.z + v.x, y: p.y * v.z + v.y });
+    return [...this.blatt.striche.map((s) => s.punkte.map(schirm)), ...this.blatt.formen.flatMap((f) => linienzuege(f).map((zug) => zug.map(schirm)))];
+  }
+
+  // ---------- Linie am Lineal ----------
+
+  /**
+   * Beginnt der Stift an einer Kante von Lineal oder Geodreieck, entsteht eine gerade Linie statt eines Strichs: Sie
+   * läuft vom Ansatz bis zum Stift, beide Enden auf Marken der Skala oder an vorhandenen Linien, und zeigt sich bis zum
+   * Absetzen als Vorschau (im Profil Mathematik mit Länge). Ihre Breite ist die, die der Stift an dieser Stelle zeichnet.
+   */
+  private linealBeginn(z: Zeiger, laufend: LaufenderStrich): boolean {
+    const hilfe = this.zeichenhilfe;
+    if (!hilfe) return false;
+    const v = this.ansicht;
+    const probe = hilfe.anlage(z, 0, MM * v.z);
+    if (!probe) return false;
+    const stil = { ...laufend, ohneDruck: false };
+    const breite = sichtbareBreite(stil, probe.kante, VORGABEN.stift.druckOhneMessung);
+    const roh = hilfe.anlage(z, (breite * v.z) / 2, MM * v.z);
+    if (!roh) return false;
+    const zuege = this.zuegeAufDemSchirm();
+    const anlage: Anlage = { ...roh, anker: [...schnittLagen(roh.kante, zuege), ...endLagen(roh, zuege)] };
+    const anfang = aufMarke(anlage, lageAuf(anlage.kante, z));
+    this.linealZug = { anlage, anfang, ende: anfang, laufend: { ...stil, geschlossen: true }, breite, alsForm: hilfe.mathematik && laufend.werkzeug !== 'marker' };
+    this.linealZeigen(this.linealZug);
+    return true;
+  }
+
+  /** Die Linie, wie sie beim Absetzen jetzt würde: allein oder mit anschließenden Linien zusammengewachsen. */
+  private linealErgebnis(zug: LinealZug): { art: 'form'; form: OffeneForm; alte: OffeneForm[] } | { art: 'strich'; strich: Strich; alte: Strich[] } {
+    const strecke: Strecke = { a: this.blattPunkt(punktAuf(zug.anlage, zug.anfang)), b: this.blattPunkt(punktAuf(zug.anlage, zug.ende)) };
+    const toleranz = VORGABEN.hilfe.vereinenPixel / this.ansicht.z;
+    const l = zug.laufend;
+    if (zug.alsForm && Math.hypot(strecke.b.x - strecke.a.x, strecke.b.y - strecke.a.y) >= MM) {
+      const passend = this.blatt.formen.filter((f): f is OffeneForm => f.art === 'linie' && f.farbe === l.farbe && Math.abs(f.staerke - zug.breite) < 0.05);
+      const { strecke: s, alte } = vereinen(strecke, passend, (f) => ({ a: f.a, b: f.b }), toleranz);
+      const roh = alte.length
+        ? formGeaendert(alte[0], { a: s.a, b: s.b, mass: true })
+        : (this.neueForm({ art: 'linie', a: s.a, b: s.b, mass: true }, { farbe: l.farbe, staerke: zug.breite, beginn: l.beginn }) as OffeneForm);
+      // Die Längenangabe weicht aus, solange sie etwas überdeckt; die verschmolzenen Linien sind dann fort.
+      const weg = new Set(alte.map((f) => f.id));
+      const form = massAusweichen(roh, { formen: this.blatt.formen.filter((f) => !weg.has(f.id)), striche: this.blatt.striche });
+      return { art: 'form', form, alte };
+    }
+    const gleich = (x: Strich) => x.punkte.length === 2 && x.werkzeug === l.werkzeug && x.farbe === l.farbe && x.staerke === l.staerke
+      && x.winkel === l.winkel && x.gefuehl === l.gefuehl && !x.ohneDruck;
+    const { strecke: s, alte } = vereinen(strecke, this.blatt.striche.filter(gleich), (x) => ({ a: x.punkte[0], b: x.punkte[1] }), toleranz);
+    const punkt = (o: { x: number; y: number }, t: number): Punkt => ({ x: o.x, y: o.y, t, druck: VORGABEN.stift.druckOhneMessung, azimut: 0, hoehe: Math.PI / 2 });
+    const strich = strichAbschliessen({ ...l, punkte: [punkt(s.a, 0), punkt(s.b, 16)], vorhersage: [] });
+    return { art: 'strich', strich, alte };
+  }
+
+  private linealZeigen(zug: LinealZug): void {
+    const e = this.linealErgebnis(zug);
+    if (e.art === 'form') {
+      this.tinte.live(null);
+      this.tinte.formVorschau(e.form, new Set(e.alte.map((f) => f.id)));
+      return;
+    }
+    this.tinte.formVorschau(null, new Set());
+    this.tinte.live({ ...zug.laufend, punkte: e.strich.punkte, vorhersage: [] });
+  }
+
+  private linealEnde(zug: LinealZug): void {
+    this.linealZug = null;
+    const e = this.linealErgebnis(zug);
+    if (e.art === 'form') {
+      const weg = new Set(e.alte.map((f) => f.id));
+      // Längenangaben anderer Linien, die die neue jetzt überdeckt, weichen mit aus (im selben Schritt rückgängig).
+      const nachbarn = e.alte.length ? massNachbarnAusweichen([e.form], { formen: this.blatt.formen.filter((f) => !weg.has(f.id)), striche: this.blatt.striche }) : [];
+      if (e.alte.length) {
+        const [erste, ...weitere] = e.alte;
+        const ersetzen = befehlFormenErsetzen([[erste, e.form], ...nachbarn]);
+        this.ausfuehren(weitere.length ? befehlBuendel([ersetzen, befehlFormenEntfernen(weitere.map((f) => f.id))]) : ersetzen);
+      } else {
+        this.formen.ablegen(e.form, false);
+      }
+      this.tinte.formVorschau(null, new Set());
+      return;
+    }
+    if (e.alte.length) {
+      const weg = new Set(e.alte.map((x) => x.id));
+      const nachbarn = massNachbarnAusweichen([], { formen: this.blatt.formen, striche: [...this.blatt.striche.filter((x) => !weg.has(x.id)), e.strich] });
+      const [erste, ...weitere] = e.alte;
+      const ersetzen = befehlErsetzen([[erste, e.strich]]);
+      this.ausfuehren(befehlBuendel([ersetzen, ...(weitere.length ? [befehlEntfernen(weitere.map((x) => x.id))] : []), ...(nachbarn.length ? [befehlFormenErsetzen(nachbarn)] : [])]));
+      this.tinte.live(null);
+      return;
+    }
+    this.strichUebernehmen(e.strich);
+  }
+
+  hilfeGreifen(z: Zeiger): boolean {
+    return this.zeichenhilfe?.greifen(z.id, z) ?? false;
+  }
+
+  hilfeWeiter(z: Zeiger): void {
+    this.zeichenhilfe?.weiter(z.id, z);
+  }
+
+  hilfeLos(z: Zeiger): void {
+    this.zeichenhilfe?.los(z.id);
   }
 
   strichBeginn(z: Zeiger): void {
@@ -537,8 +854,13 @@ export class Schreibflaeche implements Absichten {
     }
     // Das Werkzeug Formen zeichnet "Automatisch" wie der Füller und begradigt beim Absetzen.
     const art: StrichArt = w === 'formen' ? 'fueller' : w;
-    this.laufend = strichBeginnen(z, farbName(this.wahl.farbe), this.wahl.staerke, art);
-    this.laufendWird = { haltbar: w === 'formen' || (art !== 'marker' && this.formenBeimHalten), begradigen: w === 'formen' };
+    const laufend = strichBeginnen(z, farbName(this.wahl.farbe), this.wahl.staerke, art, w === 'formen' ? {} : { winkel: this.wahl.winkel, gefuehl: this.wahl.gefuehl });
+    if (this.linealBeginn(z, laufend)) return;
+    this.laufend = laufend;
+    this.laufendWird = {
+      haltbar: w === 'formen' || (art !== 'marker' && this.formenBeimHalten),
+      begradigen: w === 'formen',
+    };
     this.laufend.punkte.push(this.punktAus(z, this.laufend));
     this.haltenPruefen(z);
     this.bild();
@@ -566,6 +888,13 @@ export class Schreibflaeche implements Absichten {
     }
     if (this.lasso || this.ziehen) {
       this.lassoWeiter(punkte);
+      return;
+    }
+    const zug = this.linealZug;
+    const ort = punkte.at(-1);
+    if (zug) {
+      if (ort) zug.ende = aufMarke(zug.anlage, lageAuf(zug.anlage.kante, ort));
+      this.linealZeigen(zug);
       return;
     }
     const l = this.laufend;
@@ -599,6 +928,10 @@ export class Schreibflaeche implements Absichten {
       this.lassoEnde();
       return;
     }
+    if (this.linealZug) {
+      this.linealEnde(this.linealZug);
+      return;
+    }
     const l = this.laufend;
     this.laufend = null;
     if (!l) return;
@@ -612,7 +945,11 @@ export class Schreibflaeche implements Absichten {
       }
       this.melde.hinweis(T.schreibseite.keineForm);
     }
-    const strich = strichAbschliessen(l);
+    this.strichUebernehmen(strichAbschliessen(l));
+  }
+
+  /** Einen fertigen Strich auf das Blatt legen. */
+  private strichUebernehmen(strich: Strich): void {
     // Ganz auf dem Tisch neben der Seite: kein Strich. Rechts über den Rand hinaus endet er an der Kante.
     const teile = strich.punkte.some((p) => this.aufDerSeite(p)) ? amRechtenRand(strich, this.seiteR().x1) : [];
     if (!teile.length) {
@@ -620,7 +957,10 @@ export class Schreibflaeche implements Absichten {
       return;
     }
     const vorher = { breite: this.blatt.breite, hoehe: this.blatt.hoehe };
-    this.verlauf.ausfuehren(this.blatt, befehlHinzu(teile));
+    // Jeder neue Strich, ob mit dem Stift oder am Lineal: Längenangaben, die er überdeckt, weichen aus.
+    const nachbarn = massNachbarnAusweichen([], { formen: this.blatt.formen, striche: [...this.blatt.striche, ...teile] });
+    this.verlauf.ausfuehren(this.blatt, nachbarn.length ? befehlBuendel([befehlHinzu(teile), befehlFormenErsetzen(nachbarn)]) : befehlHinzu(teile));
+    if (istStift(this.wahl.werkzeug)) this.melde.gezeichnet?.(strich.werkzeug);
     if (this.blatt.hoehe !== vorher.hoehe || this.blatt.breite !== vorher.breite) this.groesseSetzen();
     this.tinte.setzen(this.blatt.striche, this.blatt.formen);
     // Erst als frischen Strich zeigen, dann den laufenden leeren, sonst blinkt er.
@@ -638,6 +978,8 @@ export class Schreibflaeche implements Absichten {
   strichVerwerfen(): void {
     this.haltenAus();
     if (this.formen.zugLaeuft) this.formen.zugEnde(false);
+    if (this.linealZug) this.tinte.formVorschau(null, new Set());
+    this.linealZug = null;
     this.laufend = null;
     this.tinte.live(null);
     if (this.radieren) {
@@ -728,8 +1070,11 @@ export class Schreibflaeche implements Absichten {
   amRand(richtung: 1 | -1): boolean {
     const vw = this.el.clientWidth;
     const bw = this.anzeigeBreite() * this.ansicht.z;
-    if (bw <= vw + 0.5) return true;
-    return richtung === 1 ? this.ansicht.x <= vw - bw + 0.5 : this.ansicht.x >= -0.5;
+    // Zeigt die Fläche nur eine Hälfte (Kalender hochkant), zählen deren Ränder: Wischen blättert zur anderen Hälfte.
+    const halb = this.haelfteSicht ? bw / 2 : bw;
+    const anfang = this.ansicht.x + (this.haelfteSicht === 'rechts' ? halb : 0);
+    if (halb <= vw + 0.5) return true;
+    return richtung === 1 ? anfang + halb <= vw + 0.5 : anfang >= -0.5;
   }
 
   wischen(dx: number): void {
@@ -834,6 +1179,23 @@ export class Schreibflaeche implements Absichten {
     return this.formen.zugAmGewaehlten(this.blattPunkt(z));
   }
 
+  /**
+   * Langes Drücken mit dem Finger, während ein Stift gewählt ist: der oberste Strich unter dem Finger auf der
+   * offenen Seite gibt dem Stift seine Farbe und Breite (`vomBlatt`, die Regel steht in `stiftbedienung.ts`).
+   */
+  langGedrueckt(z: Zeiger): boolean {
+    if (!istStift(this.wahl.werkzeug) || !this.melde.vomBlatt) return false;
+    const p = this.blattPunkt(z);
+    if (!this.aufDerSeite(p)) return false;
+    const r = A.langDrueckenRadius / this.ansicht.z;
+    const striche = this.blatt.striche;
+    for (let i = striche.length - 1; i >= 0; i--) {
+      const s = striche[i];
+      if (this.aufOffenerSeite(s) && radiererTrifft(s, p.x, p.y, r, rahmenVon(s))) return this.melde.vomBlatt(s);
+    }
+    return false;
+  }
+
   gegriffenWeiter(z: Zeiger): void {
     this.formen.zugWeiter(this.blattPunkt(z));
   }
@@ -923,7 +1285,9 @@ export class Schreibflaeche implements Absichten {
   }
 
   /** Striche und Formen in einem Schritt ersetzen. */
-  private ersetzen(striche: readonly (readonly [Strich, Strich])[], formen: readonly (readonly [Form, Form])[]): Befehl {
+  private ersetzen(striche: readonly (readonly [Strich, Strich])[], gewaehlt: readonly (readonly [Form, Form])[]): Befehl {
+    // Linien außerhalb der Auswahl, die an einem bewegten Ende hängen, ziehen mit.
+    const formen = [...gewaehlt, ...mitziehenAlle(gewaehlt, this.blatt.formen)];
     if (!formen.length) return befehlErsetzen(striche);
     if (!striche.length) return befehlFormenErsetzen(formen);
     return befehlBuendel([befehlErsetzen(striche), befehlFormenErsetzen(formen)]);
@@ -1120,7 +1484,7 @@ export class Schreibflaeche implements Absichten {
   /** Die Stelle `y` (Blattpixel) zeigen: ihre Seite, so gerollt, dass `y` eine Zeile unter dem oberen Rand steht. */
   stelleZeigen(y: number): void {
     this.seiteZeigen(Math.floor(Math.max(0, y) / seitenHoehe(this.blatt)));
-    this.ansicht.y = -(y - this.blatt.papier.zeilenhoehe) * this.ansicht.z;
+    this.ansicht.y = -(y - zeilenRaster(this.blatt.papier).hoehe) * this.ansicht.z;
     this.klemmen();
     this.anwenden();
   }
@@ -1202,6 +1566,9 @@ export class Schreibflaeche implements Absichten {
     e.preventDefault();
     this.ausrollenAnhalten();
     const r = this.el.getBoundingClientRect();
+    // Über Lineal oder Geodreieck dreht das Rad die Hilfe (mit Umschalt in Zehntelgrad).
+    const richtung = Math.sign(e.deltaY || e.deltaX) as 1 | -1 | 0;
+    if (!e.ctrlKey && richtung && this.zeichenhilfe?.rad({ x: e.clientX - r.left, y: e.clientY - r.top }, richtung, e.shiftKey)) return;
     if (e.ctrlKey) {
       this.zoomen(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
       return;

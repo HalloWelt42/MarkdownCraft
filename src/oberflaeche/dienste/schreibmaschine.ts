@@ -7,6 +7,9 @@
  * geht auf oder zu, Leisten kommen oder gehen, das Fenster wird größer oder kleiner). Wer klickt, tippt oder selbst rollt, will an diese Stelle: Bis zur nächsten Eingabe bleibt die
  * Seite dann stehen. "Alles auswählen" rollt nicht ans Ende.
  *
+ * Mitschrift nutzt dasselbe Rollen mit der Lage "oben": Die Zeile steht dann knapp unter der Oberkante, an
+ * der Schreibkante unter der Vorlage, eine halbe Zeile Luft darüber, damit die vorige Zeile noch zu ahnen ist.
+ *
  * Ob die Schreibmaschine wirkt und wo die Schreibmarke steht, sagt der Aufrufer (`zustand/schreibansicht.ts`,
  * `schreibmarkeOrt`); hier stehen nur das Rechnen und das Rollen.
  */
@@ -28,11 +31,22 @@ export interface RollLage {
   hoechstens: number;
 }
 
-/** Rollstand, bei dem die Mitte der Zeile auf der Mitte des sichtbaren Teils steht, in den Grenzen des Bereichs. */
-export function zielRollstand(l: RollLage): number {
-  const zeileMitte = (l.zeile.oben + l.zeile.unten) / 2;
-  const sichtMitte = (l.sicht.oben + l.sicht.unten) / 2;
-  const ziel = l.rollstand + zeileMitte - sichtMitte;
+/** Wo die Zeile mit der Schreibmarke stehen bleibt: in der Mitte (Schreibmaschine) oder oben (Mitschrift). */
+export type ZeilenLage = 'mitte' | 'oben';
+
+/** Luft über der Zeile in der Lage "oben", in Zeilenhöhen. */
+const LUFT_OBEN = 0.5;
+
+/** Rollstand, bei dem die Zeile in ihrer Lage im sichtbaren Teil steht, in den Grenzen des Bereichs. */
+export function zielRollstand(l: RollLage, lage: ZeilenLage = 'mitte'): number {
+  let ziel: number;
+  if (lage === 'oben') {
+    ziel = l.rollstand + l.zeile.oben - l.sicht.oben - (l.zeile.unten - l.zeile.oben) * LUFT_OBEN;
+  } else {
+    const zeileMitte = (l.zeile.oben + l.zeile.unten) / 2;
+    const sichtMitte = (l.sicht.oben + l.sicht.unten) / 2;
+    ziel = l.rollstand + zeileMitte - sichtMitte;
+  }
   return Math.round(Math.min(Math.max(ziel, 0), Math.max(l.hoechstens, 0)));
 }
 
@@ -75,6 +89,8 @@ const NUR_ZUSATZ = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'Caps
 
 export interface SchreibmaschineQuellen {
   wirkt: () => boolean;
+  /** Lage der Zeile; ohne Angabe die Mitte. */
+  lage?: () => ZeilenLage;
   schreibmarke: () => Spanne | null;
 }
 
@@ -132,7 +148,7 @@ export function schreibmaschineBinden(bereich: HTMLElement, q: SchreibmaschineQu
     // Läuft eine Bewegung, steht die Zeile schon dort, wo der aktuelle Stand sie hinbringt; gerechnet wird vom Ziel aus.
     const versatz = bewegung ? ziel - bereich.scrollTop : 0;
     const zeileAmZiel = { oben: zeile.oben - versatz, unten: zeile.unten - versatz };
-    rollenNach(zielRollstand({ zeile: zeileAmZiel, sicht, rollstand, hoechstens: bereich.scrollHeight - bereich.clientHeight }));
+    rollenNach(zielRollstand({ zeile: zeileAmZiel, sicht, rollstand, hoechstens: bereich.scrollHeight - bereich.clientHeight }, q.lage?.() ?? 'mitte'));
   };
 
   const planen = () => {

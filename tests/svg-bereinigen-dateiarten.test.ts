@@ -10,6 +10,7 @@ import { svgPruefen } from '../src/integration/svg/pruefen';
 import { blattSchreiben } from '../src/handschrift/format/svg';
 import { neuesBlatt, strichGestuft } from '../src/handschrift/modell';
 import { TEXTE_SVG_PRUEFUNG } from '../src/texte/code-editor';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 /** Die Bereinigung vor (gemeinsame Instanz, ohne Regeln für Verweise). */
 function vorher(code: string): string {
@@ -38,7 +39,7 @@ const ZEICHNUNG = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://w
   + `<image x="1" y="1" width="10" height="10" xlink:href="data:image/png;base64,${PNG}" preserveAspectRatio="none"/></g></svg>`;
 
 function handschrift(): string {
-  const b = neuesBlatt({ art: 'liniert' });
+  const b = neuesBlatt(papierAusDatei({ art: 'liniert' }));
   b.fremd.push(`<image href="data:image/jpeg;base64,/9j/4AAQ" x="1" y="1" width="5" height="5"/>`);
   b.striche.push(strichGestuft({
     id: 's-1', werkzeug: 'fueller', farbe: 'text', staerke: 3.5, beginn: 1_764_700_000_000, ohneDruck: false,
@@ -66,12 +67,12 @@ describe('Bereinigung: Dateiarten der App bleiben, wie sie waren', () => {
     expect(sauber).toContain('>Hallo</text>');
   });
 
-  test('Handschrift: Papier als Muster, Striche und eingebettete Bilder bleiben', () => {
+  test('Handschrift: Papier, Striche und eingebettete Bilder bleiben', () => {
     const code = handschrift();
     const sauber = svgBereinigen(code);
     expect(sauber).toBe(vorher(code));
-    expect(sauber).toContain('fill="url(#kt-papier)"');
-    expect(sauber).toContain('<pattern id="kt-papier"');
+    expect(sauber).toMatch(/<rect width="800" height="1200" fill="#[0-9a-f]{6}"/);
+    expect(sauber).toMatch(/<g transform="scale\([0-9.]+\)"><g opacity="1"><line /);
     expect(sauber).toContain('href="data:image/jpeg;base64,/9j/4AAQ"');
     expect(sauber).toMatch(/<path id="s-1"[^>]* d="M/);
   });

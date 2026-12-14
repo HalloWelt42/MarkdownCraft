@@ -198,6 +198,11 @@ export interface VorschauAblage {
    * eigenen Dienstes holt dessen Anbindung). Ohne Können zeigt der Editor keinen Schalter.
    */
   kannHolen(art: VorschauArt, adresse?: string, anbindung?: string): boolean;
+  /**
+   * Gibt es in dieser Ausgabe überhaupt einen Weg zu holen? In Basic nie: Dort verspricht der Editor kein
+   * Bild, das später käme, und nennt nichts, was fehlt. Ohne Angabe ja.
+   */
+  readonly holenGibtEs?: boolean;
   /** Holt neu und legt ab; wirft einen Fehler mit verständlicher Meldung. */
   holen<A extends VorschauArt>(art: A, adresse: string, anbindung?: string): Promise<VorschauVon<A>>;
 }

@@ -187,7 +187,9 @@ describe('"+" hängt genau eine Seite an', () => {
     befehlSeiteAnfuegen().tun(b);
     const nachher = blattSchreiben(b);
     expect(nachher).toContain('"hoehe":2400');
-    expect(nachher.replaceAll('2400', '1200').replace(/height="[^"]*"/g, '')).toBe(vorher.replace(/height="[^"]*"/g, ''));
+    // Das Papier reicht über die neue Seite, es steht in der Zeile nach dem Kopf.
+    const ohnePapier = (t: string) => t.replace(/<\/metadata>\n[^\n]*\n/, '</metadata>\n').replace(/height="[^"]*"/g, '');
+    expect(ohnePapier(nachher.replaceAll('2400', '1200'))).toBe(ohnePapier(vorher));
   });
 });
 

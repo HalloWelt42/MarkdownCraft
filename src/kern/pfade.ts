@@ -15,6 +15,16 @@ export const HANDSCHRIFT_ENDUNG = '.handschrift.svg';
 export const HANDSCHRIFT_ORDNER = 'Handschrift';
 /** Datei, die einen Ordner zum Heft der Handschrift macht (Stufe 4; FORMAT.md, Abschnitt Handschrift). */
 export const HEFT_DATEI = 'heft.json';
+/** Datei, die einen Ordner zur Scanmappe macht (FORMAT.md, Abschnitt Scanmappe). */
+export const MAPPE_DATEI = 'mappe.json';
+/** Ordner, in dem neue Scanmappen entstehen. */
+export const SCAN_ORDNER = 'Scans';
+/** Datei, die einen Ordner zum Notizkalender macht (FORMAT.md, Abschnitt Notizkalender). */
+export const KALENDER_DATEI = 'kalender.json';
+/** Ordner, in dem neue Kalender entstehen. */
+export const KALENDER_ORDNER = 'Kalender';
+/** Bilddateien, die als Seite einer Scanmappe zählen. */
+export const SCAN_BILD_ENDUNGEN = ['.jpg', '.jpeg', '.png', '.webp'] as const;
 export const SEITEN_ENDUNGEN = ['.md', '.markdown', '.txt', HANDSCHRIFT_ENDUNG] as const;
 export const ORDNERSEITEN_NAMEN = ['index', 'readme'] as const;
 /**

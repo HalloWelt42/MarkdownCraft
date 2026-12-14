@@ -225,9 +225,10 @@ export class SyncDienst {
   }
 
   async datei(bereich: string, pfad: RelPfad, bekannt?: string): Promise<Ergebnis<DateiGelesen>> {
-    const kopf: Record<string, string> = bekannt ? { 'If-None-Match': `"${bekannt}"` } : {};
+    const kopf: Record<string, string> = { ...FEHLT_ALS_LEER, ...(bekannt ? { 'If-None-Match': `"${bekannt}"` } : {}) };
     const r = await this.anfrage(this.dateiWeg(bereich, 'datei', pfad), { kopf, pfad });
     if (!r.ok) return r;
+    if (fehltLeer(r.wert)) return schlecht('nicht_gefunden', pfad);
     if (r.wert.status === 304) return gut({ unveraendert: true });
     const fassung = fassungAusKopf(r.wert.headers.get('X-Klartext-Fassung') ?? r.wert.headers.get('ETag'));
     const daten = new Uint8Array(await this.lesen(r.wert, (a) => a.arrayBuffer()));
@@ -240,8 +241,9 @@ export class SyncDienst {
    * mit der ganzen Datei (Spiegel des Service Workers, ein Dienst ohne Bereiche), gilt deren Anfang.
    */
   async dateiAnfang(bereich: string, pfad: RelPfad, bytes: number): Promise<Ergebnis<{ daten: Uint8Array; fassung: string; groesse: number }>> {
-    const r = await this.anfrage(this.dateiWeg(bereich, 'datei', pfad), { kopf: { Range: `bytes=0-${Math.max(0, bytes - 1)}` }, pfad });
+    const r = await this.anfrage(this.dateiWeg(bereich, 'datei', pfad), { kopf: { ...FEHLT_ALS_LEER, Range: `bytes=0-${Math.max(0, bytes - 1)}` }, pfad });
     if (!r.ok) return r;
+    if (fehltLeer(r.wert)) return schlecht('nicht_gefunden', pfad);
     const fassung = fassungAusKopf(r.wert.headers.get('X-Klartext-Fassung') ?? r.wert.headers.get('ETag'));
     const daten = new Uint8Array(await this.lesen(r.wert, (a) => a.arrayBuffer()));
     if (!fassung) return schlecht('unbekannt', pfad, 'Antwort ohne Fassung');
@@ -400,6 +402,18 @@ export class SyncDienst {
     if (antwort.ok || antwort.status === 304) return gut(antwort);
     return fehlerAus(antwort, a.pfad);
   }
+}
+
+/**
+ * Eine fehlende Datei kommt als leere Antwort (204) statt als 404: Reihenfolge, Begriffe und Kommentare
+ * einer Seite fehlen oft, und jeder 404 stünde rot in der Konsole des Browsers. Ein älterer Dienst kennt die Kopfzeile
+ * nicht und antwortet weiter mit 404; beides heißt `nicht_gefunden`. Als Kopfzeile, damit die Adresse (Schlüssel des
+ * Spiegels im Service Worker) gleich bleibt.
+ */
+const FEHLT_ALS_LEER: Record<string, string> = { 'X-Klartext-Fehlt': 'leer' };
+
+function fehltLeer(antwort: Response): boolean {
+  return antwort.status === 204 && antwort.headers.get('X-Klartext-Fehlt') === 'leer';
 }
 
 /** `ursache` von `Getrennt`, wenn der Proxy eine neue Anmeldung verlangt. */

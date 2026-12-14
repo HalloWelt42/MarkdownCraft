@@ -10,10 +10,11 @@ import { heftLesen, heftNeu, heftSchreiben, heftZusammenfuehren, type HeftAngabe
 import { handschriftZusammenfuehren } from '../src/handschrift/zusammenfuehren';
 import { REIHENFOLGE_DATEI, reihenfolgeLesen, reihenfolgeText, reihenfolgeZusammenfuehren } from '../src/kern/seitenbaum';
 import { zusammenfuehrerFuer } from '../src/kern/zusammenfuehren';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 const s = (name: string) => `${name}.handschrift.svg`;
 const heft = (seiten: string[], aendern: (h: HeftAngaben) => void = () => {}): string => {
-  const h = heftNeu({ format: 'a5', lage: 'hoch', papier: 'liniert' }, seiten.map(s));
+  const h = heftNeu({ format: 'a5', lage: 'hoch', papier: papierAusDatei({ art: 'liniert' }) }, seiten.map(s));
   aendern(h);
   return heftSchreiben(h);
 };
@@ -77,12 +78,12 @@ describe('heft.json zweier Geräte zusammenführen', () => {
     });
     const fremd = heft(['a'], (h) => {
       h.fremd = { farbe: 'grau', neuer: 1 };
-      h.papier = { art: 'kariert', zeilenhoehe: h.papier.zeilenhoehe };
+      h.papier = papierAusDatei({ art: 'kariert' });
       h.format = 'a4';
     });
     const aus = heftZusammenfuehren(basis, eigen, fremd);
     const r = heftLesen(aus ?? '');
-    expect(r.ok && r.heft).toMatchObject({ symbol: '🧳', format: 'a4', papier: { art: 'kariert' }, fremd: { farbe: 'grau', neuer: 1 } });
+    expect(r.ok && r.heft).toMatchObject({ symbol: '🧳', format: 'a4', papier: { vorlage: 'kariert' }, fremd: { farbe: 'grau', neuer: 1 } });
     // Das neue Symbol steht an seiner Stelle wie beim Schreiben eines Hefts: vor den Seiten.
     expect(Object.keys(JSON.parse(aus ?? '{}'))).toEqual(['fassung', 'format', 'lage', 'papier', 'symbol', 'seiten', 'farbe', 'neuer']);
   });

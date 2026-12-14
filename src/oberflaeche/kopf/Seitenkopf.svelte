@@ -1,6 +1,6 @@
 <!--
   Seitenkopf (Höhe var(--kt-kopf), keine Linie): Leiste einblenden, Startseite, Pfad, Speicherzustand, Ansicht,
-  Gliederung, Kommentare, Seitenmenü. Bleibt stehen, während der Inhalt rollt. Je nach Breite (Aufteilung) stehen die
+  Teilung zum Abschreiben, Gliederung, Kommentare, Seitenmenü. Bleibt stehen, während der Inhalt rollt. Je nach Breite (Aufteilung) stehen die
   Ansichten mit Beschriftung, nur als Symbole oder, im schlanken Kopf des Telefons, im Seitenmenü. Passen die Zusätze
   (Netz, Speicherzustand, Ansicht, Gliederung, Kommentare) nicht neben den Mindestplatz des Pfads (gemessen), wandern sie
   ins Seitenmenü; ein Punkt am Menü zeigt dann den Zustand. Reicht es auch dann nicht, wandert das Haus als erster
@@ -30,6 +30,8 @@
   import Netzhinweis from './Netzhinweis.svelte';
   import { KopfPlatz } from './kopfplatz.svelte';
   import { schreibfeldUmschalten, stift, stiftImKopf } from '../zustand/schreibfeld.svelte';
+  import { abschreibenMoeglich } from '../zustand/abschreiben.svelte';
+  import TeilWahl from '../abschreiben/TeilWahl.svelte';
 
   const dok = $derived(dokumente.zustand.aktuell);
   const leisteOffen = $derived(leisteSichtbar());
@@ -78,6 +80,9 @@
         <Speicherzustand />
         {#if kopf !== 'schlank'}
           <AnsichtWahl beschriftet={kopf === 'voll'} />
+        {/if}
+        {#if abschreibenMoeglich()}
+          <TeilWahl beschriftet={kopf === 'voll'} />
         {/if}
         {#if stiftImKopf()}
         <button

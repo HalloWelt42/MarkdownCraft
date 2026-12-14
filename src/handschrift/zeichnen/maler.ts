@@ -130,6 +130,23 @@ export class Maler {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.stroke(pfad);
+    if (f.mass) this.massZeichnen(ctx, f.mass, farbe);
+  }
+
+  /** Längenangabe einer Linie: sehr dünn und blass in der Farbe der Linie, entlang der Linie. */
+  private massZeichnen(ctx: Ziel2D, m: NonNullable<FormDaten['mass']>, farbe: string): void {
+    if (typeof ctx.fillText !== 'function') return;
+    const alt = ctx.globalAlpha;
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    ctx.rotate((m.winkel * Math.PI) / 180);
+    ctx.font = `${VORGABEN.formen.massGewicht} ${m.groesse}px ${VORGABEN.formen.massSchrift}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = farbe;
+    ctx.globalAlpha = alt * VORGABEN.formen.massDeckung;
+    ctx.fillText(m.text, 0, 0);
+    ctx.restore();
   }
 
   private form(s: StrichDaten): Gezeichnet {
@@ -145,8 +162,10 @@ export class Maler {
   }
 
   /** Form eines laufenden Strichs (nie gemerkt: er ändert sich mit jedem Bild). */
-  malenLaufend(ctx: Ziel2D, s: StrichDaten, umriss: Umriss | null, teile: { umriss: Umriss; stufe: number }[] | null, massstab: number): void {
-    const f: Gezeichnet = teile ? { teile: teile.map((t) => ({ pfad: umrissPfad2d(t.umriss), stufe: t.stufe })) } : { pfad: umrissPfad2d(umriss ?? []) };
+  /** Laufender Strich: ein Umriss (Freihand), ein fertiger Pfad (Feder) oder Teile (Bleistift). */
+  malenLaufend(ctx: Ziel2D, s: StrichDaten, umriss: Umriss | string | null, teile: { umriss: Umriss; stufe: number }[] | null, massstab: number): void {
+    const pfad = typeof umriss === 'string' ? new Path2D(umriss) : umrissPfad2d(umriss ?? []);
+    const f: Gezeichnet = teile ? { teile: teile.map((t) => ({ pfad: umrissPfad2d(t.umriss), stufe: t.stufe })) } : { pfad };
     this.zeichnen(ctx, s, f, massstab);
   }
 

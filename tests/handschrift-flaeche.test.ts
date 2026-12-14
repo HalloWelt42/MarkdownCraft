@@ -7,6 +7,7 @@ import { blattLesen, blattSchreiben } from '../src/handschrift/format/svg';
 import { heftNeu, seiteNeu } from '../src/handschrift/heft';
 import { neuesBlatt } from '../src/handschrift/modell';
 import { Schreibflaeche } from '../src/oberflaeche/schreibseite/flaeche';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 let el: HTMLDivElement;
 let flaeche: Schreibflaeche;
@@ -121,7 +122,7 @@ describe('Gegenprüfung: feste Seite eines Hefts', () => {
     flaeche.zerstoeren();
     Object.defineProperty(el, 'clientWidth', { configurable: true, value: breite });
     Object.defineProperty(el, 'clientHeight', { configurable: true, value: 900 });
-    flaeche = new Schreibflaeche(el, seiteNeu(heftNeu({ format, lage, papier: 'liniert' })), { werkzeug: 'fueller', farbe: 'text', staerke: 3.5, radierer: 24 },
+    flaeche = new Schreibflaeche(el, seiteNeu(heftNeu({ format, lage, papier: papierAusDatei({ art: 'liniert' }) })), { werkzeug: 'fueller', farbe: 'text', staerke: 3.5, radierer: 24 },
       { geaendert, zustand: () => {}, hinweis: () => {} }, { lesen: false, mausZeichnet: false });
     return flaeche;
   }

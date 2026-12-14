@@ -15,6 +15,7 @@ from ..einstellungen import Einstellungen
 from ..rumpf import koerper_lesen
 from ..zugang.pruefung import SchluesselDep
 from .dienst import BegriffAntwort, BereichKurz, Geschrieben, Programmzugriff, Seite, SeitenKnoten, Suchergebnis
+from .kommentare import ZITAT_HOECHSTENS, TEXT_HOECHSTENS, KommentarGeschrieben, Kommentare
 
 
 class SeiteSchreiben(BaseModel):
@@ -26,6 +27,22 @@ class SeiteSchreiben(BaseModel):
 class SeiteAnlegen(BaseModel):
     pfad: str = Field(min_length=1)
     text: str
+
+
+class KommentarNeu(BaseModel):
+    zitat: str = Field(min_length=1, max_length=ZITAT_HOECHSTENS)
+    """Die Textstelle, wie sie lesbar in der Seite steht (ohne Markdown-Zeichen)."""
+    text: str = Field(min_length=1, max_length=TEXT_HOECHSTENS)
+    vorkommen: int = Field(1, ge=1, le=1000)
+    """Steht das Zitat mehrmals in der Seite: das wievielte (ab 1)."""
+
+
+class KommentarText(BaseModel):
+    text: str = Field(min_length=1, max_length=TEXT_HOECHSTENS)
+
+
+class KommentarErledigt(BaseModel):
+    erledigt: bool = True
 
 
 class Suche(BaseModel):
@@ -97,3 +114,41 @@ async def begriffe(bereich_id: str, s: SchluesselDep, z: ZugriffDep) -> list[Beg
 async def suchen(request: Request, s: SchluesselDep, z: ZugriffDep) -> Suchergebnis:
     anfrage = Suche.model_validate_json(await koerper_lesen(request, SUCHE_HOECHSTENS_BYTES, _ZU_GROSS))
     return await z.suchen(s, anfrage.anfrage, anfrage.bereich, anfrage.anzahl)
+
+
+# ---- Kommentare ----
+
+
+@router.get("/bereiche/{bereich_id}/kommentare", response_model=Kommentare, response_model_exclude_none=True)
+async def kommentare(bereich_id: str, pfad: PfadQuery, s: SchluesselDep, z: ZugriffDep) -> Kommentare:
+    return await z.kommentare(s, bereich_id, pfad)
+
+
+@router.post("/bereiche/{bereich_id}/kommentare", response_model=KommentarGeschrieben, status_code=201)
+async def kommentar_anlegen(bereich_id: str, pfad: PfadQuery, request: Request, s: SchluesselDep, z: ZugriffDep) -> KommentarGeschrieben:
+    anfrage = KommentarNeu.model_validate_json(await koerper_lesen(request, SUCHE_HOECHSTENS_BYTES, _ZU_GROSS))
+    return await z.kommentar_anlegen(s, bereich_id, pfad, anfrage.zitat, anfrage.text, anfrage.vorkommen)
+
+
+@router.post("/bereiche/{bereich_id}/kommentare/{kennung}/antworten", response_model=KommentarGeschrieben, status_code=201)
+async def kommentar_antworten(
+    bereich_id: str, kennung: str, pfad: PfadQuery, request: Request, s: SchluesselDep, z: ZugriffDep
+) -> KommentarGeschrieben:
+    anfrage = KommentarText.model_validate_json(await koerper_lesen(request, SUCHE_HOECHSTENS_BYTES, _ZU_GROSS))
+    return await z.kommentar_antworten(s, bereich_id, pfad, kennung, anfrage.text)
+
+
+@router.patch("/bereiche/{bereich_id}/kommentare/{kennung}", response_model=KommentarGeschrieben)
+async def kommentar_bearbeiten(
+    bereich_id: str, kennung: str, pfad: PfadQuery, request: Request, s: SchluesselDep, z: ZugriffDep
+) -> KommentarGeschrieben:
+    anfrage = KommentarText.model_validate_json(await koerper_lesen(request, SUCHE_HOECHSTENS_BYTES, _ZU_GROSS))
+    return await z.kommentar_bearbeiten(s, bereich_id, pfad, kennung, anfrage.text)
+
+
+@router.put("/bereiche/{bereich_id}/kommentare/{kennung}/erledigt", response_model=KommentarGeschrieben)
+async def kommentar_erledigen(
+    bereich_id: str, kennung: str, pfad: PfadQuery, request: Request, s: SchluesselDep, z: ZugriffDep
+) -> KommentarGeschrieben:
+    anfrage = KommentarErledigt.model_validate_json(await koerper_lesen(request, SUCHE_HOECHSTENS_BYTES, _ZU_GROSS) or b"{}")
+    return await z.kommentar_erledigen(s, bereich_id, pfad, kennung, anfrage.erledigt)

@@ -74,7 +74,7 @@
   const mitKommentaren = $derived(eng && kommentareMoeglich());
   /** Schalter der Schreibansicht: Titel, Symbol, Kürzel und Zustand kommen aus dem Befehlsregister. */
   const schreibSchalter = $derived(
-    textSeiteZuSehen() ? ['ansicht.fokus', 'ansicht.schreibmaschine'].flatMap((id) => befehl(id) ?? []) : [],
+    textSeiteZuSehen() ? ['ansicht.fokus', 'ansicht.schreibmaschine', 'ansicht.abschreiben'].flatMap((id) => befehl(id) ?? []).filter((b) => !b.verfuegbar || b.verfuegbar()) : [],
   );
   // Breite: Textbreite der Darstellung, Voll und, wo sie etwas bewirkt, angepasst je Seite.
   const breite = $derived(breitenArt());

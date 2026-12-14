@@ -5,6 +5,7 @@
 import type { Editor } from '@tiptap/core';
 import { MarkdownBruecke, type ErneuernPruefung, type MarkedKern } from '../markdown';
 import { wikiTextKodieren } from './erweiterungen/basis/links';
+import { emojiAlsText } from './erweiterungen/medien/emoji';
 
 export function markdownBruecke(editor: Editor, kern: MarkedKern, erneuern?: Readonly<Record<string, ErneuernPruefung>>): MarkdownBruecke {
   return new MarkdownBruecke({
@@ -14,5 +15,6 @@ export function markdownBruecke(editor: Editor, kern: MarkedKern, erneuern?: Rea
     rohblock: 'rohblock',
     erneuern,
     textKodierung: wikiTextKodieren,
+    knotenAlsText: emojiAlsText,
   });
 }

@@ -24,14 +24,29 @@ export interface AusgabeAktionen {
   abbrechen(): void;
   schliessen(): void;
   zurZeile(zeile: number): void;
+  /** Kopiert den Text in die Zwischenablage; false, wenn das nicht ging. */
+  kopieren(text: string): Promise<boolean>;
+  /** Fügt den Text als eigenen Block unter dem Codeblock ins Dokument; null, wenn das Dokument nur gelesen wird. */
+  uebernehmen: ((text: string) => void) | null;
 }
 
-/** Ruhige Fläche unter dem Codeblock: Lauf, Ausgabe, Hinweise gedimmt, Fehler mit Zeile, Laufzeit. */
+const KOPIERT_ANZEIGE_MS = 2000;
+
+/**
+ * Fläche unter dem Codeblock wie eine Konsole: Kopf mit Lauf, Laufzeit und Knöpfen, darunter die Ausgabe in
+ * einem begrenzten Fenster, das innen rollt und am Ende steht wie ein Terminal; am unteren Rand lässt es sich größer
+ * ziehen. Einklappen lässt nur den Kopf mit der Zeilenzahl stehen. Was print() ausgab, lässt sich kopieren oder als
+ * Textblock unter den Code übernehmen; Hinweise und Fehler bleiben Anzeige.
+ */
 export class CodeAusgabe {
   readonly dom: HTMLElement;
   private readonly status: HTMLElement;
+  private readonly umfang: HTMLElement;
   private readonly rechts: HTMLElement;
   private readonly inhalt: HTMLElement;
+  private eingeklappt = false;
+  private text = '';
+  private kopiertZeit: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly aktionen: AusgabeAktionen) {
     this.dom = element('div', 'kt-code-ausgabe kt-nicht-drucken', { role: 'status', 'aria-live': 'polite' });
@@ -39,21 +54,30 @@ export class CodeAusgabe {
     const kopf = element('div', 'kt-code-ausgabe-kopf');
     const titel = element('span', 'kt-code-ausgabe-titel');
     titel.append(symbol('fa-solid fa-terminal'), document.createTextNode(T.ausgabe));
+    this.umfang = element('span', 'kt-code-ausgabe-umfang');
     this.status = element('span', 'kt-code-ausgabe-status');
     this.rechts = element('span', 'kt-code-ausgabe-aktionen');
-    kopf.append(titel, this.status, this.rechts);
+    kopf.append(titel, this.umfang, this.status, this.rechts);
     this.inhalt = element('div', 'kt-code-ausgabe-inhalt');
     this.dom.append(kopf, this.inhalt);
   }
 
+  /** Räumt die Anzeige "kopiert" ab; der Codeblock ruft es beim Abbau. */
+  abbauen(): void {
+    clearTimeout(this.kopiertZeit);
+  }
+
   laeuft(): void {
     this.dom.classList.add('laeuft');
+    this.text = '';
+    this.umfang.textContent = '';
     this.status.replaceChildren(symbol('fa-solid fa-circle-notch fa-spin'), document.createTextNode(T.laeuft));
     this.rechts.replaceChildren(textKnopf(T.abbrechen, () => this.aktionen.abbrechen()));
     this.inhalt.replaceChildren();
   }
 
   ergebnis(lauf: CodeLauf): void {
+    this.text = lauf.ausgabe ?? '';
     this.fertig(T.laufzeit(lauf.laufzeitMs));
     const teile: HTMLElement[] = [];
     if (lauf.ausgabe) teile.push(this.block('pre', 'kt-code-ausgabe-text', lauf.ausgabe));
@@ -64,6 +88,10 @@ export class CodeAusgabe {
     else if (lauf.fehler) teile.push(this.fehlerBlock(lauf.fehler, lauf.fehlerzeile));
     if (!teile.length) teile.push(this.block('div', 'kt-code-ausgabe-hinweis', T.keineAusgabe));
     this.inhalt.replaceChildren(...teile);
+    const zeilen = [lauf.ausgabe, lauf.hinweise].filter(Boolean).reduce((summe, teil) => summe + teil.replace(/\n$/, '').split('\n').length, 0);
+    this.umfang.textContent = lauf.ausgabe || lauf.hinweise ? T.ausgabeZeilen(zeilen) : '';
+    // Wie im Terminal: das Ende steht im Blick, dort stehen Ergebnis und Fehler.
+    this.inhalt.scrollTop = this.inhalt.scrollHeight;
   }
 
   /** Fehler vor dem Lauf (Anbindung, Netz): Meldung in Klartext. */
@@ -80,7 +108,51 @@ export class CodeAusgabe {
   private fertig(status: string): void {
     this.dom.classList.remove('laeuft');
     this.status.textContent = status;
-    this.rechts.replaceChildren(symbolKnopf('fa-solid fa-xmark', T.ausgabeSchliessen, () => this.aktionen.schliessen()));
+    const knoepfe: HTMLElement[] = [];
+    if (this.text) {
+      const kopieren = symbolKnopf('fa-regular fa-copy', T.ausgabeKopieren, () => void this.kopieren(kopieren));
+      kopieren.classList.add('kt-code-ausgabe-kopieren');
+      knoepfe.push(kopieren);
+      const uebernehmen = this.aktionen.uebernehmen;
+      if (uebernehmen) {
+        const knopf = symbolKnopf('fa-solid fa-file-import', T.ausgabeUebernehmen, () => uebernehmen(this.text));
+        knopf.classList.add('kt-code-ausgabe-uebernehmen');
+        knoepfe.push(knopf);
+      }
+    }
+    const klappen = symbolKnopf('fa-solid fa-chevron-up', T.ausgabeEinklappen, () => this.klappen(klappen));
+    klappen.classList.add('kt-code-ausgabe-klappen');
+    knoepfe.push(klappen, symbolKnopf('fa-solid fa-xmark', T.ausgabeSchliessen, () => this.aktionen.schliessen()));
+    this.rechts.replaceChildren(...knoepfe);
+    this.klappenZeigen(klappen);
+  }
+
+  private klappen(knopf: HTMLButtonElement): void {
+    this.eingeklappt = !this.eingeklappt;
+    this.klappenZeigen(knopf);
+  }
+
+  private klappenZeigen(knopf: HTMLButtonElement): void {
+    this.dom.classList.toggle('eingeklappt', this.eingeklappt);
+    const titel = this.eingeklappt ? T.ausgabeAufklappen : T.ausgabeEinklappen;
+    knopf.title = titel;
+    knopf.setAttribute('aria-label', titel);
+    knopf.setAttribute('aria-expanded', String(!this.eingeklappt));
+    knopf.querySelector('i')?.classList.toggle('fa-rotate-180', this.eingeklappt);
+  }
+
+  private async kopieren(knopf: HTMLButtonElement): Promise<void> {
+    if (!(await this.aktionen.kopieren(this.text))) return;
+    const zeichen = knopf.querySelector('i');
+    zeichen?.classList.replace('fa-copy', 'fa-check');
+    zeichen?.classList.replace('fa-regular', 'fa-solid');
+    knopf.title = T.kopiert;
+    clearTimeout(this.kopiertZeit);
+    this.kopiertZeit = setTimeout(() => {
+      zeichen?.classList.replace('fa-check', 'fa-copy');
+      zeichen?.classList.replace('fa-solid', 'fa-regular');
+      knopf.title = T.ausgabeKopieren;
+    }, KOPIERT_ANZEIGE_MS);
   }
 
   private block(tag: 'pre' | 'div', klasse: string, text: string): HTMLElement {

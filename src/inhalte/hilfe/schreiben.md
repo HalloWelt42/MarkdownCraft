@@ -137,12 +137,19 @@ Am Mac geht auch Control und Klick. Mit der Taste für das Kontextmenü oder `Sh
 
 <!-- deckt: befehl:format.zeichen.fett, befehl:format.zeichen.kursiv, befehl:format.zeichen.unterstrichen, befehl:format.zeichen.durchgestrichen, befehl:format.zeichen.code, befehl:format.zeichen.hochgestellt, befehl:format.zeichen.tiefgestellt, befehl:format.link, befehl:format.entfernen, befehl:format.block.text, befehl:format.block.ueberschrift1, befehl:format.block.ueberschrift2, befehl:format.block.ueberschrift3, befehl:format.block.aufzaehlung, befehl:format.block.nummeriert, befehl:format.block.aufgaben, befehl:format.block.zitat, befehl:format.block.code, befehl:format.block.hinweisbox, befehl:format.block.aufklapper, befehl:format.ausrichtung.left, befehl:format.ausrichtung.center, befehl:format.ausrichtung.right, befehl:format.ausrichtung.justify -->
 
+<!-- ausgabe: pro -->
 Alles zum Formatieren und Einfügen findest du auch in den Befehlen (`Mod+Shift+P`) und in der App oben im Menü unter Bearbeiten. Beides wirkt an der Stelle, an der der Cursor im Text steht.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Alles zum Formatieren und Einfügen findest du auch in den Befehlen (`Mod+Shift+P`). Sie wirken an der Stelle, an der der Cursor im Text steht.
+<!-- /ausgabe -->
 
 - Die Formate heißen wie im Menü über markiertem Text, etwa "Fett", "Hochgestellt", "Link" und "Formatierung entfernen".
 - Blöcke wandelst du mit "Block: Überschrift 1", "Block: Zitat" und so weiter um. Mit "Ausrichtung: Mitte" richtest du einen Absatz aus.
 - Mit "Einfügen" und dem Namen fügst du ein, was im Slash-Menü steht, etwa "Einfügen: Tabelle" oder "Einfügen: Bild". Text, Überschriften und Listen findest du unter "Block".
+<!-- ausgabe: pro -->
 - Im Menü der App stehen sie unter "Format" und "Einfügen", Blöcke und Ausrichtung als eigene Untermenüs. Ein Haken zeigt, welches Format und welcher Block an der Stelle gesetzt ist.
+<!-- /ausgabe -->
 - Die Befehle gehen nur beim Bearbeiten und nur, solange der Cursor im Text steht. Schreibst du gerade im Titel oder in einem anderen Feld, ändern sie den Text nicht. Die Tastenkürzel dazu stehen unter [[Tastenkürzel#im-text-format|Im Text: Format]].
 
 ## Rückgängig und Wiederholen

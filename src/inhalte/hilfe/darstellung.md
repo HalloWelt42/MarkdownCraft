@@ -62,7 +62,12 @@ Wähl die Dichte im Fenster "Darstellung" unter "Dichte" oder in den Befehlen, e
 ## Schrift
 <!-- deckt: befehl:ansicht.schrift.sans, befehl:ansicht.schrift.serif, befehl:ansicht.schrift.mono -->
 
+<!-- ausgabe: pro -->
 Im Fenster "Darstellung" wählst du unter "Schrift" die Schrift für den Text deiner Seiten: Sans, Serif oder Mono. In den Befehlen heißen sie "Schrift: Sans", "Schrift: Serif" und "Schrift: Mono", in der App stehen sie im Menü Ansicht unter Darstellung und Schrift. Die Oberfläche bleibt in Sans, und Code steht immer in Mono.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Im Fenster "Darstellung" wählst du unter "Schrift" die Schrift für den Text deiner Seiten: Sans, Serif oder Mono. In den Befehlen heißen sie "Schrift: Sans", "Schrift: Serif" und "Schrift: Mono". Die Oberfläche bleibt in Sans, und Code steht immer in Mono.
+<!-- /ausgabe -->
 
 ## Schriftgröße
 <!-- deckt: befehl:ansicht.schriftGroesser, befehl:ansicht.schriftKleiner, befehl:ansicht.schriftStandard -->
@@ -86,7 +91,12 @@ Wähl die Breite im Fenster "Darstellung" unter "Textbreite" oder in den Befehle
 
 MarkdownCraft gibt es auf Deutsch und auf Englisch. Am Anfang steht die Sprache auf "System": MarkdownCraft nimmt dann die erste Sprache, die dein Browser oder dein Gerät anbietet. Ist keine der beiden dabei, erscheint MarkdownCraft auf Englisch.
 
+<!-- ausgabe: pro -->
 Wähl die Sprache im Fenster "Darstellung" unter "Sprache", in den Befehlen ("Sprache: Deutsch", "Sprache: English") oder in der App im Menü Ansicht unter Darstellung und Sprache. Jede Sprache steht dort in ihrem eigenen Namen, damit du sie auch findest, wenn du die andere nicht liest.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Wähl die Sprache im Fenster "Darstellung" unter "Sprache" oder in den Befehlen ("Sprache: Deutsch", "Sprache: English"). Jede Sprache steht dort in ihrem eigenen Namen, damit du sie auch findest, wenn du die andere nicht liest.
+<!-- /ausgabe -->
 
 - Nach dem Wechsel lädt MarkdownCraft neu, damit alle Menüs und Texte in der neuen Sprache erscheinen. Ist noch etwas nicht gespeichert oder ein Dialog offen, sagt MarkdownCraft Bescheid. Dann speicherst du oder schließt den Dialog und wählst die Sprache noch einmal.
 - Auch die Hilfe, Datum und Uhrzeit, Zahlen und die Sortierung richten sich nach der Sprache.
@@ -103,7 +113,12 @@ Jede Seite kann ihre eigene Breite haben. Öffne das Seitenmenü mit den drei Pu
 
 Mit dem Befehl "Volle Breite ein/aus" schaltest du die offene Seite zwischen "Voll" und deiner Textbreite um.
 
+<!-- ausgabe: pro -->
 - Die Breite gilt nur für diese Seite. MarkdownCraft merkt sie sich in diesem Browser beziehungsweise in der App auf diesem Rechner, die Datei bleibt unverändert. Beim Umbenennen und Verschieben bleibt sie erhalten.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Die Breite gilt nur für diese Seite. MarkdownCraft merkt sie sich in diesem Browser, die Datei bleibt unverändert. Beim Umbenennen und Verschieben bleibt sie erhalten.
+<!-- /ausgabe -->
 - Seiten, für die du nichts gewählt hast, richten sich nach der Textbreite aus der Darstellung, auch wenn du sie später änderst.
 
 ## Angepasste Breite
@@ -156,6 +171,21 @@ Drück `Mod+Alt+S` oder wähl im Seitenmenü unter "Ansicht" den Eintrag "Schrei
 - Wenn du klickst, tippst oder selbst rollst, bleibt die Seite stehen, bis du weiterschreibst.
 - Fokus und Schreibmaschine gehen einzeln oder zusammen, und MarkdownCraft merkt sich beide.
 
+## Abschreiben
+<!-- deckt: befehl:ansicht.abschreiben -->
+
+Willst du eine Handschrift abtippen, teilst du den Bildschirm. Oben oder links steht die Handschrift als Vorlage, darunter oder daneben deine Seite. Beide rollst du für sich, und ein gelbes Lineal zeigt dir die Zeile der Vorlage, die gerade dran ist.
+
+Tipp auf das Symbol mit dem lesenden Menschen oben im Kopf der Seite oder wähl im Seitenmenü "Abschreiben". In den Befehlen heißt der Eintrag "Abschreiben ein/aus". Beim ersten Mal wählst du die Vorlage, ein Blatt, einen Stapel oder ein Heft. Über ihren Namen über der Vorlage wechselst du sie später.
+
+- Untereinander steht die Vorlage oben. Mit der Mitschrift bleibt die Zeile, in der du tippst, immer direkt unter der gelben Schreibkante, und der Text rollt darunter weiter, wie früher in der Schule.
+- Nebeneinander gibt es am Rechner, wenn das Fenster breit genug ist. Mit den Pfeilen am Trenner tauschst du die Seiten, und durch Ziehen am Trenner verteilst du den Platz.
+- Mit "Mitlaufen" rückt das Lineal bei jeder neuen Zeile im Text eine Zeile weiter, und die Vorlage rollt mit. Du musst also nicht in die Vorlage greifen.
+- `Alt` mit Pfeil hoch oder runter bewegt nur das Lineal, die Schreibmarke bleibt, wo sie ist. Die Pfeile unten links tun dasselbe, und ein Tipp in die Vorlage setzt das Lineal auf diese Zeile.
+- Das Lineal überspringt leere Zeilen. Am Ende eines Blatts geht es im Stapel oder Heft auf das nächste Blatt weiter.
+- Mit Minus und Plus vergrößerst du die Vorlage, das Lineal schaltest du mit dem Knopf daneben aus.
+- Auf dem Telefon gibt es keine Teilung. MarkdownCraft merkt sich die Art der Teilung, die Größe und die Schalter.
+
 ## Tabs
 <!-- deckt: befehl:ansicht.tabs -->
 
@@ -169,7 +199,12 @@ Du schaltest sie in den Einstellungen (`Mod+,`) im Tab "Editor" mit "Seiten in T
 - Ein Tab schließt mit dem Kreuz, mit einem Klick mit dem Mausrad oder mit Entf, wenn er den Fokus hat. Schließt du den Tab der offenen Seite, kommt der Tab daneben.
 - Die Reihenfolge änderst du, indem du einen Tab zur Seite ziehst. Mit dem Finger hältst du ihn vorher kurz fest. Esc bricht das Ziehen ab.
 - MarkdownCraft merkt sich die Tabs für jeden Bereich, auch nach dem Neuladen. Benennst du eine Seite um oder verschiebst sie, wandert ihr Tab mit, auch wenn Tabs gerade aus sind. Legst du sie in den Papierkorb, verschwindet auch ihr Tab. Gibt es eine Seite nicht mehr, wenn du den Bereich wieder öffnest, fehlt auch ihr Tab.
+<!-- ausgabe: pro -->
 - Benennt jemand auf einem anderen Gerät eine Seite um oder verschiebt sie, wandert ihr Tab ebenso mit. Verschwindet eine Seite auf anderem Weg, etwa dort im Papierkorb oder im Dateimanager, schließt ihr Tab, und eine Meldung sagt dir, welcher. Die Seite, die du gerade offen hast, bleibt dabei stehen.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Verschwindet eine Seite auf anderem Weg, etwa im Dateimanager, schließt ihr Tab, und eine Meldung sagt dir, welcher. Die Seite, die du gerade offen hast, bleibt dabei stehen.
+<!-- /ausgabe -->
 - Lässt sich eine Seite nicht öffnen, bleibt die offene Seite stehen, und MarkdownCraft sagt dir, woran es lag.
 - Offen ist immer nur die Seite, die du siehst. Wechselst du den Tab, speichert MarkdownCraft vorher. Ist automatisches Speichern aus, fragt MarkdownCraft nach, und ein Punkt am Tab zeigt, dass noch etwas nicht gespeichert ist.
 - Im Fokus tritt die Leiste mit dem Kopf der Seite zurück.
@@ -186,12 +221,27 @@ Die Lesezeit rechnet MarkdownCraft mit 200 Wörtern je Minute. Liest du schnelle
 ## Enger Kopf
 <!-- deckt: -->
 
+<!-- ausgabe: pro -->
 Wenn nicht alles in den Kopf der Seite passt, etwa auf dem Telefon oder mit großer Schrift, wandern Netz, Speicherzustand, Ansicht, Gliederung und Kommentare ins Seitenmenü. Im Kopf bleiben die Taste für die Seitenleiste, das Haus, der Pfad und das Seitenmenü. Es wird nichts abgeschnitten.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Wenn nicht alles in den Kopf der Seite passt, etwa auf dem Telefon oder mit großer Schrift, wandern Speicherzustand, Ansicht, Gliederung und Kommentare ins Seitenmenü. Im Kopf bleiben die Taste für die Seitenleiste, das Haus, der Pfad und das Seitenmenü. Es wird nichts abgeschnitten.
+<!-- /ausgabe -->
 
 - Wenn der Platz auch dann nicht für den Titel der Seite reicht, etwa bei 320 px mit der größten Schrift, wandert auch das Haus ins Seitenmenü. "Zur Startseite" steht dann ganz oben im Seitenmenü.
 - Wird es noch enger, zeigt der Pfad nur noch den Titel der offenen Seite, ohne die drei Punkte davor. Die Seiten darüber erreichst du dann über die Seitenleiste.
+<!-- ausgabe: pro -->
 - Ein kleiner Punkt am Seitenmenü zeigt, dass es etwas zu wissen gibt. Grau ist er, solange gespeichert wird, kein Netz da ist oder etwas vorgemerkt ist. In der Akzentfarbe ist er bei "Nicht gespeichert", "Anmelden", "Neue Version" oder "zu klären", rot bei einem Fehler oder Konflikt. Wenn alles gespeichert und verbunden ist, ist kein Punkt da.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Ein kleiner Punkt am Seitenmenü zeigt, dass es etwas zu wissen gibt. Grau ist er, solange gespeichert wird. In der Akzentfarbe ist er bei "Nicht gespeichert" oder "Neue Version", rot bei einem Fehler oder Konflikt. Wenn alles gespeichert ist, ist kein Punkt da.
+<!-- /ausgabe -->
+<!-- ausgabe: pro -->
 - Oben im Seitenmenü stehen dann je nach Lage "Zur Startseite", "Ohne Netz", der Speicherzustand und Tasten wie "Speichern" oder "Lösen", darunter Ansicht, "Gliederung" und "Kommentare". Tipp auf einen Zustand, dann nennt MarkdownCraft dir die Ursache.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Oben im Seitenmenü stehen dann je nach Lage "Zur Startseite", der Speicherzustand und Tasten wie "Speichern" oder "Lösen", darunter Ansicht, "Gliederung" und "Kommentare". Tipp auf einen Zustand, dann nennt MarkdownCraft dir die Ursache.
+<!-- /ausgabe -->
 - Ob es eng ist, misst MarkdownCraft am Kopf selbst, bei jeder Schrift, Dichte und Fensterbreite. Sobald wieder Platz ist, etwa wenn du das Gerät quer drehst, steht alles wieder im Kopf.
 
 ## Meldungen

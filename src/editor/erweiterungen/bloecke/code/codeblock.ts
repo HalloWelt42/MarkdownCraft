@@ -184,19 +184,51 @@ class CodeAnsicht implements NodeView {
 
   private ausgabeHolen(): CodeAusgabe {
     if (!this.ausgabe) {
-      this.ausgabe = new CodeAusgabe({
+      const ausgabe = new CodeAusgabe({
         abbrechen: () => this.lauf?.abort(),
         schliessen: () => this.ausgabeSchliessen(),
         zurZeile: (zeile) => this.zurZeile(zeile),
+        kopieren: (text) => this.inZwischenablage(text),
+        uebernehmen: this.editor.isEditable ? (text) => this.ausgabeUebernehmen(text) : null,
       });
-      this.dom.append(this.ausgabe.dom);
+      beimAbbau(this.abbau.signal, () => ausgabe.abbauen());
+      this.ausgabe = ausgabe;
+      this.dom.append(ausgabe.dom);
     }
     return this.ausgabe;
+  }
+
+  /**
+   * Ausgabe als eigener Textblock (Sprache `text`) direkt unter dem Codeblock. Ein Zeilenende am Schluss,
+   * wie print() es anhängt, fällt weg; der neue Block ist ein gewöhnlicher Codeblock und landet so in der Datei.
+   */
+  private ausgabeUebernehmen(text: string): void {
+    const pos = this.getPos();
+    const typ = this.editor.state.schema.nodes.codeBlock;
+    const inhalt = text.replace(/\n$/, '');
+    if (pos == null || !typ || !inhalt || !this.editor.isEditable) return;
+    const nach = pos + this.node.nodeSize;
+    const knoten = typ.create({ language: 'text' }, this.editor.state.schema.text(inhalt));
+    const tr = this.editor.state.tr.insert(nach, knoten);
+    tr.setSelection(TextSelection.create(tr.doc, nach + 1 + inhalt.length)).scrollIntoView();
+    this.editor.view.dispatch(tr);
+    this.editor.view.focus();
+  }
+
+  private async inZwischenablage(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      this.kontext.melden(T.kopierenFehler, 'fehler');
+      return false;
+    }
   }
 
   private ausgabeSchliessen(): void {
     this.lauf?.abort();
     this.lauf = null;
+    this.ausgabe?.abbauen();
     this.ausgabe?.dom.remove();
     this.ausgabe = null;
     this.ausfuehrenZeigen();

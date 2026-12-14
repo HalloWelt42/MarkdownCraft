@@ -2,6 +2,7 @@
  * Dateiauswahl über ein verstecktes Dateifeld und Herunterladen über einen versteckten Link.
  * Beides muss aus einer Nutzergeste (Klick) kommen.
  */
+import { anzeigeErlaubt, quelleErlaubt } from '../../../../kern/extern';
 
 export interface DateiwahlAngaben {
   /** Wert für `accept`, etwa "image/*"; leer = alle Dateien. */
@@ -34,6 +35,8 @@ export function dateienWaehlen(angaben: DateiwahlAngaben): Promise<File[]> {
 
 /** Lädt eine Datei über ihre Anzeigeadresse herunter. */
 export function herunterladen(adresse: string, dateiname: string): void {
+  // Nie `javascript:` oder andere fremde Schemata als Ziel eines Links.
+  if (!anzeigeErlaubt(adresse) && !quelleErlaubt(adresse)) return;
   const link = document.createElement('a');
   link.href = adresse;
   link.download = dateiname;

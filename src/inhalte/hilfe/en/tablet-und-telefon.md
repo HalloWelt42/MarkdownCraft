@@ -6,8 +6,11 @@ reihenfolge: 80
 MarkdownCraft runs on the tablet, portrait and landscape, and on the phone. Everything works with your finger, you don't need a mouse. How to write with the stylus is covered in [[Handwriting]].
 <!-- ausgabe: pro -->
 Writing with the stylus instead of the keyboard is covered in [[Stylus instead of keyboard]].
+How to work away from home without your home network is described under [[Offline]].
 <!-- /ausgabe -->
-How to work away from your home network is covered in [[Offline]].
+<!-- ausgabe: basic -->
+How to work offline is described under [[Offline]].
+<!-- /ausgabe -->
 
 ## On the home screen
 

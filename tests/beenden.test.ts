@@ -25,6 +25,7 @@ import { dokumente } from '../src/kern/dokument.svelte';
 import { einstellungen, zuruecksetzen } from '../src/kern/einstellungen.svelte';
 import { VerzoegertesAblegen } from '../src/kern/verzoegert-ablegen';
 import { beendenFreigeben } from '../src/oberflaeche/dienste/aktionen';
+import { T } from '../src/texte/huelle';
 import { BEENDEN_EREIGNIS, beendenAnbinden, type BeendenAnfrage } from '../src/oberflaeche/tauri/beenden';
 import { dialoge } from '../src/oberflaeche/zustand/dialoge.svelte';
 import { sitzung } from '../src/oberflaeche/zustand/sitzung.svelte';
@@ -123,6 +124,24 @@ describe('Vor dem Beenden der Desktop-App', () => {
     expect(Date.now() - beginn).toBeGreaterThanOrEqual(FRIST_MS - 20);
     const offen = dialoge.offen;
     if (offen?.art !== 'bestaetigen') throw new Error('keine Rückfrage');
+    // Das Speichern läuft noch: die Frage sagt das, statt einen Fehler zu behaupten.
+    expect(offen.anfrage.titel).toBe(T.schliessen.laeuftFrage);
+    expect(offen.anfrage.text).toBe(T.schliessen.laeuftText);
+    dialoge.offen = null;
+    offen.antwort(false);
+    expect(await frei).toBe(false);
+  });
+
+  it('scheitert das Sichern innerhalb der Frist, sagt die Rückfrage, dass nicht gespeichert wurde', async () => {
+    await seiteA();
+    sitzung.editor!.tiptap.commands.insertContentAt(sitzung.editor!.tiptap.state.doc.content.size - 1, ' Neu');
+    vi.spyOn(dokumente, 'sichernWennAutomatisch').mockResolvedValue(undefined);
+    const frei = beendenFreigeben(FRIST_MS);
+    await vi.waitFor(() => expect(dialoge.offen?.art).toBe('bestaetigen'), { timeout: 2000 });
+    const offen = dialoge.offen;
+    if (offen?.art !== 'bestaetigen') throw new Error('keine Rückfrage');
+    expect(offen.anfrage.titel).toBe(T.schliessen.frage);
+    expect(offen.anfrage.text).toBe(T.schliessen.text);
     dialoge.offen = null;
     offen.antwort(false);
     expect(await frei).toBe(false);

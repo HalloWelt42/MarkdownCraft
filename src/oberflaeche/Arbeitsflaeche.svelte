@@ -7,6 +7,8 @@
   Stift steht an derselben Stelle das Schreibfeld. Mit "Seiten in Tabs öffnen" steht über allem die
   Tab-Leiste. Im Fokus treten Tab-Leiste und Kopf zurück und erscheinen, wenn der Zeiger über sie fährt oder die
   Tastatur hineinführt; Werkzeugleiste und Statusleiste fehlen, nur der Text bleibt.
+  Zum Abschreiben teilt sich der Platz unter dem Kopf: Vorlage aus Handschrift neben oder über der Seite,
+  dazwischen der Trenner, darunter der Fuß mit dem Lineal.
 -->
 <script lang="ts">
   import Werkzeugleiste from '../editor/menues/Werkzeugleiste.svelte';
@@ -17,7 +19,7 @@
   import { T } from '../texte/huelle';
   import { anzeige } from './zustand/anzeige.svelte';
   import { sitzung } from './zustand/sitzung.svelte';
-  import { gliederungSichtbar, gliederungZeigen, kommentareSichtbar, leisteSichtbar, leisteZeigen } from './zustand/flaechen';
+  import { gliederungSichtbar, gliederungZeigen, kommentareSichtbar, leisteSichtbar, leisteZeigen, ganzseitig } from './zustand/flaechen';
   import * as aktion from './dienste/aktionen';
   import Seitenkopf from './kopf/Seitenkopf.svelte';
   import TabLeiste from './kopf/TabLeiste.svelte';
@@ -29,6 +31,8 @@
   import FesterEditor from './bausteine/FesterEditor.svelte';
   import Begriffe from './begriffe/Begriffe.svelte';
   import HandschriftUebersicht from './handschrift/Uebersicht.svelte';
+  import ScanMappe from './scan/ScanMappe.svelte';
+  import Uebersicht from './uebersicht/Uebersicht.svelte';
   import Tastaturleiste from './seite/Tastaturleiste.svelte';
   import Schreibfeld from './seite/Schreibfeld.svelte';
   import { tastatur } from './zustand/tastatur.svelte';
@@ -38,6 +42,13 @@
   import { ART_SYMBOL, artKlasse } from './logik/arten';
   import { fokusWirkt } from './zustand/schreibansicht';
   import { hintergrundSchliesst, meldungenAusweichen, RAHMEN_UNTEN } from './bausteine/schicht.svelte';
+  import { onMount } from 'svelte';
+  import Vorlage from './abschreiben/Vorlage.svelte';
+  import VorlageWahl from './abschreiben/VorlageWahl.svelte';
+  import Trenner from './abschreiben/Trenner.svelte';
+  import AbschreibFuss from './abschreiben/AbschreibFuss.svelte';
+  import { abschreibenAktiv, abschreibenMoeglich, abschrift, mitschriftWirkt, teilungWirksam } from './zustand/abschreiben.svelte';
+  import { abschreibTastenAnmelden } from './dienste/abschreibtasten';
 
   const dok = $derived(dokumente.zustand.aktuell);
   const leisteOffen = $derived(leisteSichtbar());
@@ -55,51 +66,21 @@
   const telefon = istTelefon();
   const fokus = $derived(fokusWirkt());
 
+  /** Abschreiben: geteilt, wie und ob die Zeile oben an der Kante bleibt. */
+  const geteilt = $derived(!!dok && abschreibenAktiv());
+  const quer = $derived(teilungWirksam() === 'unter');
+  const mitschrift = $derived(mitschriftWirkt());
+  let teilflaeche = $state<HTMLDivElement>();
+
+  onMount(() => abschreibTastenAnmelden());
+
   function zumInhalt(e: MouseEvent): void {
     e.preventDefault();
     document.getElementById('inhalt')?.focus();
   }
 </script>
 
-<div class="flaeche">
-  <!-- Mit <base href="/"> wäre "#inhalt" ein Sprung zur Startseite: Fokus direkt setzen. -->
-  <a class="kt-unsichtbar sprung" href="#inhalt" onclick={zumInhalt}>{T.app.springen}</a>
-  {#if leisteOffen}
-    {#if anzeige.leisteUeberlagert && !sitzung.leisteWeicht}
-      <div class="abdunkeln" role="presentation"
-        use:hintergrundSchliesst={{ schliessen: () => leisteZeigen(false), flaeche: () => document.querySelector<HTMLElement>('aside.leiste') }}></div>
-    {/if}
-    <Seitenleiste />
-  {/if}
-
-  <main class="haupt" class:fokus>
-    {#if !schlank}
-      <TabLeiste />
-    {/if}
-    {#if sitzung.sonderansicht?.art === 'begriffe'}
-      <Begriffe />
-    {:else if sitzung.sonderansicht?.art === 'handschrift'}
-      {#key sitzung.sonderansicht.pfad}
-        <HandschriftUebersicht pfad={sitzung.sonderansicht.pfad} />
-      {/key}
-    {:else if handschrift}
-      <!-- Handschrift-Notiz: nur die Schreibseite mit ihrer eigenen Kopfleiste, ohne Seitenkopf. -->
-      {#key dokumente.zustand.aktuell}
-        <Schreibseite />
-      {/key}
-    {:else}
-    {#if !schlank}
-      <Seitenkopf />
-    {/if}
-    {#if dok && editor && einstellungen.werkzeugleiste && sitzung.ansicht === 'bearbeiten' && !schlank && !fokus}
-      {#key editor}
-        <FesterEditor {editor}>
-          {#snippet children(ed)}
-            <div class="werkzeugleiste kt-nicht-drucken"><Werkzeugleiste editor={ed} /></div>
-          {/snippet}
-        </FesterEditor>
-      {/key}
-    {/if}
+{#snippet seitenZeile()}
     <div class="zeile" class:kommentare-darueber={kommentareDarueber}>
       {#if dok}
         <!-- Neu aufbauen nur beim Öffnen einer anderen Seite; Umbenennen ändert den Pfad am selben Dokument. -->
@@ -138,6 +119,68 @@
         <Kommentarspalte />
       {/if}
     </div>
+{/snippet}
+
+<div class="flaeche">
+  <!-- Mit <base href="/"> wäre "#inhalt" ein Sprung zur Startseite: Fokus direkt setzen. -->
+  <a class="kt-unsichtbar sprung" href="#inhalt" onclick={zumInhalt}>{T.app.springen}</a>
+  {#if leisteOffen}
+    {#if anzeige.leisteUeberlagert && !sitzung.leisteWeicht}
+      <div class="abdunkeln" role="presentation"
+        use:hintergrundSchliesst={{ schliessen: () => leisteZeigen(false), flaeche: () => document.querySelector<HTMLElement>('aside.leiste') }}></div>
+    {/if}
+    <Seitenleiste />
+  {/if}
+
+  <main class="haupt" class:fokus>
+    {#if !schlank && !ganzseitig()}
+      <TabLeiste />
+    {/if}
+    {#if sitzung.sonderansicht?.art === 'begriffe'}
+      <Begriffe />
+    {:else if sitzung.sonderansicht?.art === 'handschrift'}
+      {#key sitzung.sonderansicht.pfad}
+        <HandschriftUebersicht pfad={sitzung.sonderansicht.pfad} />
+      {/key}
+    {:else if sitzung.sonderansicht?.art === 'uebersicht'}
+      <Uebersicht mappe={sitzung.sonderansicht.mappe} />
+    {:else if sitzung.sonderansicht?.art === 'scan'}
+      {#key sitzung.sonderansicht.pfad}
+        <ScanMappe pfad={sitzung.sonderansicht.pfad} />
+      {/key}
+    {:else if handschrift}
+      <!-- Handschrift-Notiz: nur die Schreibseite mit ihrer eigenen Kopfleiste, ohne Seitenkopf. -->
+      {#key dokumente.zustand.aktuell}
+        <Schreibseite />
+      {/key}
+    {:else}
+    {#if !schlank}
+      <Seitenkopf />
+    {/if}
+    {#if dok && editor && einstellungen.werkzeugleiste && sitzung.ansicht === 'bearbeiten' && !schlank && !fokus}
+      {#key editor}
+        <FesterEditor {editor}>
+          {#snippet children(ed)}
+            <div class="werkzeugleiste kt-nicht-drucken"><Werkzeugleiste editor={ed} /></div>
+          {/snippet}
+        </FesterEditor>
+      {/key}
+    {/if}
+    {#if geteilt}
+      <div class="geteilt" class:quer class:rechts={!quer && einstellungen.abschreiben.vorlageRechts} bind:this={teilflaeche}
+        style:--kt-anteil="{einstellungen.abschreiben.anteil}%">
+        <Vorlage />
+        <Trenner {quer} flaeche={() => teilflaeche} />
+        <div class="abschrift">
+          {#if mitschrift}
+            <div class="kante kt-nicht-drucken"><i class="fa-solid fa-pen"></i>{T.abschreiben.schreibkante}</div>
+          {/if}
+          {@render seitenZeile()}
+        </div>
+      </div>
+    {:else}
+      {@render seitenZeile()}
+    {/if}
     {#if dok && editor && sitzung.suchenOffen && sitzung.ansicht !== 'quelltext'}
       {#key editor}
         <FesterEditor {editor}>
@@ -149,6 +192,9 @@
         </FesterEditor>
       {/key}
     {/if}
+    {#if geteilt}
+      <AbschreibFuss />
+    {/if}
     {#if schlank}
       <Tastaturleiste />
     {:else if schreiben}
@@ -158,6 +204,9 @@
     {/if}
     {/if}
   </main>
+  {#if abschrift.wahlOffen && abschreibenMoeglich()}
+    <VorlageWahl />
+  {/if}
 </div>
 
 <style>
@@ -200,9 +249,21 @@
   .haupt > :global(:is(.kopf, .tableiste)) {
     transition: opacity 0.3s ease;
   }
+  /*
+   * Mit Zeiger tritt alles zurück, bis er darüberfährt; nur das Haus bleibt leise oben links, damit der Weg zum Start
+   * auch im Vollbild zu sehen ist (Entwurf Übersicht 01 "Wege zum Start").
+   */
+  /* Die Orte im Kopf (`.kt-kopf-ort`) haben keine eigene Fläche (display: contents): Es treten ihre Inhalte zurück. */
   @media (hover: hover) {
-    .haupt.fokus > :global(:is(.kopf, .tableiste):not(:hover):not(:focus-within)) {
+    .haupt.fokus > :global(.tableiste:not(:hover):not(:focus-within)),
+    .haupt.fokus > :global(.kopf:not(:hover):not(:focus-within) > :not(.kt-kopf-ort)),
+    .haupt.fokus > :global(.kopf:not(:hover):not(:focus-within) > .kt-kopf-ort > *) {
       opacity: 0;
+    }
+    .haupt.fokus > :global(.kopf > *),
+    .haupt.fokus > :global(.kopf > .kt-kopf-ort > *) { transition: opacity 0.3s ease; }
+    .haupt.fokus > :global(.kopf:not(:hover):not(:focus-within) [data-kopf='haus']) {
+      opacity: 0.5;
     }
   }
   /* Ohne Zeiger kein Darüberfahren: Der Kopf bleibt leise sichtbar, damit der Weg hinaus zu finden ist. */
@@ -225,6 +286,36 @@
     display: flex;
     flex: 1;
     min-height: 0;
+  }
+  /* Abschreiben: Vorlage mit ihrem Anteil, der Text nimmt den Rest; beide rollen für sich. */
+  .geteilt {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+  }
+  .geteilt.quer { flex-direction: column; }
+  .geteilt.rechts { flex-direction: row-reverse; }
+  .geteilt > :global(.vorlage) { flex: 0 0 var(--kt-anteil); }
+  .abschrift {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+  /* Mitschrift: Die Kante unter der Vorlage, an der die Zeile mit der Schreibmarke steht. */
+  .kante {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--kt-abstand-2);
+    flex: none;
+    padding: 2px var(--kt-abstand-3);
+    border-top: 2px solid var(--kt-farbe-gelb);
+    color: var(--kt-text-gedimmt);
+    font-size: 0.75rem;
+    user-select: none;
   }
   /*
    * Die Kommentarspalte über dem Text hat keine Abdunkelung: Man arbeitet daneben im Text weiter. Läge sie über dem
@@ -263,6 +354,6 @@
   .keine p { margin: 0 0 var(--kt-abstand-2); max-width: 22rem; font-size: 0.9rem; }
   .wahl { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--kt-abstand-2); max-width: 100%; }
   @media print {
-    .flaeche, .haupt, .zeile { display: block; height: auto; overflow: visible; }
+    .flaeche, .haupt, .zeile, .geteilt, .abschrift { display: block; height: auto; overflow: visible; }
   }
 </style>

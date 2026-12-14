@@ -32,6 +32,7 @@ import { ANBINDUNG_TEXTE as T } from '../texte/kern';
 import type { VorschauArt } from './vorschau';
 import { angebotAus, angebotErkennt, trefferAus, type DienstTreffer, type KartenAngebot } from './dienstkarten';
 import { istNetzMedientyp, type NetzBild } from './netzbild';
+import { gelesenLesen, type Gelesen } from '../scan/text';
 
 export const CODESANDBOX = 'codesandbox';
 /** PDF-Satz im Dienst. */
@@ -40,6 +41,17 @@ export const PDFSATZ = 'pdfsatz';
 export const HANDSCHRIFT = 'handschrift';
 /** Bilder aus dem Netz für den Browser holen. */
 export const NETZBILD = 'netzbild';
+/** Text gescannter Seiten lesen (Stufe E). */
+export const TEXTERKENNUNG = 'texterkennung';
+/** Schulferien für den Notizkalender (Sync-Dienst: markdowncraft_sync/anbindungen/schulferien.py). */
+export const SCHULFERIEN = 'schulferien';
+
+/** Eine Ferienzeit, wie der Sync-Dienst sie liefert. */
+export interface Ferienzeit {
+  name: string;
+  von: string;
+  bis: string;
+}
 
 /** Ein Strich für die Erkennung: je Punkt [x, y, t in s ab Beginn, Druck, Azimut, Höhenwinkel] wie die InkML-Kanäle. */
 export interface ErkennenStrich {
@@ -55,12 +67,15 @@ export interface HandschriftAuftrag {
   bereiche?: ZeichenBereich[];
 }
 
-/** Sätze für Fehler der Handschrift-Erkennung; je Aufrufer, denn was mit den Strichen geschieht, ist verschieden. */
-export interface HandschriftTexte {
+/** Sätze für Fehler eines Dienstes über die KiZentrale; je Aufrufer, denn was mit Strichen oder Seiten geschieht, ist verschieden. */
+export interface DienstFehlerTexte {
   keineVerbindung: string;
   dienstFehler(status: number): string;
   unlesbar: string;
 }
+
+/** Sätze für Fehler der Handschrift-Erkennung. */
+export type HandschriftTexte = DienstFehlerTexte;
 
 /** Anbindung, die zu einer Vorschau-Art holt. */
 export const VORSCHAU_ANBINDUNG: Record<VorschauArt, string> = { seite: 'linkvorschau', karte: 'karte' };
@@ -416,6 +431,48 @@ export class AnbindungenDienst {
     }
   }
 
+  /** Kann der Dienst jetzt den Text gescannter Seiten lesen (verbunden, Anbindung bereit)? */
+  kannTexterkennung(): boolean {
+    void this.starten();
+    return this.dienst === 'verbunden' && !!this.nach(TEXTERKENNUNG)?.bereit;
+  }
+
+  /**
+   * Liest den Text einer Seite (Bild als Rumpf). Wirft `AnbindungsFehler` mit der Meldung des Dienstes, sonst mit dem
+   * Satz aus `texte`; `status` null heißt ohne Verbindung.
+   */
+  async textLesen(bild: Blob, sprachen: readonly string[], texte: DienstFehlerTexte, signal?: AbortSignal): Promise<Gelesen> {
+    await this.starten();
+    if (!this.schnittstelle) throw new AnbindungsFehler(texte.keineVerbindung, null);
+    const nummer = this.anbindungNummer;
+    let antwort: Response;
+    try {
+      const abfrage = new URLSearchParams({ sprachen: sprachen.join(',') });
+      antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${TEXTERKENNUNG}/erkennen?${abfrage}`, {
+        method: 'POST',
+        headers: { 'Content-Type': bild.type || 'application/octet-stream' },
+        body: bild,
+        signal,
+      });
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      this.getrenntWennGilt(nummer);
+      throw new AnbindungsFehler(texte.keineVerbindung, null);
+    }
+    if (!antwort.ok) {
+      if ([403, 404, 503].includes(antwort.status)) void this.aktualisieren();
+      throw new AnbindungsFehler(await this.meldungAus(antwort, texte.dienstFehler, texte.keineVerbindung), antwort.status);
+    }
+    let gelesen: Gelesen | null = null;
+    try {
+      gelesen = gelesenLesen(await antwort.json());
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+    }
+    if (!gelesen) throw new AnbindungsFehler(texte.unlesbar, antwort.status);
+    return gelesen;
+  }
+
   /** Kann der Dienst jetzt Bilder aus dem Netz holen (verbunden, Anbindung bereit)? */
   kannNetzbild(): boolean {
     void this.starten();
@@ -453,6 +510,37 @@ export class AnbindungenDienst {
       return { daten: new Uint8Array(await antwort.arrayBuffer()), medientyp };
     } catch {
       throw new AnbindungsFehler(T.netzbild.keineVerbindung, antwort.status);
+    }
+  }
+
+  /** Kann der Dienst jetzt Schulferien holen (verbunden, Anbindung bereit)? */
+  kannSchulferien(): boolean {
+    void this.starten();
+    return this.dienst === 'verbunden' && !!this.nach(SCHULFERIEN)?.bereit;
+  }
+
+  /** Schulferien eines Bundeslands im Zeitraum; wirft `AnbindungsFehler` mit der Meldung des Dienstes. */
+  async schulferienHolen(land: string, von: string, bis: string, texte: DienstFehlerTexte): Promise<Ferienzeit[]> {
+    await this.starten();
+    if (!this.schnittstelle) throw new AnbindungsFehler(texte.keineVerbindung, null);
+    const nummer = this.anbindungNummer;
+    let antwort: Response;
+    try {
+      antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${SCHULFERIEN}/zeiten?${new URLSearchParams({ land, von, bis })}`);
+    } catch {
+      this.getrenntWennGilt(nummer);
+      throw new AnbindungsFehler(texte.keineVerbindung, null);
+    }
+    if (!antwort.ok) {
+      if ([403, 404, 503].includes(antwort.status)) void this.aktualisieren();
+      throw new AnbindungsFehler(await this.meldungAus(antwort, texte.dienstFehler, texte.keineVerbindung), antwort.status);
+    }
+    try {
+      const roh = (await antwort.json()) as { zeiten?: unknown };
+      const liste = Array.isArray(roh.zeiten) ? roh.zeiten : [];
+      return liste.filter((z): z is Ferienzeit => !!z && typeof z.name === 'string' && typeof z.von === 'string' && typeof z.bis === 'string');
+    } catch {
+      throw new AnbindungsFehler(texte.unlesbar, antwort.status);
     }
   }
 

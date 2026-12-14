@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { editorMit, formelFeld, formelFeldSetzen, formelFeldTaste, lesen, rundlauf } from './bloecke-hilfe';
 import {
-  blockFormelLesen, dollarMaskieren, textFormelLesen, textFormelStart,
+  blockFormelLesen, dollarMaskieren, FORMEL_SCHUTZ, Formelsuche, FormelLauf, textFormelLesen, textFormelStart,
 } from '../src/integration/formel/pandoc';
 import { TEXT_FORMEL_EINGABE } from '../src/editor/erweiterungen/bloecke/formel/knoten';
 
@@ -39,6 +39,72 @@ describe('Pandoc-Regel im Text', () => {
   test('Dollar maskieren für die Markdown-Brücke', () => {
     expect(dollarMaskieren('$x$ und 5 $')).toBe('\\$x$ und 5 $');
     expect(dollarMaskieren('kostet 5 $ und 6 $')).toBe('kostet 5 $ und 6 $');
+  });
+
+  test('`&#8288;` davor gehört nur hinter einer Formel und am Anfang vor `$$x$$` zur Formel', () => {
+    const schutz = `${FORMEL_SCHUTZ}$x$`;
+    expect(textFormelLesen(schutz)).toBeNull();
+    expect(textFormelLesen(schutz, 'hinterFormel')?.raw).toBe(schutz);
+    expect(textFormelLesen(schutz, 'amAnfang')).toBeNull();
+    expect(textFormelLesen(`${FORMEL_SCHUTZ}$$x$$\nweiter`, 'amAnfang')?.latex).toBe('x');
+    expect(textFormelLesen(`${FORMEL_SCHUTZ}$$x$$ und`, 'amAnfang')).toBeNull();
+  });
+
+  test('Leerzeilen, auch ineinander, beenden die Formel', () => {
+    expect(textFormelLesen('$a\n\n\nb$')).toBeNull();
+    expect(textFormelLesen('$$a\n \n b$$')).toBeNull();
+    expect(textFormelLesen('$a\nb$\n\nc')?.latex).toBe('a\nb');
+  });
+
+  test('maskierte `$` der Suche gelten, als stünde ein Rückstrich davor', () => {
+    const suche = new Formelsuche('$a $b$', new Set([3]));
+    expect(suche.istMaskiert(3)).toBe(true);
+    expect(suche.an(0)?.ende).toBe(6);
+    expect(new Formelsuche('$$x$', new Set([1])).an(0)?.ende).toBe(4);
+  });
+
+  test('im Lauf gilt der zuletzt gefundene Anfang weiter, solange er im Rest liegt', () => {
+    for (const text of ['a $ b $ c $x$ d', 'a\\$x$ und $y$', '\\\\$x$ $$a$$\\$$b$ c', `$x$${FORMEL_SCHUTZ}$y$ a${FORMEL_SCHUTZ}$z$`]) {
+      const lauf = new FormelLauf(text);
+      for (let i = 0; i < text.length; i++) expect(lauf.start(i), text.slice(i)).toBe(textFormelStart(text.slice(i)));
+    }
+  });
+
+  test('ein Lauf liest jeden Rest wie allein, mit einer Suche über den ganzen Text', () => {
+    const texte = ['$x$ a $y$ b', `$x$${FORMEL_SCHUTZ}$y$`, `${FORMEL_SCHUTZ}$$x$$\nweiter`, '$a\n\nb$ $c$', '\\$a$ $b $c$5 $d$', '$$a$$$$b$$'];
+    for (const text of texte) {
+      const lauf = new FormelLauf(text);
+      for (let i = 0; i < text.length; i++) {
+        for (const lage of ['sonst', 'hinterFormel', 'amAnfang'] as const) expect(lauf.lesen(i, lage), `${text.slice(i)} ${lage}`).toEqual(textFormelLesen(text.slice(i), lage));
+      }
+    }
+  });
+
+  test('ein Rest gehört zum Lauf, wenn er ein Ende seines Texts ist', () => {
+    const lauf = new FormelLauf('a $x$ b');
+    expect(lauf.stelle('$x$ b')).toBe(2);
+    expect(lauf.stelle('')).toBe(7);
+    expect(lauf.stelle('$y$ b')).toBeNull();
+    expect(lauf.stelle('a $x$ b c')).toBeNull();
+  });
+
+  test('Lesen mit vielen Formeln wächst linear: viermal so lang dauert höchstens achtmal so lange', () => {
+    // Je Formel eine Suche über den ganzen Rest (Leerzeilen, Schluss) machte es quadratisch.
+    const dauer = (text: string) => {
+      let beste = Number.POSITIVE_INFINITY;
+      for (let k = 0; k < 3; k++) {
+        const anfang = performance.now();
+        const lauf = new FormelLauf(text);
+        for (let i = 0; i < text.length; i++) if (text[i] === '$' || text[i] === '&') lauf.lesen(i, 'hinterFormel');
+        beste = Math.min(beste, performance.now() - anfang);
+      }
+      return beste;
+    };
+    for (const muster of ['$x$ a\n', `$x$${FORMEL_SCHUTZ}`]) {
+      dauer(muster.repeat(1000));
+      const [klein, gross] = [dauer(muster.repeat(20_000)), dauer(muster.repeat(80_000))];
+      expect(gross / klein, `${muster}: ${klein.toFixed(1)} ms, ${gross.toFixed(1)} ms`).toBeLessThan(8);
+    }
   });
 });
 

@@ -62,6 +62,8 @@ import type { MarkdownManager } from '@tiptap/markdown';
 import { BEGRENZER, schliesstZwischen, wirktNeben, type Begrenzer } from './begrenzer';
 import { referenzFolgt } from './htmlzeichen';
 import { platzhalterEinsetzen } from './inlinemarken';
+import { Lesungen } from './lesungen';
+import { auswegGelesen, doppeltAusgezeichnet, einheitAllein, gelesenerText, inlineLesen, PRUEFEN_BIS, sicherungsEntwurf, vertritt, type KnotenAlsText } from './umfeld';
 
 type Marke = NonNullable<JSONContent['marks']>[number];
 
@@ -312,28 +314,29 @@ export function schachtelungPlanen(stuecke: readonly PlanStueck[], regeln: PlanR
 interface Stueck {
   knoten: JSONContent;
   index: number;
-  /** Knoten, als den die Maskierung das Stück unter seinen Geschwistern sieht (siehe `leerraumAbtrennen`). */
-  lage: JSONContent;
+  /** Knoten, als den die Maskierung das Stück schreibt: zuerst er selbst, als Vertreter seines Knotens im Umfeld. */
+  schreibknoten: JSONContent;
 }
 
 /**
  * Leerraum am Rand ausgezeichneten Texts als eigenes Stück; es behält nur die Marken, die auf beiden Seiten weiterlaufen
- * (wie `expelMarkWhitespace` in @tiptap/markdown). Ein Knoten ohne Rand bleibt derselbe Gegenstand: Die Maskierung
- * erkennt ihn in seinem Elternknoten wieder. Das erste Stück eines geteilten Knotens steht dort, wo er steht (etwa
- * hinter einer Formel): Die Maskierung sieht es als ihn (`lage`), die übrigen als sich selbst.
+ * (wie `expelMarkWhitespace` in @tiptap/markdown). Ein Knoten ohne Rand bleibt derselbe Gegenstand. Jedes Stück eines
+ * geteilten Knotens vertritt ihn im Umfeld ab seiner Stelle in dessen Text (src/markdown/umfeld.ts): Das erste steht
+ * dort, wo er steht (etwa hinter einer Formel), und ein `$` darin zählt wie im ganzen Knoten.
  */
 function leerraumAbtrennen(knoten: readonly JSONContent[]): Stueck[] {
   const stuecke = knoten.flatMap((k, index): Stueck[] => {
-    if (k.type !== 'text' || !k.marks?.length || !k.text) return [{ knoten: k, index, lage: k }];
+    if (k.type !== 'text' || !k.marks?.length || !k.text) return [{ knoten: k, index, schreibknoten: k }];
     const kern = k.text.trim();
-    if (!kern || kern === k.text) return [{ knoten: k, index, lage: k }];
+    if (!kern || kern === k.text) return [{ knoten: k, index, schreibknoten: k }];
     const anfang = k.text.length - k.text.trimStart().length;
-    return [k.text.slice(0, anfang), kern, k.text.slice(anfang + kern.length)]
-      .filter(Boolean)
-      .map((text, j) => {
-        const stueck = { ...k, text };
-        return { knoten: stueck, index, lage: j === 0 ? k : stueck };
-      });
+    const teile = [k.text.slice(0, anfang), kern, k.text.slice(anfang + kern.length)];
+    const versatz = (j: number) => teile.slice(0, j).reduce((summe, t) => summe + t.length, 0);
+    return teile.flatMap((text, j) => {
+      if (!text) return [];
+      const stueck = vertritt({ ...k, text }, k, versatz(j));
+      return [{ knoten: stueck, index, schreibknoten: stueck }];
+    });
   });
   const kuerzen = (folge: Stueck[]) => {
     let weiter: readonly Marke[] = [];
@@ -365,6 +368,19 @@ interface SchachtelnderManager {
   createLexer(): { inlineTokens(quelle: string): unknown[] };
   parseInlineTokens(tokens: unknown[]): JSONContent[];
   activeParseLexer: unknown;
+  /** Marken für Code (`code`): Ihr Inhalt steht wörtlich, sie fallen nie als Ausweg (`stueckOhneMarke`). */
+  codeTypes?: ReadonlySet<string>;
+}
+
+/**
+ * Gelesener Inhalt, wie er ins Dokument käme: Mit derselben Marke zweimal an einem Knoten (`doppeltAusgezeichnet`) bliebe
+ * der ganze Absatz ein Rohblock. Dann zählt jedes Zeichen als anders gelesener Text (`UNGUELTIG`).
+ */
+const UNGUELTIG = '\u0000';
+function gueltigGelesen(inhalt: readonly JSONContent[]): readonly JSONContent[] {
+  if (!doppeltAusgezeichnet(inhalt)) return inhalt;
+  const laenge = inhalt.reduce((summe, k) => summe + (k.type === 'text' ? [...(k.text ?? '')].length : 1), 0);
+  return [{ type: 'text', text: UNGUELTIG.repeat(laenge) }];
 }
 
 /** Wie gut der Leser einen Abschnitt liest: Abweichungen, je schwerer zuerst gezählt. */
@@ -402,19 +418,10 @@ const OHNE_MARKE_VERSUCHE = 4;
  */
 export const AUSWEG_ZEICHEN = 50_000;
 
-/** Bis zu wie vielen Zeichen Markdown der Leser einen Abschnitt prüft (siehe oben); darüber gilt die erste Anordnung. */
-export const PRUEFEN_BIS = 10_000;
-
-/** Wie viele Bytes gemerkte Lesungen je Manager zusammen höchstens belegen (`Lesungen`); die ältesten fallen heraus. */
-const GEMERKT_BYTES = 4_000_000;
-
 /**
- * Geschätzte Bytes (in V8 gemessen): ein Zeichen eines Schlüssels höchstens zwei, ein Eintrag der Liste samt Verwaltung
- * um 100 mit kurzem Schlüssel, ein gelesenes Zeichen um 24 (je ein Platz in zwei Arrays, die beim Wachsen Reserve
- * haben; seine Marken teilt es mit den anderen Zeichen seines Knotens).
+ * Geschätzte Bytes eines gelesenen Zeichens in `Lesungen` (in V8 gemessen): je ein Platz in zwei Arrays, die beim
+ * Wachsen Reserve haben; seine Marken teilt es mit den anderen Zeichen seines Knotens.
  */
-const BYTES_JE_SCHLUESSELZEICHEN = 2;
-const BYTES_JE_EINTRAG = 80;
 const BYTES_JE_GELESENEM_ZEICHEN = 24;
 
 /** Text, den der Leser in jeder Gestalt gleich gliedert: Buchstaben, Ziffern, Leerzeichen, Satzzeichen ohne Bedeutung. */
@@ -432,39 +439,6 @@ const AUSSERHALB_DER_GRUNDEBENE = /[\u{10000}-\u{10FFFF}]/u;
 export function gestalt(text: string): string | null {
   if (!GESTALTBAR.test(text) || AUSSERHALB_DER_GRUNDEBENE.test(text)) return null;
   return text.replace(/[\p{L}\p{N}]+/gu, 'a');
-}
-
-/**
- * Gemerkte Lesungen je Manager, auch über Speichervorgänge hinweg; was der Leser liest, hängt nur an seiner Quelle.
- * Gemerkt sind höchstens `hoechstens` Bytes (Schlüssel, Eintrag und `bytes` des Werts), die zuerst gemerkten fallen
- * zuerst heraus. Ein Eintrag über einem Zehntel davon wird nicht gemerkt: Er verdrängte viele andere, und ein so großer
- * Abschnitt kommt selten zweimal.
- */
-export class Lesungen<Wert> {
-  private readonly werte = new Map<string, { wert: Wert; bytes: number }>();
-  private bytes = 0;
-
-  constructor(
-    private readonly bytesVon: (wert: Wert) => number,
-    private readonly hoechstens = GEMERKT_BYTES,
-  ) {}
-
-  get(schluessel: string): Wert | undefined {
-    return this.werte.get(schluessel)?.wert;
-  }
-
-  set(schluessel: string, wert: Wert): void {
-    if (this.werte.has(schluessel)) return;
-    const bytes = schluessel.length * BYTES_JE_SCHLUESSELZEICHEN + BYTES_JE_EINTRAG + this.bytesVon(wert);
-    if (bytes > this.hoechstens / 10) return;
-    this.werte.set(schluessel, { wert, bytes });
-    this.bytes += bytes;
-    for (const [alt, { bytes: weg }] of this.werte) {
-      if (this.bytes <= this.hoechstens) break;
-      this.werte.delete(alt);
-      this.bytes -= weg;
-    }
-  }
 }
 
 const gleicheListe = (a: readonly string[], b: readonly string[]) => a === b || (a.length === b.length && a.every((x, k) => x === b[k]));
@@ -545,16 +519,20 @@ const markenSchluessel = (m: Marke) => (m.type === 'link' ? `link:${String(m.att
 /** Steht das Zeichen für einen Knoten, der kein Text ist (`zeichenVon`)? */
 const istKnoten = (zeichen: string) => zeichen.length > 2;
 
-/** Zeichen der Knoten; ein Knoten, der kein Text ist, zählt als ein Zeichen ohne Marken (`<art>`). */
-function zeichenVon(knoten: readonly JSONContent[], ziel: Zeichen = { zeichen: [], marken: [] }): Zeichen {
+/**
+ * Zeichen der Knoten, wie der Leser sie wieder liest (`gelesenerText` in src/markdown/umfeld.ts: Text, Rohtext, ein
+ * Emoji als sein Zeichen); ein Knoten, den er als Knoten liest, zählt als ein Zeichen ohne Marken (`<art>`).
+ */
+function zeichenVon(knoten: readonly JSONContent[], alsText: KnotenAlsText | undefined, ziel: Zeichen = { zeichen: [], marken: [] }): Zeichen {
   for (const k of knoten) {
-    if (k.type !== 'text') {
+    const text = gelesenerText(k, alsText);
+    if (text === null) {
       ziel.zeichen.push(`<${k.type}>`);
       ziel.marken.push([]);
       continue;
     }
     const marken = (k.marks ?? []).map(markenSchluessel).sort();
-    for (const z of k.text ?? '') {
+    for (const z of text) {
       ziel.zeichen.push(z);
       ziel.marken.push(marken);
     }
@@ -632,7 +610,7 @@ const ergaenzt = new WeakSet<MarkdownManager>();
  * demselben Manager wirkt nur einmal; ohne die erwarteten Teile (andere Tiptap-Version) bleibt er unverändert, die
  * Rundlauftests fallen dann auf. Fehlen nur die Teile zum Lesen, gilt ungeprüft die erste Anordnung.
  */
-export function auszeichnungenSchachteln(manager: MarkdownManager): void {
+export function auszeichnungenSchachteln(manager: MarkdownManager, knotenAlsText?: KnotenAlsText): void {
   if (ergaenzt.has(manager)) return;
   const ziel = manager as unknown as SchachtelnderManager;
   const teile = [ziel.renderNodesWithMarkBoundaries, ziel.renderNodeToMarkdown, ziel.encodeTextForMarkdown, ziel.getMarkOpening, ziel.getMarkClosing];
@@ -678,24 +656,19 @@ export function auszeichnungenSchachteln(manager: MarkdownManager): void {
    */
   const leseQuelle = (markdown: string) => platzhalterEinsetzen(manager, markdown);
 
-  /** Liest eine Quelle (`leseQuelle`) wie der Leser; null, wo das nicht geht. */
-  const lesen = (quelle: string): Zeichen | null => {
-    const vorher = ziel.activeParseLexer;
-    try {
-      const lexer = ziel.createLexer();
-      ziel.activeParseLexer = lexer;
-      return zeichenVon(ziel.parseInlineTokens(lexer.inlineTokens(quelle)));
-    } catch {
-      return null;
-    } finally {
-      ziel.activeParseLexer = vorher;
-    }
+  /**
+   * Liest eine Quelle (`leseQuelle`) wie der Leser, ein Zeilenumbruch am Ende wie davor (`inlineLesen`); null, wo das
+   * nicht geht. `alsAbsatz`: wie der ganze Absatz ins Dokument käme (`gueltigGelesen`); ein Abschnitt allein ist nie einer.
+   */
+  const lesen = (quelle: string, alsAbsatz = false): Zeichen | null => {
+    const gelesen = inlineLesen(ziel, quelle);
+    return gelesen && zeichenVon(alsAbsatz ? gueltigGelesen(gelesen) : gelesen, knotenAlsText);
   };
 
   ziel.renderNodesWithMarkBoundaries = (knoten, eltern, trenner = '', ebene = 0) => {
     const stuecke = leerraumAbtrennen(knoten.filter((k) => !!k.type));
-    const markdown = stuecke.map(({ knoten: k, index, lage }) =>
-      k.type === 'text' ? ziel.encodeTextForMarkdown(k.text ?? '', lage, eltern) : ziel.renderNodeToMarkdown(k, eltern, index, ebene),
+    const markdown = stuecke.map(({ knoten: k, index, schreibknoten }) =>
+      k.type === 'text' ? ziel.encodeTextForMarkdown(k.text ?? '', schreibknoten, eltern) : ziel.renderNodeToMarkdown(k, eltern, index, ebene),
     );
     // Der Plan prüft Begrenzer am Markdown, wie der Leser es sieht: eine Einheit (`inlinemarken.ts`) mit ihrem Markdown,
     // nicht mit ihrem Platzhalter (vor `` ` `` wirkt Kursiv, vor dem Platzhalter nicht).
@@ -747,11 +720,11 @@ export function auszeichnungenSchachteln(manager: MarkdownManager): void {
         const k = stuecke[i].knoten;
         const einheit = k.type === 'text' ? leseQuelle(k.text ?? '') : '';
         if (k.type !== 'text' || einheit === k.text) {
-          zeichenVon([k], soll);
+          zeichenVon([k], knotenAlsText, soll);
           continue;
         }
         // Eine Einheit für ihren Platzhalter: so, wie der Leser sie allein liest, mit den Marken des Platzhalters dazu.
-        const innen = lesen(einheit);
+        const innen = lesen(einheitAllein(einheit));
         if (!innen) return null;
         const aussen = (k.marks ?? []).map(markenSchluessel);
         // Je Markenliste innen eine mit den Marken außen: Die Zeichen eines Knotens teilen sie weiter (`zeichenVon`).
@@ -775,7 +748,7 @@ export function auszeichnungenSchachteln(manager: MarkdownManager): void {
         const g = gestalten[i];
         if (g === null) return null;
         anfaenge.push(soll.zeichen.length);
-        zeichenVon([{ ...k, text: g }], soll);
+        zeichenVon([{ ...k, text: g }], knotenAlsText, soll);
       }
       return { soll, anfaenge };
     };
@@ -812,11 +785,15 @@ export function auszeichnungenSchachteln(manager: MarkdownManager): void {
     /** Liest die Ausgabe eines Abschnitts und vergleicht mit dem Soll; null, wo der Leser nicht liest. */
     /** Wie viele Zeichen der Leser für den Abschnitt, der gerade geschrieben wird, schon gelesen hat (`AUSWEG_ZEICHEN`). */
     let gelesenImAbschnitt = 0;
-    const auswegFrei = () => gelesenImAbschnitt < AUSWEG_ZEICHEN;
+    // In einem Entwurf der Sicherung am Textblock zählt das Budget aller ihrer Entwürfe zusammen (src/markdown/umfeld.ts).
+    const entwurfsBudget = sicherungsEntwurf(eltern);
+    const auswegFrei = () => (entwurfsBudget ? entwurfsBudget.gelesen : gelesenImAbschnitt) < AUSWEG_ZEICHEN;
 
     const lesenUndVergleichen = (erwartet: Soll, ausgabe: Ausgabe): { befund: Befund; ist: Zeichen } | null => {
       const quelle = leseQuelle(alsText(ausgabe));
       gelesenImAbschnitt += quelle.length;
+      if (entwurfsBudget) entwurfsBudget.gelesen += quelle.length;
+      else auswegGelesen(eltern, gelesenImAbschnitt);
       const ist = lesen(quelle);
       return ist && { befund: befundVon(erwartet, ist), ist };
     };
@@ -949,6 +926,7 @@ export function auszeichnungenSchachteln(manager: MarkdownManager): void {
 
     /** Das Stück `i` ohne die Marke `m`, für die Planung wie für das Soll. */
     const markeAbnehmen = (i: number, m: Marke) => {
+      abgenommen = true;
       const k = stuecke[i].knoten;
       const marken = (k.marks ?? []).filter((n) => n !== m);
       stuecke[i].knoten = { ...k, marks: marken };
@@ -965,29 +943,58 @@ export function auszeichnungenSchachteln(manager: MarkdownManager): void {
      * kostet eine Reihe gleicher Einheiten eine Runde, nicht eine je Einheit. Dann wird der Abschnitt neu geschrieben,
      * wieder mit diesem Ausweg, solange `AUSWEG_ZEICHEN` reicht; jede Runde nimmt eine Marke, das endet. null, wo
      * keine hilft oder das Budget erschöpft ist.
+     *
+     * Verliert der Abschnitt so noch Text, kommen danach Marken mit eigenen Zeichen ohne Begrenzer dran (* Hoch- und Tiefstellung, Markierung, Spannen, Link; nie Code, dessen Inhalt wörtlich steht und dessen Zäune jede
+     * Stelle kennen), wo das Format eine Stelle nicht kennt: Leerraum in `~x~` oder
+     * `^x^`, Tiefstellung und Durchstreichen an derselben Stelle (`~~~`). Auch hier ist eine verlorene Marke besser als
+     * verlorener Text; Marken mit Begrenzer gehen vor, so bleibt, was dieser Ausweg schon löste, wie es war. Hilft
+     * kein Stück allein, verliert der ganze Lauf die Marke (`ganzerLauf`): Leerraum in `~x~` stört am Lauf, nicht am
+     * Stück.
      */
     const stueckOhneMarke = (von: number, bis: number, erwartet: Soll, befund: Befund, bekannt: Map<string, Zeichen | null>): Ausgabe | null => {
       if (!auswegFrei() || (!befund.text && !befund.marken)) return null;
+      const mitBegrenzer = markeAbnehmenVersuchen(von, bis, erwartet, befund, bekannt, (m) => !!regeln.begrenzer(m), false);
+      if (mitBegrenzer || !befund.text || !auswegFrei() || nurBegrenzer) return mitBegrenzer;
+      const ohneBegrenzer = (m: Marke) => !regeln.begrenzer(m) && regeln.oeffnung(m) !== '' && !ziel.codeTypes?.has(m.type);
+      const imStueck = markeAbnehmenVersuchen(von, bis, erwartet, befund, bekannt, ohneBegrenzer, false);
+      if (imStueck || !auswegFrei()) return imStueck;
+      return markeAbnehmenVersuchen(von, bis, erwartet, befund, bekannt, ohneBegrenzer, true);
+    };
+
+    /**
+     * Die Stücke, über die die Marke der Abnahme ohne Unterbrechung läuft, je mit ihr als Abnahme (`stueckOhneMarke`).
+     */
+    const laufVon = (von: number, bis: number, { i, m }: Abnahme): Abnahme[] => {
+      const marke = (j: number) => (stuecke[j].knoten.type === 'text' ? (stuecke[j].knoten.marks ?? []).find((n) => gleicheMarke(n, m)) : undefined);
+      let [anfang, ende] = [i, i];
+      while (anfang > von && marke(anfang - 1)) anfang--;
+      while (ende + 1 < bis && marke(ende + 1)) ende++;
+      return Array.from({ length: ende - anfang + 1 }, (_, k) => ({ i: anfang + k, m: marke(anfang + k)! }));
+    };
+
+    /**
+     * Eine Runde von `stueckOhneMarke` für die Marken, die `zulaessig` nennt, je an einem Stück oder mit `ganzerLauf` an
+     * ihrem ganzen Lauf; null, wo keine hilft.
+     */
+    const markeAbnehmenVersuchen = (
+      von: number,
+      bis: number,
+      erwartet: Soll,
+      befund: Befund,
+      bekannt: Map<string, Zeichen | null>,
+      zulaessig: (m: Marke) => boolean,
+      ganzerLauf: boolean,
+    ): Ausgabe | null => {
       const stelle = von + Math.max(0, befund.stelle);
       const kandidaten: Abnahme[] = [];
       for (let i = von; i < bis; i++) {
         const k = stuecke[i].knoten;
         if (k.type !== 'text') continue;
-        for (const m of k.marks ?? []) if (regeln.begrenzer(m)) kandidaten.push({ i, m });
+        for (const m of k.marks ?? []) if (zulaessig(m)) kandidaten.push({ i, m });
       }
       kandidaten.sort((a, b) => Math.abs(a.i - stelle) - Math.abs(b.i - stelle));
-      /** Befund des Abschnitts ohne diese Marken, geschrieben ohne diesen Ausweg; danach ist alles wie zuvor. */
-      const ohne = (abnahmen: readonly Abnahme[]): Befund | null => {
-        const knoten = stuecke.slice(von, bis).map((s) => s.knoten);
-        const geplant = planStuecke.slice(von, bis);
-        abnahmen.forEach(({ i, m }) => markeAbnehmen(i, m));
-        const gelesen = lesenUndVergleichen(erwartet, abschnittSchreiben(von, bis, bekannt, false));
-        knoten.forEach((k, j) => {
-          stuecke[von + j].knoten = k;
-          planStuecke[von + j] = geplant[j];
-        });
-        return gelesen?.befund ?? null;
-      };
+      if (ganzerLauf) return laufOhneMarke(von, bis, erwartet, befund, bekannt, kandidaten);
+      const ohne = (abnahmen: readonly Abnahme[]) => ohneMarken(von, bis, erwartet, bekannt, abnahmen);
       let beste: { abnahmen: Abnahme[]; befund: Befund } = { abnahmen: [], befund };
       for (const kandidat of kandidaten.slice(0, OHNE_MARKE_VERSUCHE)) {
         if (!auswegFrei()) break;
@@ -998,6 +1005,39 @@ export function auszeichnungenSchachteln(manager: MarkdownManager): void {
       const art = kandidaten.filter((k) => gleicheArt(k, beste.abnahmen[0]));
       const alle = art.length > 1 && auswegFrei() ? ohne(art) : null;
       if (alle && besser(alle, beste.befund) < 0) beste = { abnahmen: art, befund: alle };
+      beste.abnahmen.forEach(({ i, m }) => markeAbnehmen(i, m));
+      return abschnittSchreiben(von, bis, bekannt);
+    };
+
+    /** Befund des Abschnitts ohne diese Marken, geschrieben ohne `stueckOhneMarke`; danach ist alles wie zuvor. */
+    const ohneMarken = (von: number, bis: number, erwartet: Soll, bekannt: Map<string, Zeichen | null>, abnahmen: readonly Abnahme[]): Befund | null => {
+      const knoten = stuecke.slice(von, bis).map((s) => s.knoten);
+      const geplant = planStuecke.slice(von, bis);
+      const schonAbgenommen = abgenommen;
+      abnahmen.forEach(({ i, m }) => markeAbnehmen(i, m));
+      const gelesen = lesenUndVergleichen(erwartet, abschnittSchreiben(von, bis, bekannt, false));
+      knoten.forEach((k, j) => {
+        stuecke[von + j].knoten = k;
+        planStuecke[von + j] = geplant[j];
+      });
+      abgenommen = schonAbgenommen;
+      return gelesen?.befund ?? null;
+    };
+
+    /** `markeAbnehmenVersuchen` mit `ganzerLauf`: je Kandidat sein Lauf, jeder Lauf einmal. */
+    const laufOhneMarke = (von: number, bis: number, erwartet: Soll, befund: Befund, bekannt: Map<string, Zeichen | null>, kandidaten: Abnahme[]) => {
+      const laeufe = new Map<string, Abnahme[]>();
+      for (const kandidat of kandidaten) {
+        const lauf = laufVon(von, bis, kandidat);
+        laeufe.set(`${lauf[0].i}:${kandidat.m.type}:${JSON.stringify(kandidat.m.attrs ?? {})}`, lauf);
+      }
+      let beste: { abnahmen: Abnahme[]; befund: Befund } = { abnahmen: [], befund };
+      for (const lauf of [...laeufe.values()].slice(0, OHNE_MARKE_VERSUCHE)) {
+        if (!auswegFrei()) break;
+        const gelesen = ohneMarken(von, bis, erwartet, bekannt, lauf);
+        if (gelesen && besser(gelesen, beste.befund) < 0) beste = { abnahmen: lauf, befund: gelesen };
+      }
+      if (!beste.abnahmen.length) return null;
       beste.abnahmen.forEach(({ i, m }) => markeAbnehmen(i, m));
       return abschnittSchreiben(von, bis, bekannt);
     };
@@ -1130,11 +1170,58 @@ export function auszeichnungenSchachteln(manager: MarkdownManager): void {
       return anzahl > 1 ? { plan, html } : null;
     };
 
-    const ausgabe = abschnitte(planStuecke).flatMap(([von, bis]) => {
-      gelesenImAbschnitt = 0;
-      return abschnittSchreiben(von, bis);
-    });
-    return ausrufezeichenMaskieren(nachKnoten(ausgabe), trenner).join(trenner);
+    const urspruenglich = { knoten: stuecke.map((s) => s.knoten), plan: [...planStuecke] };
+    let abgenommen = false;
+    /** Ob `stueckOhneMarke` nur Marken mit Begrenzer abnimmt (`auswegPruefen`). */
+    let nurBegrenzer = false;
+    const allesSchreiben = (ohneMarke: boolean) =>
+      alsText(
+        abschnitte(planStuecke).flatMap(([von, bis]) => {
+          gelesenImAbschnitt = 0;
+          return abschnittSchreiben(von, bis, new Map(), ohneMarke);
+        }),
+      );
+
+    /**
+     * Hat ein Stück eine Marke verloren (`stueckOhneMarke`), gilt das nur, wo der Leser den ganzen Textblock danach
+     * richtig liest: Ein Abschnitt allein liest sich anders als im Textblock. Sonst wird er mit weniger Ausweg
+     * geschrieben (nur Marken mit Begrenzer, `nurBegrenzer`; dann keiner), und es gilt, was der Leser besser liest, bei
+     * gleichem Befund das mit weniger Abnahmen.
+     */
+    const auswegPruefen = (mit: string): string => {
+      const zurueck = () => {
+        stuecke.forEach((s, i) => (s.knoten = urspruenglich.knoten[i]));
+        planStuecke.splice(0, planStuecke.length, ...urspruenglich.plan);
+      };
+      zurueck();
+      const erwartet = lesbar ? sollVon(0, stuecke.length) : null;
+      if (!erwartet) return mit;
+      const befund = (markdown: string) => {
+        const ist = lesen(leseQuelle(markdown), true);
+        return ist && befundVon(erwartet, ist);
+      };
+      let beste = { markdown: mit, befund: befund(mit) };
+      if (!beste.befund?.text) return mit;
+      const nurMitBegrenzer = () => {
+        nurBegrenzer = true;
+        try {
+          return allesSchreiben(true);
+        } finally {
+          nurBegrenzer = false;
+        }
+      };
+      for (const schreiben of [nurMitBegrenzer, () => allesSchreiben(false)]) {
+        zurueck();
+        const markdown = schreiben();
+        const gelesen = befund(markdown);
+        if (gelesen && (!beste.befund || besser(gelesen, beste.befund) <= 0)) beste = { markdown, befund: gelesen };
+        if (!beste.befund?.text) break;
+      }
+      return beste.markdown;
+    };
+
+    const mitAusweg = allesSchreiben(true);
+    return abgenommen ? auswegPruefen(mitAusweg) : mitAusweg;
   };
   ergaenzt.add(manager);
 }

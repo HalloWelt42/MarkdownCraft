@@ -198,16 +198,28 @@ body.kt-tabelle-zieht-ecke, body.kt-tabelle-zieht-ecke * { cursor: nwse-resize; 
 }
 .kt-code-ausgabe-titel { display: inline-flex; align-items: center; gap: var(--kt-abstand-2); font-weight: 600; }
 .kt-code-ausgabe-status { display: inline-flex; align-items: center; gap: var(--kt-abstand-2); font-variant-numeric: tabular-nums; }
+.kt-code-ausgabe-umfang { font-variant-numeric: tabular-nums; }
+.kt-code-ausgabe:not(.eingeklappt) .kt-code-ausgabe-umfang { display: none; }
 .kt-code-ausgabe-aktionen { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
 .kt-code-ausgabe-aktionen .kt-knopf { min-height: calc(var(--kt-knopf) - 0.25rem); padding: 0 var(--kt-abstand-2); font-size: 0.8rem; }
 .kt-code-ausgabe-aktionen .kt-symbolknopf { width: calc(var(--kt-knopf) - 0.25rem); height: calc(var(--kt-knopf) - 0.25rem); font-size: 0.8rem; }
-/* Die Regeln für das pre des Blocks (.kt-code pre, .kt-inhalt pre) gelten hier nicht: kein eigener Kasten, Farbe geerbt. */
+/*
+ * Ausgabefenster wie eine Konsole: begrenzt, rollt innen, am unteren Rand größer zu ziehen. Eingeklappt
+ * bleibt nur der Kopf. Die Regeln für das pre des Blocks (.kt-code pre, .kt-inhalt pre) gelten hier nicht.
+ */
+.kt-code-ausgabe-inhalt {
+  max-height: 16rem; min-height: 2.5em; overflow: auto; resize: vertical; overscroll-behavior: contain;
+  margin-top: var(--kt-abstand-1); padding: var(--kt-abstand-2) var(--kt-abstand-3); border-radius: 3px;
+  background: var(--kt-flaeche-inhalt); border: 1px solid var(--kt-linie);
+}
+.kt-code-ausgabe-inhalt:empty { display: none; }
+.kt-code-ausgabe.eingeklappt .kt-code-ausgabe-inhalt { display: none; }
 .kt-code .kt-code-ausgabe-inhalt > * { margin: var(--kt-abstand-1) 0 0; }
+.kt-code .kt-code-ausgabe-inhalt > :first-child { margin-top: 0; }
 .kt-code .kt-code-ausgabe pre {
-  max-height: 20rem; margin: 0; padding: 0; border-radius: 0; overflow: auto; background: none; color: inherit;
+  margin: 0; padding: 0; border-radius: 0; overflow: visible; background: none; color: inherit;
   font-family: var(--kt-schrift-code); font-size: 1em; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
 }
-.kt-code .kt-code-ausgabe-inhalt > pre { margin-top: var(--kt-abstand-1); }
 .kt-code .kt-code-ausgabe pre.kt-code-ausgabe-hinweise, .kt-code-ausgabe-hinweis { color: var(--kt-text-gedimmt); }
 .kt-code-ausgabe-hinweis { font-size: 0.9em; }
 .kt-code-ausgabe-fehler { color: var(--kt-gefahr); }

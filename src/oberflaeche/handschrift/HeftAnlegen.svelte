@@ -1,6 +1,6 @@
 <!--
   Neues Heft (Stufe 4) nach dem Entwurf: Name, Format (A4, A5, Quadrat), Ausrichtung (nicht bei Quadrat) und
-  Papier mit Vorschau. "Anlegen" legt das Heft mit einer ersten Seite an und öffnet sie zum Schreiben.
+  Papier mit Vorschau (Wahl in der Papierwahl). "Anlegen" legt das Heft mit einer ersten Seite an und öffnet sie zum Schreiben.
 -->
 <script lang="ts">
   import { HEFT_VORGABE, hatLage, type HeftWahl } from '../../handschrift/heft';
@@ -8,13 +8,16 @@
   import { tastatur } from '../../kern/tastaturart';
   import { T } from '../../texte/huelle';
   import Dialog from '../bausteine/Dialog.svelte';
-  import PapierKacheln from '../schreibseite/PapierKacheln.svelte';
+  import { einstellungen } from '../../kern/einstellungen.svelte';
+  import PapierDialog from '../papier/PapierDialog.svelte';
+  import PapierMuster from '../papier/PapierMuster.svelte';
   import { heftAnlegen } from './heft';
 
   let { onschliessen }: { onschliessen: () => void } = $props();
 
   let name = $state(T.handschrift.heftName);
-  let wahl = $state<HeftWahl>({ ...HEFT_VORGABE });
+  let wahl = $state<HeftWahl>({ ...HEFT_VORGABE, papier: $state.snapshot(einstellungen.papierwahl.neue) });
+  let papierOffen = $state(false);
   let beschaeftigt = $state(false);
   const mitLage = $derived(hatLage(wahl.format));
 
@@ -60,7 +63,10 @@
     {/if}
     <div class="feld">
       <span class="beschriftung">{T.handschrift.papier}</span>
-      <PapierKacheln aktiv={wahl.papier} kennung="kt-papier-heft" beschriftung={T.handschrift.papier} waehlen={(art) => (wahl.papier = art)} />
+      <button type="button" class="papier" onclick={() => (papierOffen = true)} aria-haspopup="dialog">
+        <PapierMuster papier={wahl.papier} kennung="kt-papier-heft" />
+        <span>{T.papier.vorlagen[wahl.papier.vorlage] ?? wahl.papier.vorlage}<br /><span class="kt-gedimmt kt-klein">{T.papier.sorten[wahl.papier.sorte]}</span></span>
+      </button>
     </div>
   </form>
 
@@ -72,7 +78,14 @@
   {/snippet}
 </Dialog>
 
+{#if papierOffen}
+  <PapierDialog start={wahl.papier} ziel="neue" onuebernehmen={(p) => ((wahl.papier = p), (papierOffen = false))} onschliessen={() => (papierOffen = false)} />
+{/if}
+
 <style>
+  .papier { display: flex; align-items: center; gap: var(--kt-abstand-3); width: 100%; padding: var(--kt-abstand-2); border: 0; border-radius: 4px; background: var(--kt-flaeche-hover); color: var(--kt-text); text-align: left; }
+  .papier:hover { background: var(--kt-flaeche-aktiv); }
+  .papier :global(.muster) { width: 3rem; flex: none; }
   .form { display: flex; flex-direction: column; gap: var(--kt-abstand-3); }
   .feld { display: flex; flex-direction: column; gap: var(--kt-abstand-1); }
   .beschriftung { font-size: 0.85rem; font-weight: 500; }

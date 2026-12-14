@@ -187,6 +187,8 @@ html[data-art='hell'] .kt-hs-marker { mix-blend-mode: multiply; }
 .kt-art-markdown { --kt-art: var(--kt-art-markdown); }
 .kt-art-text { --kt-art: var(--kt-art-text); }
 .kt-art-handschrift { --kt-art: var(--kt-art-handschrift); }
+.kt-art-scan { --kt-art: var(--kt-art-scan); }
+.kt-art-kalender { --kt-art: var(--kt-art-kalender); }
 .kt-art-datei { --kt-art: var(--kt-art-datei); }
 .kt-art-symbol, .kt-art-symbol > i { color: var(--kt-art); }
 

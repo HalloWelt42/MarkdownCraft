@@ -190,7 +190,7 @@ describe('Ausführen und Ausgabe', () => {
     abbrechen.click();
     await vi.waitFor(() => expect(ausgabe(e)?.querySelector('.kt-code-ausgabe-hinweis')?.textContent).toBe(T.abgebrochen));
     expect(knopf(e)?.querySelector('i')?.classList.contains('fa-play')).toBe(true);
-    ausgabe(e)!.querySelector<HTMLButtonElement>('.kt-code-ausgabe-aktionen .kt-symbolknopf')!.click();
+    ausgabe(e)!.querySelector<HTMLButtonElement>(`.kt-code-ausgabe-aktionen [aria-label="${T.ausgabeSchliessen}"]`)!.click();
     expect(ausgabe(e)).toBeNull();
   });
 
@@ -204,5 +204,67 @@ describe('Ausführen und Ausgabe', () => {
     expect(knopf(e)?.title).toBe(T.abbrechen);
     knopf(e)!.click();
     await vi.waitFor(() => expect(ausgabe(e)?.querySelector('.kt-code-ausgabe-hinweis')?.textContent).toBe(T.abgebrochen));
+  });
+});
+
+describe('Ausgabefenster', () => {
+  const aktion = (e: Editor, titel: string) =>
+    ausgabe(e)!.querySelector<HTMLButtonElement>(`.kt-code-ausgabe-aktionen [aria-label="${titel}"]`);
+
+  test('Ausgabe als Textblock unter den Code übernehmen, landet in der Datei', async () => {
+    const { kontext } = kontextMit(async () => lauf({ ausgabe: '1\n2\n3\n' }));
+    const e = editorMit('```py\nfor i in (1, 2, 3): print(i)\n```\n\nDanach', kontext);
+    knopf(e)!.click();
+    await vi.waitFor(() => expect(aktion(e, T.ausgabeUebernehmen)).not.toBeNull());
+    aktion(e, T.ausgabeUebernehmen)!.click();
+    expect(e.getMarkdown().trim()).toBe('```py\nfor i in (1, 2, 3): print(i)\n```\n\n```text\n1\n2\n3\n```\n\nDanach');
+    expect(e.state.selection.$from.parent.textContent).toBe('1\n2\n3');
+  });
+
+  test('Kopieren legt nur die Ausgabe in die Zwischenablage und zeigt den Haken', async () => {
+    const schreiben = vi.fn(async (_text: string) => undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: schreiben }, configurable: true });
+    try {
+      const { kontext } = kontextMit(async () => lauf({ ausgabe: 'Ergebnis 42\n', hinweise: 'Warnung' }));
+      const e = editorMit('```py\nprint("Ergebnis", 42)\n```', kontext);
+      knopf(e)!.click();
+      await vi.waitFor(() => expect(aktion(e, T.ausgabeKopieren)).not.toBeNull());
+      aktion(e, T.ausgabeKopieren)!.click();
+      await vi.waitFor(() => expect(schreiben).toHaveBeenCalledWith('Ergebnis 42\n'));
+      await vi.waitFor(() => expect(ausgabe(e)!.querySelector('.kt-code-ausgabe-kopieren i')?.classList.contains('fa-check')).toBe(true));
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
+  test('Einklappen lässt den Kopf mit der Zeilenzahl stehen, Aufklappen zeigt wieder alles', async () => {
+    const { kontext } = kontextMit(async () => lauf({ ausgabe: 'a\nb\n', hinweise: 'c' }));
+    const e = editorMit('```js\nconsole.log(1)\n```', kontext);
+    knopf(e)!.click();
+    await vi.waitFor(() => expect(aktion(e, T.ausgabeEinklappen)).not.toBeNull());
+    expect(ausgabe(e)!.querySelector('.kt-code-ausgabe-umfang')?.textContent).toBe(T.ausgabeZeilen(3));
+    aktion(e, T.ausgabeEinklappen)!.click();
+    expect(ausgabe(e)!.classList.contains('eingeklappt')).toBe(true);
+    expect(aktion(e, T.ausgabeAufklappen)?.getAttribute('aria-expanded')).toBe('false');
+    // Ein neuer Lauf behält die Wahl
+    knopf(e)!.click();
+    await vi.waitFor(() => expect(ausgabe(e)!.classList.contains('laeuft')).toBe(false));
+    expect(ausgabe(e)!.classList.contains('eingeklappt')).toBe(true);
+    aktion(e, T.ausgabeAufklappen)!.click();
+    expect(ausgabe(e)!.classList.contains('eingeklappt')).toBe(false);
+  });
+
+  test('ohne Ausgabe kein Kopieren und Übernehmen; beim Lesen kein Übernehmen', async () => {
+    const { kontext } = kontextMit(async () => lauf({ ausgabe: 'x\n' }));
+    const leer = editorMit('```js\n1\n```', kontextMit(async () => lauf()).kontext);
+    knopf(leer)!.click();
+    await vi.waitFor(() => expect(aktion(leer, T.ausgabeSchliessen)).not.toBeNull());
+    expect(aktion(leer, T.ausgabeKopieren)).toBeNull();
+    expect(aktion(leer, T.ausgabeUebernehmen)).toBeNull();
+    const lesen = editorMit('```js\nconsole.log("x")\n```', kontext);
+    lesen.setEditable(false);
+    knopf(lesen)!.click();
+    await vi.waitFor(() => expect(aktion(lesen, T.ausgabeKopieren)).not.toBeNull());
+    expect(aktion(lesen, T.ausgabeUebernehmen)).toBeNull();
   });
 });

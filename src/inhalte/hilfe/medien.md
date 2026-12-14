@@ -172,7 +172,12 @@ Tippe `/datei` oder wähl den Anhang über das Plus links am Block oder in der W
 
 <!-- deckt: slash:medien-einbetten, format:Einbettung -->
 
+<!-- ausgabe: pro -->
 Du kannst Inhalte einer Webseite direkt in der Seite zeigen, etwa ein Video, eine Karte oder eine Tabelle. Welche Art es ist, erkennt MarkdownCraft an der Adresse und schreibt es in den Kopf, zum Beispiel "Video" oder "Karte".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Du kannst Inhalte einer Webseite direkt in der Seite zeigen, etwa ein Video oder eine Tabelle. Welche Art es ist, erkennt MarkdownCraft an der Adresse und schreibt es in den Kopf, zum Beispiel "Video".
+<!-- /ausgabe -->
 
 Tippe `/einbetten` und trag die Adresse ins Feld ein. Den Eintrag findest du auch über das Plus links am Block und in der Werkzeugleiste unter "Einfügen". Oder du fügst eine Adresse in einen leeren Absatz ein und klickst auf die Taste "Einbetten", die daneben erscheint.
 

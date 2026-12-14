@@ -14,7 +14,7 @@
   import { passendesZweitKuerzel } from './logik/zweitKuerzel';
   import { anzeige, anzeigeVerfolgen } from './zustand/anzeige.svelte';
   import { tastaturVerfolgen } from './zustand/tastatur.svelte';
-  import { dialoge, dialogOeffnen } from './zustand/dialoge.svelte';
+  import { dialoge, dialogOeffnen, dialogSchliessen } from './zustand/dialoge.svelte';
   import { sitzung } from './zustand/sitzung.svelte';
   import { ueberlagerungenSchliessen } from './zustand/flaechen';
   import { huellenBefehle } from './befehle';
@@ -31,8 +31,17 @@
   import { tabsAnbinden } from './dienste/tabs.svelte';
   import { editorEbenenVerfolgen, leistenUntenVerfolgen, spaltenVerfolgen } from './zustand/meldungsplatz.svelte';
   import { entwuerfeAnbinden } from './dienste/entwuerfe';
+  import { SpeicherStoerung } from './kopf/speicherstoerung';
+  import { aktuelleSpeicherAnzeige } from './kopf/kopfzustand.svelte';
+  import { melden, meldungSchliessen } from './zustand/meldungen.svelte';
+  import * as aktion from './dienste/aktionen';
+  import { T } from '../texte/huelle';
   import Fortsetzen from './start/Fortsetzen.svelte';
   import BegriffDialog from './dialoge/BegriffDialog.svelte';
+  import KalenderNeu from './kalender/KalenderNeu.svelte';
+  import { kalender } from './kalender/kalender.svelte';
+  // Erinnerungen des Kalenders melden sich, solange MarkdownCraft offen ist (meldet sich beim Öffnen eines Bereichs an).
+  import './kalender/erinnern.svelte';
   import Arbeitsflaeche from './Arbeitsflaeche.svelte';
   import Meldungen from './Meldungen.svelte';
   import Startseite from './start/Startseite.svelte';
@@ -48,6 +57,8 @@
   import UebernehmenDialog from './dialoge/UebernehmenDialog.svelte';
   import PdfExport from './dialoge/PdfExport.svelte';
   import OrdnerZip from './dialoge/OrdnerZip.svelte';
+  import SicherungEinspielen from './dialoge/SicherungEinspielen.svelte';
+  import Importieren from './dialoge/Importieren.svelte';
   import Hilfe from './hilfe/Hilfe.svelte';
   import { hilfe, hilfeUeberDialog } from './hilfe/zustand.svelte';
   import DialogEbene from './bausteine/DialogEbene.svelte';
@@ -67,6 +78,22 @@
     const konflikt = dokumente.zustand.aktuell?.zustand === 'konflikt';
     if (konflikt && !konfliktGezeigt && !dialoge.offen) dialogOeffnen({ art: 'konflikt' });
     konfliktGezeigt = konflikt;
+  });
+
+  // Endgültig gescheitertes Speichern gleich als Meldung zeigen, einmal je Ursache; der Kopf zeigt es weiter.
+  const speicherStoerung = new SpeicherStoerung();
+  let stoerungsMeldung: number | null = null;
+  $effect(() => {
+    const anzeige = aktuelleSpeicherAnzeige();
+    const pfad = dokumente.zustand.aktuell?.pfad;
+    untrack(() => {
+      const schritt = speicherStoerung.weiter(pfad, anzeige);
+      if (!schritt) return;
+      if (stoerungsMeldung !== null) meldungSchliessen(stoerungsMeldung);
+      stoerungsMeldung = schritt.art === 'zeigen'
+        ? melden(schritt.text, 'fehler', { titel: T.kopf.erneut, ausfuehren: aktion.jetztSpeichern }, { bleibt: true, geschlossen: () => (stoerungsMeldung = null) })
+        : null;
+    });
   });
 
   // Regel für automatisches Speichern geändert (Einstellungen): offene Änderungen gleich planen bzw. anhalten.
@@ -164,6 +191,14 @@
     {#key dialoge.offen}
       <OrdnerZip id={dialoge.offen.id} />
     {/key}
+  {:else if dialoge.offen?.art === 'sicherung'}
+    {#key dialoge.offen}
+      <SicherungEinspielen gelesen={dialoge.offen.gelesen} dateiname={dialoge.offen.dateiname} />
+    {/key}
+  {:else if dialoge.offen?.art === 'importieren'}
+    {#key dialoge.offen}
+      <Importieren eltern={dialoge.offen.eltern} />
+    {/key}
   {:else if dialoge.offen?.art === 'verschieben'}
     <VerschiebenDialog id={dialoge.offen.id} />
   {:else if dialoge.offen?.art === 'handschrift'}
@@ -177,6 +212,12 @@
   {:else if dialoge.offen?.art === 'uebernehmen'}
     {#key dialoge.offen}
       <UebernehmenDialog quelle={dialoge.offen.quelle} />
+    {/key}
+  {:else if dialoge.offen?.art === 'kalender'}
+    {#key dialoge.offen}
+      {@const ordner = dialoge.offen.ordner}
+      {@const angaben = ordner ? kalender.von(ordner) : null}
+      <KalenderNeu gestalten={ordner && angaben ? { ordner, angaben } : undefined} onschliessen={dialogSchliessen} />
     {/key}
   {:else if dialoge.offen?.art === 'begriff'}
     {#key dialoge.offen}
@@ -210,8 +251,9 @@
     }
   }
   /*
-   * Ränder des Geräts (viewport-fit=cover): seitlich der sichere Bereich, unten nichts (der Inhalt rollt
-   * bis an die Kante), oben in der Home-Bildschirm-App mindestens 1 cm Luft unter der Statusleiste.
+   * Ränder des Geräts (viewport-fit=cover): seitlich und oben der sichere Bereich, unten nichts (der Inhalt rollt
+   * bis an die Kante). Kein Zuschlag oben: Mit der Statusleiste "default" beginnt die Home-Bildschirm-App ohnehin unter
+   * ihr, ein fester Rand kostete dort nur Platz.
    * Die Höhe folgt dem sichtbaren Bereich, damit die Bildschirmtastatur den Kopf nicht wegschiebt.
    */
   /*
@@ -223,11 +265,6 @@
     --kt-rand-oben: env(safe-area-inset-top, 0px);
     --kt-rand-links: env(safe-area-inset-left, 0px);
     --kt-rand-rechts: env(safe-area-inset-right, 0px);
-  }
-  @media (display-mode: standalone) {
-    :global(:root) {
-      --kt-rand-oben: max(1cm, env(safe-area-inset-top, 0px));
-    }
   }
   :global(html), :global(body) {
     overflow: hidden;

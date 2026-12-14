@@ -8,7 +8,12 @@ Jede Seite ist eine Markdown-Datei. Seiten können Unterseiten haben, in beliebi
 ## Seite anlegen
 <!-- deckt: befehl:datei.neueSeite -->
 
+<!-- ausgabe: pro -->
 Klick oben in der Seitenleiste auf "Neue Seite". Du kannst auch `Mod+Alt+N` drücken, in der App für den Rechner `Mod+N`, oder in den Befehlen (`Mod+Shift+P`) "Neue Seite" wählen. In einem leeren Bereich stehen in der Seitenleiste und in der Mitte die Tasten "Erste Seite anlegen" und "Erste Handschrift-Notiz".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Klick oben in der Seitenleiste auf "Neue Seite". Du kannst auch `Mod+Alt+N` drücken oder in den Befehlen (`Mod+Shift+P`) "Neue Seite" wählen. In einem leeren Bereich stehen in der Seitenleiste und in der Mitte die Tasten "Erste Seite anlegen" und "Erste Handschrift-Notiz".
+<!-- /ausgabe -->
 
 Die neue Seite steht auf der obersten Ebene im Seitenbaum, und der Cursor steht gleich im Titel. Tipp einfach los. Der Titel ist zugleich der Dateiname: Aus "Reiseplan" wird `Reiseplan.md`.
 
@@ -102,7 +107,12 @@ Klick oben auf der Seite in den Titel und schreib einen neuen. Du kannst auch `F
 
 Enter übernimmt den neuen Titel und bringt dich gleich in den Text, Esc holt den alten zurück. Gibt es den Namen schon, sagt MarkdownCraft es dir und lässt deinen Entwurf im Titel stehen. Du bleibst dann auf der Seite und in deiner Ansicht, bis du einen anderen Namen eingibst oder den alten zurückholst, mit Esc oder mit "Verwerfen" in der Meldung. Speichern sichert den Text der Seite trotzdem. Gibt es die Seite inzwischen nicht mehr, weil sie anderswo verschoben oder gelöscht wurde, verwirft MarkdownCraft den neuen Titel und sagt es dir. Legst du die Seite in den Papierkorb, fällt ein neuer Titel weg.
 
+<!-- ausgabe: pro -->
 Lädst du die Seite neu oder verwirft der Browser sie im Hintergrund, bevor ein neuer Titel übernommen ist, steht er danach wieder im Feld. Mit Enter übernimmst du ihn, mit Esc verwirfst du ihn. Genauso geht es mit einem Schlagwort in der Eingabe, mit den Werten der Eigenschaften und mit einer Eigenschaft, die du gerade anlegst. Auch was im Text gerade offen ist, etwa eine Formel, der Text eines Diagramms oder ein Block mit Markdown, steht danach wieder offen da, mit allem, was du getippt hast. Hat jemand den Titel oder Wert inzwischen woanders geändert, etwa auf einem anderen Gerät, lässt MarkdownCraft deinen alten Eintrag weg, damit er nichts Neueres überschreibt. Schließt du den Bereich, merkt sich MarkdownCraft nichts mehr davon.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Lädst du die Seite neu oder verwirft der Browser sie im Hintergrund, bevor ein neuer Titel übernommen ist, steht er danach wieder im Feld. Mit Enter übernimmst du ihn, mit Esc verwirfst du ihn. Genauso geht es mit einem Schlagwort in der Eingabe, mit den Werten der Eigenschaften und mit einer Eigenschaft, die du gerade anlegst. Auch was im Text gerade offen ist, etwa eine Formel, der Text eines Diagramms oder ein Block mit Markdown, steht danach wieder offen da, mit allem, was du getippt hast. Hat jemand den Titel oder Wert inzwischen woanders geändert, etwa in einem anderen Fenster, lässt MarkdownCraft deinen alten Eintrag weg, damit er nichts Neueres überschreibt. Schließt du den Bereich, merkt sich MarkdownCraft nichts mehr davon.
+<!-- /ausgabe -->
 
 Links brechen dabei nicht. Links mit Pfad passt MarkdownCraft an und zeigt dir vorher, welche es sind. Wenn Links über den alten Titel auf die Seite zeigen, legt MarkdownCraft eine Weiterleitung vom alten auf den neuen Titel an. Die Meldung danach bietet dir "Links umschreiben" an und zeigt vorher jede Stelle.
 
@@ -125,7 +135,12 @@ Wenn du eine Seite nicht mehr brauchst, legst du sie in den Papierkorb. Endgült
 
 Wähl im Menü der Zeile oder im Seitenmenü "In den Papierkorb". Du kannst auch im Seitenbaum Entf drücken oder in den Befehlen "Seite in den Papierkorb" wählen.
 
+<!-- ausgabe: pro -->
 MarkdownCraft fragt immer nach und zeigt dir vorher, was passiert: wie viele Unterseiten mitgehen, etwa "3 Unterseiten gehen mit in den Papierkorb.", alle Dateien, die betroffen sind, und alle Links, die danach ins Leere zeigen. Je nach Speicher kommen die Dateien in seinen Papierkorb oder in den Ordner `.klartext/papierkorb` des Bereichs. Die Rückfrage sagt dir, wohin. In der App für den Rechner ist es der Papierkorb des Systems.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+MarkdownCraft fragt immer nach und zeigt dir vorher, was passiert: wie viele Unterseiten mitgehen, etwa "3 Unterseiten gehen mit in den Papierkorb.", alle Dateien, die betroffen sind, und alle Links, die danach ins Leere zeigen. Je nach Speicher kommen die Dateien in seinen Papierkorb oder in den Ordner `.klartext/papierkorb` des Bereichs. Die Rückfrage sagt dir, wohin.
+<!-- /ausgabe -->
 
 ## Favoriten
 <!-- deckt: befehl:datei.favorit -->

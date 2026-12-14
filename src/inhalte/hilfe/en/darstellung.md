@@ -62,7 +62,12 @@ Pick the density in the "Appearance" window under "Density" or in Commands, for 
 ## Font
 <!-- deckt: befehl:ansicht.schrift.sans, befehl:ansicht.schrift.serif, befehl:ansicht.schrift.mono -->
 
+<!-- ausgabe: pro -->
 In the "Appearance" window, you pick the font for your page text under "Font": Sans, Serif, or Mono. In Commands they're called "Font: Sans", "Font: Serif", and "Font: Mono"; in the app they're in the View menu under Appearance and Font. The interface stays in Sans, and code is always in Mono.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+In the "Appearance" window, you pick the font for your page text under "Font": Sans, Serif, or Mono. In Commands they're called "Font: Sans", "Font: Serif", and "Font: Mono". The interface stays in Sans, and code is always in Mono.
+<!-- /ausgabe -->
 
 ## Font size
 <!-- deckt: befehl:ansicht.schriftGroesser, befehl:ansicht.schriftKleiner, befehl:ansicht.schriftStandard -->
@@ -86,7 +91,12 @@ Choose the width in the "Appearance" window under "Text width" or in Commands, f
 
 MarkdownCraft is available in German and English. At first the language is set to "System": MarkdownCraft then takes the first language your browser or device offers. If neither of the two is among them, MarkdownCraft appears in English.
 
+<!-- ausgabe: pro -->
 Choose the language in the "Appearance" window under "Language", in Commands ("Sprache: Deutsch", "Sprache: English"), or in the app under View > Appearance and Language. Each language is listed there in its own name, so you can find it even if you can't read the other one.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Choose the language in the "Appearance" window under "Language" or in the commands ("Language: Deutsch", "Language: English"). Each language is listed there in its own name, so you can find it even if you can't read the other one.
+<!-- /ausgabe -->
 
 - After switching, MarkdownCraft reloads so that all menus and text appear in the new language. If something hasn't been saved yet or a dialog is open, MarkdownCraft lets you know. Then you save or close the dialog and choose the language again.
 - Help, dates and times, numbers, and sorting also follow the language.
@@ -103,7 +113,12 @@ Each page can have its own width. Open the side menu with the three dots at the 
 
 With the command "Toggle full width" you switch the open page between "Full" and your text width.
 
+<!-- ausgabe: pro -->
 - The width applies only to this page. MarkdownCraft remembers it in this browser or in the app on this computer; the file stays unchanged. It is preserved when you rename or move the page.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- The width applies only to this page. MarkdownCraft remembers it in this browser; the file stays unchanged. It's kept when you rename or move the page.
+<!-- /ausgabe -->
 - Pages you haven't chosen a width for follow the text width from Appearance, even if you change it later.
 
 ## Custom width
@@ -156,6 +171,21 @@ Press `Mod+Alt+S` or choose "Typewriter mode" under "View" in the page menu. In 
 - When you click, type, or scroll yourself, the page stays put until you keep writing.
 - Focus mode and typewriter mode work separately or together, and MarkdownCraft remembers both.
 
+## Copying handwriting
+<!-- deckt: befehl:ansicht.abschreiben -->
+
+To type up handwriting, split the screen. The handwriting sits on top or on the left as a template, with your page below it or next to it. You scroll each one on its own, and a yellow ruler shows you the template line you're on.
+
+Tap the icon with the reading person at the top of the page or choose "Copy from handwriting" in the page menu. In Commands it's called "Toggle copy mode". The first time, you pick the template: a sheet, a stack, or a notebook. Click its name above the template to switch later.
+
+- Stacked, the template is on top. With fixed writing line, the line you're typing on always stays right below the yellow writing edge, and the text scrolls on beneath it, like taking notes at school.
+- Side by side is available on a computer when the window is wide enough. Use the arrows on the divider to swap sides, and drag the divider to share the space.
+- With "Follow", the ruler moves down one line for every new line in your text, and the template scrolls along. You don't have to reach into the template.
+- `Alt` with arrow up or down moves only the ruler, and your cursor stays where it is. The arrows at the bottom left do the same, and tapping a line in the template puts the ruler there.
+- The ruler skips empty lines. At the end of a sheet in a stack or notebook it moves on to the next sheet.
+- Use minus and plus to zoom the template, and the button next to them turns the ruler off.
+- There's no split view on a phone. MarkdownCraft remembers the kind of split, the size, and the switches.
+
 ## Tabs
 <!-- deckt: befehl:ansicht.tabs -->
 
@@ -169,7 +199,12 @@ You turn them on in Settings (`Mod+,`) in the "Editor" tab with "Open pages in t
 - A tab closes with the cross, with a click of the mouse wheel, or with Delete when it has focus. If you close the tab of the open page, the tab next to it comes up.
 - You change the order by dragging a tab sideways. With a finger, hold it briefly first. Esc cancels the drag.
 - MarkdownCraft remembers the tabs for each workspace, even after reloading. If you rename or move a page, its tab moves along, even if tabs are currently off. If you put it in the Trash, its tab disappears too. If a page no longer exists when you reopen the workspace, its tab is missing as well.
+<!-- ausgabe: pro -->
 - If someone renames or moves a page on another device, its tab moves along too. If a page disappears in some other way, for example into the Trash there or in the file manager, its tab closes, and a message tells you which one. The page you currently have open stays put.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- If a page disappears in some other way, for example in the file manager, its tab closes, and a message tells you which one. The page you currently have open stays put.
+<!-- /ausgabe -->
 - If a page can't be opened, the open page stays put, and MarkdownCraft tells you what went wrong.
 - Only the page you see is open. When you switch tabs, MarkdownCraft saves first. If automatic saving is off, MarkdownCraft asks, and a dot on the tab shows that something isn't saved yet.
 - In focus mode, the bar with the page header steps back.
@@ -186,12 +221,27 @@ MarkdownCraft calculates reading time at 200 words per minute. If you read faste
 ## Narrow header
 <!-- deckt: -->
 
+<!-- ausgabe: pro -->
 If not everything fits in the page header, for example on the phone or with a large font, the network, storage status, appearance, outline, and comments move into the page menu. The header keeps the button for the sidebar, the house, the path, and the page menu. Nothing gets cut off.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+When not everything fits in the page header, for example on the phone or with large text, storage status, appearance, outline, and comments move into the page menu. The header keeps the sidebar button, the home icon, the path, and the page menu. Nothing gets cut off.
+<!-- /ausgabe -->
 
 - If there's still not enough room for the page title, for example at 320 px with the largest font, the house also moves into the page menu. "Go to start page" then appears at the very top of the page menu.
 - If it gets even tighter, the path shows only the title of the open page, without the three dots before it. You can then reach the pages above it via the sidebar.
+<!-- ausgabe: pro -->
 - A small dot on the page menu indicates that there's something to know about. It's gray while saving is in progress, when there's no network, or when something is queued. It's in the accent color for "Not saved", "Sign in", "New version", or "to resolve", and red for an error or conflict. When everything is saved and connected, there's no dot.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- A small dot on the page menu shows that there's something to know. It's gray while saving is in progress. It's in the accent color for "Not saved" or "New version", and red for an error or conflict. When everything is saved, there's no dot.
+<!-- /ausgabe -->
+<!-- ausgabe: pro -->
 - At the top of the page menu you'll then see, depending on the situation, "Go to start page", "Offline", the storage status, and buttons like "Save" or "Resolve", and below that appearance, "Outline", and "Comments". Tap a status and MarkdownCraft will tell you the cause.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- At the top of the page menu you'll then see, depending on the situation, "Go to start page", the storage status, and buttons like "Save" or "Resolve", and below that View, "Outline", and "Comments". Tap a status and MarkdownCraft tells you the cause.
+<!-- /ausgabe -->
 - MarkdownCraft measures whether it's tight based on the header itself, at every font, density, and window width. As soon as there's room again, for example when you rotate the device to landscape, everything is back in the header.
 
 ## Notifications

@@ -17,6 +17,7 @@ import { Dokumentbindung } from '../src/oberflaeche/schreibseite/dokumentbindung
 import { Schreibflaeche } from '../src/oberflaeche/schreibseite/flaeche';
 import { dialoge } from '../src/oberflaeche/zustand/dialoge.svelte';
 import { adressenAttrappe, attrappe } from './ablage-attrappe';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 const strich = (id: string, y: number): Strich => ({
   id, werkzeug: 'fueller', farbe: 'text', staerke: 4, beginn: 0, ohneDruck: false,
@@ -32,7 +33,7 @@ function gelesen(text: string): Blatt {
   return r.blatt;
 }
 
-const KARIERT: Papier = { art: 'kariert', zeilenhoehe: 72 };
+const KARIERT: Papier = papierAusDatei({ art: 'kariert', zeilenhoehe: 72 });
 
 describe('Verlauf mit Speichermarke', () => {
   it('Probe: s1 und s2, speichern, Rückgängig, "Nicht speichern": Rückgängig nimmt s2 zurück, danach s1', () => {

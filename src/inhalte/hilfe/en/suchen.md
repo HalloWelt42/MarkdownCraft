@@ -84,7 +84,12 @@ The browser's Back and Forward buttons work the same way.
 ## Share an address
 <!-- deckt: befehl:datei.linkKopieren -->
 
+<!-- ausgabe: pro -->
 Every page has its own address. You can share it or save it as a bookmark, and after reloading you're back in the same spot. On another device with the same storage, the address opens the same page.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Every page has its own address. You can share it or save it as a bookmark, and after reloading you're right back where you were.
+<!-- /ausgabe -->
 
 In the page menu or in the menu of the row in the page tree, choose "Copy link". In Commands, the entry is also called "Copy link". For a specific section, click the heading in the outline. Then the section appears at the end of the address as `#`, and you copy it from the browser bar at the top.
 

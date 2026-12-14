@@ -5,7 +5,7 @@
  * Browser-Gesten (Lupe, Auswahl, Scribble, Zoom) direkt am Element und die Abwehr der Hand auf Tasten rund um die
  * Fläche (`handAufTastenAbweisen`).
  */
-import { neueKennung, strichGestuft, type Punkt, type Strich, type StrichArt } from '../modell';
+import { neueKennung, strichGestuft, type Gefuehl, type Punkt, type Strich, type StrichArt } from '../modell';
 import { stiftwinkel } from '../rohpunkt';
 import { VORGABEN } from '../vorgaben';
 import { istHandBeruehrung, type Gesten, type Zeiger, type ZeigerArt } from './gesten';
@@ -18,8 +18,11 @@ export function zeigerArt(pointerType: string): ZeigerArt {
 
 /** Ein entstehender Strich: Punkte in Koordinaten des Ziels (Blatt oder Feld). */
 export interface LaufenderStrich {
-  /** Art des Strichs (Füller, Bleistift, Marker). */
+  /** Art des Strichs (`stifte.ts`). */
   werkzeug: StrichArt;
+  /** Federwinkel und Druckgefühl, wie sie der fertige Strich trägt. */
+  winkel?: number;
+  gefuehl?: Gefuehl;
   beginnZeit: number;
   beginn: number;
   ohneDruck: boolean;
@@ -27,11 +30,30 @@ export interface LaufenderStrich {
   staerke: number;
   punkte: Punkt[];
   vorhersage: Punkt[];
+  /** Schon so gezeichnet, wie er bleibt (eine Linie am Lineal): Enden wie beim fertigen Strich. */
+  geschlossen?: boolean;
 }
 
-export function strichBeginnen(z: Zeiger, farbe: string, staerke: number, werkzeug: StrichArt = 'fueller'): LaufenderStrich {
+export function strichBeginnen(
+  z: Zeiger,
+  farbe: string,
+  staerke: number,
+  werkzeug: StrichArt = 'fueller',
+  stil: { winkel?: number; gefuehl?: Gefuehl } = {},
+): LaufenderStrich {
   const zeitBasis = typeof performance !== 'undefined' ? performance.timeOrigin : 0;
-  return { werkzeug, beginnZeit: z.zeit, beginn: Math.round(zeitBasis + z.zeit) || Date.now(), ohneDruck: z.art !== 'stift', farbe, staerke, punkte: [], vorhersage: [] };
+  return {
+    werkzeug,
+    ...(stil.winkel !== undefined ? { winkel: stil.winkel } : {}),
+    ...(stil.gefuehl && stil.gefuehl !== 'mittel' ? { gefuehl: stil.gefuehl } : {}),
+    beginnZeit: z.zeit,
+    beginn: Math.round(zeitBasis + z.zeit) || Date.now(),
+    ohneDruck: z.art !== 'stift',
+    farbe,
+    staerke,
+    punkte: [],
+    vorhersage: [],
+  };
 }
 
 /** Punkt mit allen Kanälen; `ort` ist die Lage im Ziel (etwa umgerechnet auf das Blatt). */
@@ -45,7 +67,17 @@ export function punktAus(z: Zeiger, e: PointerEvent | undefined, l: LaufenderStr
 export function strichAbschliessen(l: LaufenderStrich): Strich {
   const letzter = l.punkte.at(-1);
   if (l.punkte.length > 2 && letzter && letzter.druck === 0 && !l.ohneDruck) l.punkte.pop();
-  return strichGestuft({ id: neueKennung(), werkzeug: l.werkzeug, farbe: l.farbe, staerke: l.staerke, beginn: l.beginn, ohneDruck: l.ohneDruck, punkte: l.punkte });
+  return strichGestuft({
+    id: neueKennung(),
+    werkzeug: l.werkzeug,
+    farbe: l.farbe,
+    staerke: l.staerke,
+    ...(l.winkel !== undefined ? { winkel: l.winkel } : {}),
+    ...(l.gefuehl ? { gefuehl: l.gefuehl } : {}),
+    beginn: l.beginn,
+    ohneDruck: l.ohneDruck,
+    punkte: l.punkte,
+  });
 }
 
 export interface ZeigerBruecke {

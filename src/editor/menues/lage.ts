@@ -35,7 +35,16 @@ export interface LageOptionen {
   abstand?: number;
   /** Mindestabstand zum Fensterrand in Pixeln. */
   rand?: number;
+  /**
+   * Fläche, die das Element frei lassen soll, etwa der Block am Griff: Oben und unten zählt dann ihr Rand
+   * statt des Ankers. Bleibt so auf keiner Seite Platz für wenigstens `FREI_MINDESTENS` (oder das ganze Element), gilt
+   * wieder nur der Anker; dann ist der Block höher als der Bildschirm und etwas von ihm muss verdeckt sein.
+   */
+  freilassen?: Kasten | null;
 }
+
+/** Mindesthöhe in Pixeln, die neben einer frei zu lassenden Fläche bleiben muss (rund drei Einträge eines Menüs). */
+export const FREI_MINDESTENS = 160;
 
 export interface Lage {
   x: number;
@@ -49,7 +58,18 @@ export function berechneLage(anker: Kasten, element: Groesse, fenster: Bereich, 
   const { seite = 'unten', ausrichtung = 'start', abstand = 4, rand = 8 } = optionen;
   const ox = fenster.x ?? 0;
   const oy = fenster.y ?? 0;
-  if (seite === 'rechts') return daneben(anker, element, fenster, abstand, rand);
+  const frei = optionen.freilassen;
+  if (seite === 'rechts') {
+    const neben = daneben(anker, element, fenster, abstand, rand);
+    // Daneben läge es auf der Fläche (etwa der Zeile einer Tabelle neben ihrem Griff): dann darunter oder darüber.
+    if (!frei || !schneidet({ left: neben.x, top: neben.y, right: neben.x + element.breite, bottom: neben.y + Math.min(element.hoehe, neben.maxHoehe) }, frei)) return neben;
+    return berechneLage(anker, element, fenster, { ...optionen, seite: 'unten' });
+  }
+  if (frei) {
+    const weit = { left: anker.left, right: anker.right, top: Math.min(anker.top, frei.top), bottom: Math.max(anker.bottom, frei.bottom) };
+    const lage = berechneLage(weit, element, fenster, { ...optionen, freilassen: null });
+    if (lage.maxHoehe >= Math.min(element.hoehe, FREI_MINDESTENS)) return lage;
+  }
   // Liegt der Anker selbst außerhalb des Bereichs (etwa die Schreibmarke unter den Meldungen), zählt nur der
   // Teil, der im Bereich liegt: Das Element ragt nie über ihn hinaus.
   const platzUnten = oy + fenster.hoehe - Math.max(anker.bottom, oy) - abstand - rand;
@@ -82,6 +102,10 @@ function daneben(anker: Kasten, element: Groesse, fenster: Bereich, abstand: num
   const x = klemmen(gewaehlt === 'rechts' ? rechts : links, ox + rand, ox + fenster.breite - rand - element.breite);
   const y = klemmen(anker.top, oy + rand, oy + fenster.hoehe - rand - hoehe);
   return { x: Math.round(x), y: Math.round(y), seite: gewaehlt, maxHoehe: Math.floor(maxHoehe) };
+}
+
+function schneidet(a: Kasten, b: Kasten): boolean {
+  return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
 }
 
 function klemmen(wert: number, min: number, max: number): number {

@@ -66,7 +66,12 @@ More info is in the [manual](https://example.com/handbuch); an address on its ow
 
 When you hover over a link to the internet while editing, a small bar appears with Open, Edit, Copy, and Remove.
 
+<!-- ausgabe: pro -->
 On the outside, MarkdownCraft only opens links that start with `http:`, `https:` or `mailto:`. In the browser they open in a new tab; in the Mac app they open in the default browser or in your mail program. MarkdownCraft doesn't open other links, such as those starting with `file:` or `javascript:`. A message then tells you what the link starts with. They still stay in your text, exactly as you wrote them.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Toward the outside world, MarkdownCraft only opens links that start with `http:`, `https:`, or `mailto:`. They open in a new tab. MarkdownCraft won't open other links, such as ones with `file:` or `javascript:`. A message then tells you what the link begins with. They still stay in your text, exactly as you wrote them.
+<!-- /ausgabe -->
 
 ## Link via the slash menu
 <!-- deckt: slash:link -->
@@ -76,22 +81,34 @@ Type `/link` and press Enter. The same window opens as with `Mod+K`, even withou
 ## Link as preview
 <!-- deckt: befehl:bearbeiten.linkVorschau, format:Linkvorschau -->
 
+<!-- ausgabe: pro -->
 If a link stands alone in its paragraph, MarkdownCraft can show a card with a preview below it. For an address, the card shows the title, description, image, and domain of the website. For a page in the workspace, it shows the title, location, and the first lines. That way you can see what's behind the link right away.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+When a link to a page in the workspace stands alone in its paragraph, MarkdownCraft can show a preview card below it. The card shows the title, location, and the first lines of the page. That way you can see what's behind the link before you follow it.
+<!-- /ausgabe -->
 
 Hover over the link and click the newspaper icon "Show as preview" in the small bar or in the preview card. You can also place the cursor in the paragraph and choose "Toggle link preview" in the commands (`Mod+Shift+P`). To turn the preview back off, do the same or click the eye on the card. Press `Mod+Z` to undo the toggle.
 
+<!-- ausgabe: pro -->
 ```markdown
 [Report](https://beispiel.de/bericht) <!-- kt:vorschau -->
 
 [[Projects/Alpha]] <!-- kt:vorschau -->
 ```
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+```markdown
+[[Projects/Alpha]] <!-- kt:vorschau -->
+```
+<!-- /ausgabe -->
 
 <!-- ausgabe: pro -->
 - The sync service fetches the title, description, and image once and saves them in the workspace under `.klartext/vorschau/`. The card only shows this saved preview; the website itself is never loaded.
 <!-- /ausgabe -->
 - When the cursor is in the link, you can use Tab to reach the card and its buttons. Pressing Enter on the card opens the link.
-- Use "Refresh" on the card to fetch the preview again. Pages in the workspace don't need that; their preview is always up to date.
 <!-- ausgabe: pro -->
+- Use "Refresh" on the card to fetch the preview again. Pages in the workspace don't need that; their preview is always up to date.
 - Without a sync service, that is in this browser's storage and in folders on this computer, the preview only exists for pages in the workspace. Previews that are already saved still appear.
 <!-- /ausgabe -->
 - Click the card to open the link.

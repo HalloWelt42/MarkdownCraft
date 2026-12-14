@@ -2,7 +2,8 @@
   Ein Faden in der Kommentarspalte: die Stelle (oder "Stelle nicht mehr gefunden"), der erste Kommentar, die
   Antworten, der Erledigt-Vermerk und, solange der Faden gewählt ist, das Feld zum Antworten. Erledigt steht als Taste am
   ersten Kommentar, Bearbeiten und Löschen im Menü jedes Kommentars. Ein Klick auf den Faden wählt ihn und springt zur
-  Stelle; die Stelle selbst ist dafür eine Taste, damit es auch mit der Tastatur geht.
+  Stelle; die Stelle selbst ist dafür eine Taste, damit es auch mit der Tastatur geht. Adressen, Wiki-Links und
+  Kartenkennungen der Pinnwand im Text sind Links; ein Klick darauf öffnet das Ziel und wählt den Faden nicht.
 -->
 <script lang="ts">
   import MenueEintrag from '../../editor/menues/MenueEintrag.svelte';
@@ -13,6 +14,10 @@
   import KommentarEingabe from './KommentarEingabe.svelte';
   import { antworten, bearbeiten, erledigen, fadenWaehlen, loeschen } from './kommentare.svelte';
   import { sprache } from '../../sprachen/sprachen';
+  import { kommentarTeile } from '../../kern/kommentare/verweise';
+  import { anbindungen } from '../../kern/anbindungen.svelte';
+  import { editorKontext } from '../editorKontext';
+  import { externOeffnen } from '../dienste/extern';
 
   interface Props {
     faden: Faden;
@@ -32,6 +37,25 @@
   /** Kommentar, der gerade bearbeitet wird. */
   let bearbeitet = $state<string | null>(null);
   let menue = $state<{ id: string; anker: HTMLElement } | null>(null);
+
+  /** Adresse der Pinnwand, wenn sie angebunden ist; sonst bleiben Kartenkennungen Text. */
+  const pinnwand = $derived.by(() => {
+    const a = anbindungen.nach('pinnwand');
+    return a?.eingerichtet && a.adresse ? a.adresse : undefined;
+  });
+
+  function extern(e: MouseEvent, adresse: string): void {
+    e.preventDefault();
+    e.stopPropagation();
+    externOeffnen(adresse);
+  }
+
+  function wiki(e: MouseEvent, ziel: string): void {
+    e.preventDefault();
+    e.stopPropagation();
+    // Wie ein Wiki-Link im Text: Begriffe, Titel, Pfade; ein fehlendes Ziel meldet der Editor.
+    editorKontext.linkOeffnen(ziel);
+  }
 
   function zeit(iso: string): string {
     const t = Date.parse(iso);
@@ -108,7 +132,7 @@
           onabbrechen={() => (bearbeitet = null)}
         />
       {:else}
-        <p class="text">{k.text}</p>
+        <p class="text">{#each kommentarTeile(k.text, pinnwand) as t, i (i)}{#if t.art === 'text'}{t.text}{:else if t.art === 'wiki'}<a class="verweis" href={'#'} onclick={(e) => wiki(e, t.ziel)}>{t.text}</a>{:else}<a class="verweis" href={t.adresse} target="_blank" rel="noopener noreferrer" onclick={(e) => extern(e, t.adresse)}>{t.text}</a>{/if}{/each}</p>
       {/if}
     </div>
   {/each}
@@ -187,6 +211,8 @@
   .bearbeitet { font-style: italic; }
   .tasten { display: inline-flex; margin-left: auto; }
   .text { margin: 0; font-size: 0.875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .verweis { color: inherit; text-decoration: underline; text-decoration-color: var(--kt-unterkante); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  .verweis:hover { text-decoration-color: var(--kt-text); }
   .vermerk { display: flex; align-items: center; gap: var(--kt-abstand-2); margin: 0; font-size: 0.8rem; color: var(--kt-text-gedimmt); }
   .antworten { padding-top: var(--kt-abstand-1); }
 </style>

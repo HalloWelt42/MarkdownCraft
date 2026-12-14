@@ -92,7 +92,7 @@
   "TEXTE_PDF.satz.medien.anhang": "Attachment",
   "TEXTE_PDF.satz.medien.einbettung": "Embed",
   "TEXTE_PDF.meldung.fehler": "MarkdownCraft couldn't create the PDF. Try again.",
-  "TEXTE_PDF.meldung.satzFehlt": "Something MarkdownCraft needs for the PDF couldn't be loaded. Check your connection to your home network and try again.",
+  "TEXTE_PDF.meldung.satzFehlt": "Something MarkdownCraft needs for the PDF couldn't be loaded. Check your connection and try again.",
   "TEXTE_PDF.meldung.abgebrochen": "PDF export canceled",
   "TEXTE_PDF.meldung.abgebrochenPng": "PNG export canceled",
   "TEXTE_PDF.meldung.bilderFehler": "The page images couldn't be rendered. Try again or use a lower resolution.",

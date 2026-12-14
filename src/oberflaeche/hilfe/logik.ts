@@ -326,18 +326,21 @@ function kuerzelSeite(): HilfeSeite {
 // gekennzeichnet; MarkdownCraft Basic zeigt es nicht, so nennt die Hilfe nie, was fehlt (src/ausgabe).
 //   ganze Seite:  `ausgabe: pro` im Vorspann
 //   Abschnitt:    Zeilen zwischen `<!-- ausgabe: pro -->` und `<!-- /ausgabe -->`, je auf eigener Zeile
+//   Gegenstück:   Zeilen zwischen `<!-- ausgabe: basic -->` und `<!-- /ausgabe -->` gelten nur in Basic, etwa ein
+//                 Satz, der in Pro mehr Speicher nennt
 
-const NUR_PRO_ANFANG = /^\s*<!--\s*ausgabe\s*:\s*pro\s*-->\s*$/;
-const NUR_PRO_ENDE = /^\s*<!--\s*\/ausgabe\s*-->\s*$/;
+const MARKE_ANFANG = /^\s*<!--\s*ausgabe\s*:\s*(pro|basic)\s*-->\s*$/;
+const MARKE_ENDE = /^\s*<!--\s*\/ausgabe\s*-->\s*$/;
 
-/** Text für eine Ausgabe: Mit Pro bleiben die gekennzeichneten Zeilen ohne die Marken, sonst fallen sie weg. */
+/** Text für eine Ausgabe: gekennzeichnete Zeilen der eigenen Ausgabe ohne die Marken, die der anderen fallen weg. */
 export function ausgabeFiltern(text: string, pro: boolean): string {
   const aus: string[] = [];
-  let drin = false;
+  let nur: 'pro' | 'basic' | null = null;
   for (const zeile of text.split('\n')) {
-    if (NUR_PRO_ANFANG.test(zeile)) drin = true;
-    else if (NUR_PRO_ENDE.test(zeile)) drin = false;
-    else if (pro || !drin) aus.push(zeile);
+    const anfang = MARKE_ANFANG.exec(zeile);
+    if (anfang) nur = anfang[1] as 'pro' | 'basic';
+    else if (MARKE_ENDE.test(zeile)) nur = null;
+    else if (nur === null || (nur === 'pro') === pro) aus.push(zeile);
   }
   return aus.join('\n');
 }

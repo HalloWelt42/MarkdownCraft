@@ -19,7 +19,8 @@ import { basisPaket } from '../src/editor/erweiterungen/basis';
 import { bloeckePaket } from '../src/editor/erweiterungen/bloecke';
 import { medienPaket } from '../src/editor/erweiterungen/medien';
 import { erstelleMarkedKern } from '../src/markdown';
-import { Lesungen, lesungSchluessel, type Zeichen } from '../src/markdown/schachtelung';
+import { Lesungen } from '../src/markdown/lesungen';
+import { lesungSchluessel, type Zeichen } from '../src/markdown/schachtelung';
 import { kontext } from './bloecke-hilfe';
 import { zufall } from './kombinationen-generator';
 

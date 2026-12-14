@@ -31,6 +31,18 @@ const { ausblendenMs: VERZOEGERUNG_AUSBLENDEN, zellknopfEinzug: ZELLKNOPF_EINZUG
 
 type Art = 'zeile' | 'spalte' | 'zelle';
 
+/** Fläche, auf die ein Menü der Tabelle wirkt: Zeile, Spalte (über die ganze Tabelle) oder Zelle; null ohne Zelle. */
+function wirkflaeche(art: Art, zelle: HTMLElement | null): DOMRect | null {
+  if (!zelle?.isConnected) return null;
+  const z = zelle.getBoundingClientRect();
+  if (art === 'zeile') return zelle.closest('tr')?.getBoundingClientRect() ?? z;
+  if (art === 'spalte') {
+    const t = zelle.closest('table')?.getBoundingClientRect();
+    return t ? new DOMRect(z.left, t.top, z.width, t.height) : z;
+  }
+  return z;
+}
+
 const MENUE_TITEL: Record<Art, string> = { zeile: T.zeilenGriff, spalte: T.spaltenGriff, zelle: T.zellenGriff };
 
 /** Klasse am Body, solange ein Finger auf einer Zelle liegt (sperrt Textauswahl und Menü des Geräts, bloecke.css). */
@@ -750,6 +762,8 @@ class GriffAnsicht {
     this.menueAnker = anker instanceof HTMLElement ? anker : null;
     menueZeigen(anker, teile, {
       lage: art === 'zeile' ? 'rechts' : 'unten',
+      // Das Menü lässt frei, worauf es wirkt: die Zeile, die Spalte oder die Zelle.
+      freilassen: () => wirkflaeche(art, zelle),
       titel: MENUE_TITEL[art],
       signal: this.abbau.signal,
       beimSchliessen: (grund) => {

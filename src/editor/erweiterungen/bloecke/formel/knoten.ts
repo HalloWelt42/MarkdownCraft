@@ -13,8 +13,8 @@ import { TEXTE_BLOECKE } from '../../../../texte/editor-bloecke';
 import type { EditorKontext } from '../../../vertrag';
 import { formelDarstellen } from '../../../../integration/formel/katex';
 import {
-  blockFormelLesen, blockFormelSchreiben, leereZeilenEntfernen, leerzeilenZusammenfassen, textFormelLesen,
-  textFormelSchreiben, textFormelStart,
+  blockFormelLesen, blockFormelSchreiben, leereZeilenEntfernen, leerzeilenZusammenfassen, textFormelSchreiben,
+  textFormelStart, FormelLauf, type SchutzLage,
 } from '../../../../integration/formel/pandoc';
 import { element } from '../gemeinsam/dom';
 import { BEARBEITEN_EREIGNIS, einfuegenUndOeffnen, enterOeffnetBearbeitung, knotenPosition } from '../gemeinsam/quelltext-ansicht';
@@ -22,6 +22,7 @@ import { abgeleitet, editorSignal, spaeter } from '../../../abbau';
 import { angelegtenEntfernen, eingabeAnmelden, entwurfEmpfangen, type KnotenEntwurf, type OffeneEingabe } from '../../../eingaben';
 import { formelFeldZeigen, type FormelFeldGriff } from './feld';
 import { formelWerkstattOeffnen } from './werkstatt';
+import { startMitUmfeld } from '../../../../markdown/startsuche';
 
 const T = TEXTE_BLOECKE.formel;
 
@@ -296,6 +297,49 @@ class FormelAnsicht implements NodeView {
   }
 }
 
+
+/**
+ * Lage einer Formel im Text für `FORMEL_SCHUTZ` davor, aus den zuvor gelesenen Token derselben Ebene: hinter einer
+ * Formel `$x$` oder am Anfang (src/integration/formel/pandoc.ts).
+ */
+function schutzLage(tokens: readonly { type?: string; doppelt?: unknown }[]): SchutzLage {
+  const davor = tokens.at(-1);
+  if (!davor) return 'amAnfang';
+  return davor.type === 'inlineMath' && !davor.doppelt ? 'hinterFormel' : 'sonst';
+}
+
+/**
+ * Formeln für marked, je Lauf über einen Inline-Text (seine Token-Liste) mit einem `FormelLauf`. marked fragt in jedem
+ * Schritt erst die Tokenizer (`lesen`), dann, wenn keiner liest, ab dem zweiten Zeichen nach dem nächsten Anfang
+ * (`start`): Der Rest gehört zum Schritt davor. Passt ein Text nicht zum Lauf seiner Token-Liste (kein Ende seines
+ * Texts), beginnt mit ihm ein neuer; passt der Rest nicht zum Schritt davor, wird ohne Lauf gesucht.
+ */
+function formelLaeufe() {
+  const laeufe = new WeakMap<object, FormelLauf>();
+  let schritt: { lauf: FormelLauf; ab: number } | null = null;
+  return {
+    lesen(src: string, tokens: object, lage: SchutzLage) {
+      let lauf = laeufe.get(tokens);
+      let ab = lauf ? lauf.stelle(src) : null;
+      if (!lauf || ab === null) {
+        lauf = new FormelLauf(src);
+        laeufe.set(tokens, lauf);
+        ab = 0;
+      }
+      schritt = { lauf, ab };
+      return lauf.lesen(ab, lage);
+    },
+    start(rest: string): number {
+      const s = schritt;
+      if (!s || s.lauf.stelle(rest) !== s.ab + 1) return textFormelStart(rest);
+      return s.lauf.start(s.ab + 1);
+    },
+  };
+}
+
+/** Für alle Leser gemeinsam: marked liest ohne Unterbrechung, Läufe trennt ihre Token-Liste. */
+const laeufe = formelLaeufe();
+
 export const textFormel = (kontext: EditorKontext) => Node.create({
   name: 'inlineMath',
   group: 'inline',
@@ -332,9 +376,10 @@ export const textFormel = (kontext: EditorKontext) => Node.create({
   markdownTokenizer: {
     name: 'inlineMath',
     level: 'inline',
-    start: (src: string) => textFormelStart(src),
-    tokenize: (src) => {
-      const fund = textFormelLesen(src);
+    // Der Anfang hängt am Zeichen davor (`\$`): eigene Vorwärtssuche je Lauf (`formelLaeufe`).
+    start: startMitUmfeld((src: string) => laeufe.start(src)),
+    tokenize: (src, tokens) => {
+      const fund = laeufe.lesen(src, tokens, schutzLage(tokens));
       return fund ? { type: 'inlineMath', raw: fund.raw, latex: fund.latex, doppelt: fund.doppelt } : undefined;
     },
   },

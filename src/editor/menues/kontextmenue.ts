@@ -427,10 +427,13 @@ class KontextSteuerung {
     const r = dom.getBoundingClientRect();
     // Stelle im Block: bei einem Block mit Inhalt gleich nach seinem Anfang; ein Block ohne Inhalt (Bild, Formel,
     // Linie) hat kein Inneres, dort zählt die Stelle direkt davor. Dahinter läge schon der nächste Block.
+    // Das Menü eines Blocks lässt den Block frei, auch wenn es am Griff hängt.
     this.zeigen(
       { pos: ort.node.isAtom ? ort.pos : ort.pos + 1, ziel: dom, finger: true, block: ort.node.isBlock ? ort : undefined },
       anker ? () => anker.getBoundingClientRect() : () => new DOMRect(r.left, r.top, 0, 0),
       () => griff?.freigeben(),
+      false,
+      ort.node.isInline ? undefined : () => (dom.isConnected ? dom.getBoundingClientRect() : null),
     );
   }
 
@@ -442,13 +445,14 @@ class KontextSteuerung {
     this.toenungAus = setTimeout(() => (this.toenung.hidden = true), TOENUNG_MS);
   }
 
-  private zeigen(stelle: KontextStelle, anker: () => DOMRect, danach?: () => void, fokus = false): boolean {
+  private zeigen(stelle: KontextStelle, anker: () => DOMRect, danach?: () => void, fokus = false, freilassen?: () => DOMRect | null): boolean {
     const teile = kontextTeile(this.editor, this.kontext, stelle);
     if (!teile.length) {
       danach?.();
       return false;
     }
     this.menue = menueZeigen(anker, teile, {
+      freilassen,
       titel: T.kontext.titel,
       klasse: 'kt-kontextmenue',
       fokus,

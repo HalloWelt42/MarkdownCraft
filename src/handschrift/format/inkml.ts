@@ -9,9 +9,10 @@
  * Ohne Einheit in Pixeln wird die Schrift auf die Breite des Blatts gebracht. Farbe aus dem Pinsel wird die nächste
  * Farbe der Palette.
  */
+import { dokumentLesen } from './dokument';
 import { umrissPunkte } from '../formen/geometrie';
 import { istOffen, type Form } from '../formen/modell';
-import { neueKennung, strichArtAus, strichGestuft, type Blatt, type Punkt, type Strich, type StrichArt } from '../modell';
+import { gefuehlAus, neueKennung, strichArtAus, strichGestuft, winkelAus, type Blatt, type Punkt, type Strich, type StrichArt } from '../modell';
 import { inkmlSchreiben, type InkmlStrich } from '../proben/inkml';
 import { MARKER_FARBEN, TINTEN, VORGABEN } from '../vorgaben';
 import { durchscheinend, farbeLesen } from '../zeichnen/farben';
@@ -28,7 +29,13 @@ function pinselVon(s: Strich): InkmlStrich['pinsel'] {
       return { farbe: `#${hex(d[0])}${hex(d[1])}${hex(d[2])}`, breite: s.staerke, werkzeug: art, durchsicht: Math.round((1 - d[3]) * 1000) / 1000 };
     }
   }
-  return { farbe: farbWert(s.farbe), breite: s.staerke, ...(art !== 'fueller' ? { werkzeug: art } : {}) };
+  return {
+    farbe: farbWert(s.farbe),
+    breite: s.staerke,
+    ...(art !== 'fueller' ? { werkzeug: art } : {}),
+    ...(s.winkel !== undefined ? { winkel: s.winkel } : {}),
+    ...(s.gefuehl && s.gefuehl !== 'mittel' ? { gefuehl: s.gefuehl } : {}),
+  };
 }
 
 /** Punkte entlang des Umrisses einer Form höchstens so weit auseinander (Blattpixel). */
@@ -197,6 +204,8 @@ interface Pinsel {
   farbe: string | null;
   breite: number | null;
   werkzeug: string | null;
+  winkel: string | null;
+  gefuehl: string | null;
 }
 
 function pinselAus(dok: Document): Map<string, Pinsel> {
@@ -211,6 +220,8 @@ function pinselAus(dok: Document): Map<string, Pinsel> {
       farbe: eigen('color')?.getAttribute('value') ?? null,
       breite: Number.isFinite(wert) && wert > 0 ? wert * (PX_JE[einheit] ?? 1) : null,
       werkzeug: eigen('klartext-werkzeug')?.getAttribute('value') ?? null,
+      winkel: eigen('markdowncraft-federwinkel')?.getAttribute('value') ?? null,
+      gefuehl: eigen('markdowncraft-druckgefuehl')?.getAttribute('value') ?? null,
     });
   }
   return karte;
@@ -221,12 +232,10 @@ function pinselAus(dok: Document): Map<string, Pinsel> {
  * Blatts (mit Rand) verkleinert oder vergrößert und unter `obenAb` gesetzt.
  */
 export function inkmlLesen(text: string, ziel: { breite: number; obenAb: number; jetzt: number }): InkmlImport {
-  let dok: Document;
-  try {
-    dok = new DOMParser().parseFromString(text, 'application/xml');
-  } catch {
-    return { ok: false, grund: 'kein_inkml' };
-  }
+  return dokumentLesen(text, 'application/xml', (dok) => inkmlAusDokument(dok, ziel)) ?? { ok: false, grund: 'kein_inkml' };
+}
+
+function inkmlAusDokument(dok: Document, ziel: { breite: number; obenAb: number; jetzt: number }): InkmlImport {
   if (dok.getElementsByTagName('parsererror').length || dok.documentElement?.localName !== 'ink') return { ok: false, grund: 'kein_inkml' };
   const formate = new Map<string, Kanal[]>();
   for (const f of kinder(dok, 'traceFormat')) {
@@ -244,7 +253,7 @@ export function inkmlLesen(text: string, ziel: { breite: number; obenAb: number;
   const zeitpunkt = Number(kinder(dok, 'timestamp')[0]?.getAttribute('time'));
   const basis = Number.isFinite(zeitpunkt) && zeitpunkt > 0 ? zeitpunkt : ziel.jetzt;
 
-  type Roh = { punkte: Punkt[]; beginn: number; farbe: string | null; breite: number | null; werkzeug: string | null; einheit: string };
+  type Roh = { punkte: Punkt[]; beginn: number; farbe: string | null; breite: number | null; werkzeug: string | null; winkel: string | null; gefuehl: string | null; einheit: string };
   const rohe: Roh[] = [];
   for (const trace of kinder(dok, 'trace')) {
     const kanaele = kontexte.get((trace.getAttribute('contextRef') ?? '').replace(/^#/, '')) ?? vorgabe;
@@ -272,6 +281,8 @@ export function inkmlLesen(text: string, ziel: { breite: number; obenAb: number;
       farbe: p?.farbe ?? null,
       breite: p?.breite ?? null,
       werkzeug: p?.werkzeug ?? null,
+      winkel: p?.winkel ?? null,
+      gefuehl: p?.gefuehl ?? null,
       einheit: kanaele[ix].einheit,
     });
   }
@@ -295,6 +306,8 @@ export function inkmlLesen(text: string, ziel: { breite: number; obenAb: number;
     ...strichArtAus(r.werkzeug ?? 'fueller'),
     farbe: naechsteFarbe(r.farbe, strichArtAus(r.werkzeug ?? 'fueller').werkzeug),
     staerke: r.breite ? r.breite * (alleGemessen ? 1 : faktor) : VORGABEN.stift.staerke,
+    ...(winkelAus(r.winkel) !== undefined ? { winkel: winkelAus(r.winkel) } : {}),
+    ...(gefuehlAus(r.gefuehl) ? { gefuehl: gefuehlAus(r.gefuehl) } : {}),
     beginn: r.beginn,
     ohneDruck: false,
     punkte: r.punkte.map((p) => ({ ...p, x: p.x * faktor + dx, y: p.y * faktor + dy })),

@@ -22,6 +22,13 @@ export interface Knoten {
    * im Baum (FORMAT.md, Abschnitt Handschrift).
    */
   heft?: true;
+  /** Ordner mit `mappe.json` (Scanmappe): öffnet als Mappe mit ihren Bildseiten (FORMAT.md, Abschnitt Scanmappe). */
+  mappe?: true;
+  /**
+   * Ordner mit `kalender.json` (Notizkalender): öffnet als Kalender; seine Doppelseiten stehen nicht als
+   * Unterseiten im Baum (FORMAT.md, Abschnitt Notizkalender).
+   */
+  kalender?: true;
   /**
    * Steht so erst im Gerät: angelegt, verschoben, umbenannt oder kopiert ohne Netz und noch nicht beim
    * Speicher. Der Baum zeigt es ruhig an.

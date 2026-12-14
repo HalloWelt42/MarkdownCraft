@@ -1,6 +1,6 @@
 <!--
   Menü "Mehr" der Schreibseite: Die Schreibseite hat keinen Seitenkopf, darum stehen hier, was er
-  zeigte: "Zur Startseite" (wenn "Zurück" woanders hinführt), Netz und Speicherzustand, im Einzeldokument "Speichern
+  zeigte (das Haus steht in der Schreibleiste): Netz und Speicherzustand, im Einzeldokument "Speichern
   unter" und "Im Ordner öffnen", dazu Seitenleiste und Darstellung. Dann "Formen beim Halten", "Mit Maus
   zeichnen" (nur wo eine Maus ist), Breite einpassen, "Ganze Seite zeigen" (jedes Blatt hat Seiten), Link,
   Favorit, InkML exportieren und importieren, die Datei herunterladen, dann wie bei jeder Seite Verschieben, Kopie und
@@ -36,12 +36,10 @@
     anker: HTMLElement | null;
     /** Lesefassung (Telefon): nichts, was zeichnet oder umbaut. */
     lesen: boolean;
-    /** "Zur Startseite" als erster Eintrag ("Zurück" führt woanders hin). */
-    mitStart: boolean;
     onschliessen: () => void;
   }
 
-  let { anker, lesen, mitStart, onschliessen }: Props = $props();
+  let { anker, lesen, onschliessen }: Props = $props();
 
   const maus = hatMaus();
   const dok = $derived(dokumente.zustand.aktuell);
@@ -69,9 +67,6 @@
 {#snippet haken()}<i class="fa-solid fa-check"></i>{/snippet}
 
 <Schwebend {anker} {onschliessen} lage="unten-rechts" beschriftung={T.schreibseite.mehr} klasse="seitenmenue">
-  {#if mitStart}
-    <MenueEintrag symbol="fa-solid fa-house" titel={T.leiste.zurStart} role="menuitem" onclick={() => tun(aktion.bereichSchliessen)} />
-  {/if}
   {#if dok}<ZustandImMenue {tun} />{/if}
   {#if orte.length > 0}
     <MenueEintrag symbol="fa-regular fa-floppy-disk" titel={T.einzel.speichernUnter} role="menuitem" aria-haspopup="dialog" onclick={() => tun(speichernUnterOeffnen)} />

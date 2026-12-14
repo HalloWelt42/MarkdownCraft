@@ -217,7 +217,7 @@ describe('Formen in der .handschrift.svg', () => {
 
   it('eine unbekannte Art (neuere Version) und fremde Angaben bleiben wörtlich in der Gruppe', () => {
     const fremd = text.replace('<g id="formen">\n', '<g id="formen">\n<path id="f-stern" d="M0 0L10 10" kt:form="stern" kt:spitzen="5"/>\n')
-      .replace(/(<line [^>]*?)\/>/, '$1 kt:muster="gestrichelt"/>');
+      .replace(/(<g id="formen">[\s\S]*?<line [^>]*?)\/>/, '$1 kt:muster="gestrichelt"/>');
     const gelesen = lesen(fremd);
     expect(gelesen.formen).toHaveLength(formen.length);
     expect(gelesen.formenFremd).toEqual(['<path id="f-stern" d="M0 0L10 10" kt:form="stern" kt:spitzen="5"/>']);

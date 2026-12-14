@@ -19,6 +19,7 @@ import { formInhalt } from './format/formen';
 import { blattLesen, blattSchreiben, strichInhalt } from './format/svg';
 import type { Form } from './formen/modell';
 import type { Blatt, Strich } from './modell';
+import { gleichesPapier } from './papier/papier';
 import { gleicheFassung, juengere, type MitStand } from './stand';
 import { noetigeBreite, noetigeHoehe } from './seiten';
 
@@ -27,8 +28,8 @@ function gelesen(text: string): Blatt | null {
   return r.ok ? r.blatt : null;
 }
 
-function gleichesPapier(a: Blatt, b: Blatt): boolean {
-  return a.papier.art === b.papier.art && a.papier.zeilenhoehe === b.papier.zeilenhoehe;
+function gleichesBlattPapier(a: Blatt, b: Blatt): boolean {
+  return gleichesPapier(a.papier, b.papier);
 }
 
 /** Was das Zusammenführen je Art von Dingen (Striche, Formen) braucht. */
@@ -137,7 +138,7 @@ export function handschriftZusammenfuehren(basis: string, eigen: string, fremd: 
   const ergebnis: Blatt = {
     ...ohneSymbol,
     ...(symbol ? { symbol } : {}),
-    papier: gleichesPapier(e, b) ? f.papier : e.papier,
+    papier: gleichesBlattPapier(e, b) ? f.papier : e.papier,
     breite: Math.max(e.breite, f.breite),
     hoehe: Math.max(e.hoehe, f.hoehe),
     striche: vereint(b.striche, e.striche, f.striche, STRICHE),

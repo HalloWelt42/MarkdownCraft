@@ -57,6 +57,13 @@ describe('Hilfe je Ausgabe', () => {
     expect(ausgabeFiltern(text, true)).not.toContain('<!--');
   });
 
+  it('Zeilen mit `ausgabe: basic` gelten nur in Basic', () => {
+    const zwei = ['Für alle.', '<!-- ausgabe: pro -->', 'Speicher: Cloud, NAS, Browser.', '<!-- /ausgabe -->',
+      '<!-- ausgabe: basic -->', 'Speicher: Browser.', '<!-- /ausgabe -->', 'Ende.'].join('\n');
+    expect(ausgabeFiltern(zwei, false)).toBe('Für alle.\nSpeicher: Browser.\nEnde.');
+    expect(ausgabeFiltern(zwei, true)).toBe('Für alle.\nSpeicher: Cloud, NAS, Browser.\nEnde.');
+  });
+
   it('eine Seite mit `ausgabe: pro` gibt es nur in Pro', () => {
     const quellen = [{ datei: 'a', text }, { datei: 'b', text: '---\ntitle: B\nausgabe: pro\n---\nText' }];
     expect(hilfeFuerAusgabe(quellen, false).map((q) => q.datei)).toEqual(['a']);

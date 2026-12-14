@@ -9,6 +9,7 @@ const SYMBOLE: Record<string, string> = {
   linkvorschau: 'fa-regular fa-newspaper',
   karte: 'fa-solid fa-map-location-dot',
   netzbild: 'fa-solid fa-cloud-arrow-down',
+  pinnwand: 'fa-solid fa-thumbtack',
 };
 const SYMBOL_VORGABE = 'fa-solid fa-plug';
 

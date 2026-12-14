@@ -7,13 +7,10 @@
  * eines Strichs auf die Stufen des Formats gerundet (`KANAL_STUFEN`), damit Lesen und Schreiben dieselben Striche ergibt.
  */
 import type { Form } from './formen/modell';
-import { VORGABEN, type PapierArt } from './vorgaben';
+import { PAPIER_VORGABE, type Papier } from './papier/papier';
+import { VORGABEN } from './vorgaben';
 
-export interface Papier {
-  art: PapierArt;
-  /** Zeilenhöhe in Blattpixeln (liniert); Kästchen und Punkte stehen im halben Abstand. */
-  zeilenhoehe: number;
-}
+export type { Papier } from './papier/papier';
 
 export interface Punkt {
   x: number;
@@ -27,11 +24,31 @@ export interface Punkt {
 
 /**
  * Art eines Strichs (`kt:w` in der Datei): Füller (druckabhängig), Bleistift (körnig, Breite und Deckung aus Druck und
- * Neigung) und Marker (breit, gleichmäßig, unter der Tinte). Die Art bestimmt nur, wie aus den Rohpunkten gezeichnet
- * wird; gespeichert werden immer dieselben Kanäle.
+ * Neigung) und Marker (breit, gleichmäßig, unter der Tinte), dazu Fineliner, Kugelschreiber und die
+ * Kalligrafie (Breitfeder, Spitzfeder, Pinselstift, Kalligrafie-Marker). Die Art bestimmt nur, wie aus den Rohpunkten
+ * gezeichnet wird; gespeichert werden immer dieselben Kanäle. Wie jede Art zeichnet, steht in `stifte.ts`.
  */
-export const STRICHARTEN = ['fueller', 'bleistift', 'marker'] as const;
+export const STRICHARTEN = ['fueller', 'bleistift', 'marker', 'fineliner', 'kugelschreiber', 'breitfeder', 'spitzfeder', 'pinsel', 'kalligrafiemarker'] as const;
 export type StrichArt = (typeof STRICHARTEN)[number];
+/**
+ * Druckgefühl: wie stark der Druck die Breite ändert, bei Stiften, deren Breite dem Druck folgt. Gespeichert
+ * nur abweichend von "mittel" (`kt:gefuehl`).
+ */
+export const GEFUEHLE = ['weich', 'mittel', 'hart'] as const;
+export type Gefuehl = (typeof GEFUEHLE)[number];
+
+export function gefuehlAus(roh: string | null | undefined): Gefuehl | undefined {
+  return roh === 'weich' || roh === 'hart' ? roh : undefined;
+}
+
+/** Federwinkel in Grad aus der Datei (`kt:winkel`): ganze Zehntel von 0 bis unter 180, sonst keiner. */
+export function winkelAus(roh: string | null | undefined): number | undefined {
+  if (roh === null || roh === undefined || roh === '') return undefined;
+  const w = Number(roh);
+  if (!Number.isFinite(w)) return undefined;
+  return Math.round((((w % 180) + 180) % 180) * 10) / 10;
+}
+
 /** Älterer Name aus Stufe 2. */
 export type Werkzeug = StrichArt;
 
@@ -56,8 +73,15 @@ export interface Strich {
   unbekannteArt?: string;
   /** Name der Palette (`text`, `farbe-blau`, beim Marker `mark-gelb` ...). */
   farbe: string;
-  /** Grunddurchmesser in Blattpixeln. */
+  /** Grunddurchmesser in Blattpixeln; bei Breitfeder und Kalligrafie-Marker die Breite der Spitze. */
   staerke: number;
+  /**
+   * Federwinkel in Grad (`kt:winkel`): Lage der breiten Kante gegen die Waagrechte, gegen den Uhrzeigersinn,
+   * 0 bis unter 180. Nur bei Breitfeder und Kalligrafie-Marker; fehlt er dort, gilt die Vorgabe der Art.
+   */
+  winkel?: number;
+  /** Druckgefühl (`kt:gefuehl`); fehlt bei "mittel". */
+  gefuehl?: Gefuehl;
   /** Beginn des Strichs in ms seit 1970 (ganzzahlig). */
   beginn: number;
   /** Druck geschätzt statt gemessen (mit der Maus gezeichnet). */
@@ -108,13 +132,13 @@ export const KANAL_STUFEN = { X: 0.01, Y: 0.01, T: 0.1, F: 0.001, OA: 0.001, OE:
 export type KanalName = keyof typeof KANAL_STUFEN;
 export const KANAL_REIHE: readonly KanalName[] = ['X', 'Y', 'T', 'F', 'OA', 'OE'];
 
-export function neuesBlatt(papier: Partial<Papier> = {}): Blatt {
+export function neuesBlatt(papier: Papier = PAPIER_VORGABE): Blatt {
   return {
     fassung: 1,
     breite: VORGABEN.blatt.breite,
     hoehe: VORGABEN.blatt.seitenhoehe,
     fest: false,
-    papier: { art: papier.art ?? VORGABEN.blatt.papier, zeilenhoehe: papier.zeilenhoehe ?? VORGABEN.blatt.zeilenhoehe },
+    papier: { ...papier, werte: { ...papier.werte } },
     striche: [],
     formen: [],
     fremd: [],
@@ -260,7 +284,7 @@ export function rahmenTreffen(a: Rahmen, b: Rahmen): boolean {
 export function blattKopie(b: Blatt): Blatt {
   return {
     ...b,
-    papier: { ...b.papier },
+    papier: { ...b.papier, werte: { ...b.papier.werte } },
     striche: b.striche.map((s) => ({ ...s, punkte: s.punkte.map((p) => ({ ...p })) })),
     formen: b.formen.map((f) => structuredClone(f)),
     fremd: [...b.fremd],

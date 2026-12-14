@@ -3,7 +3,12 @@ title: Speicher und Bereiche
 icon: 🏠
 reihenfolge: 50
 ---
+<!-- ausgabe: pro -->
 Ein Bereich ist ein Ordner voller Markdown-Seiten, etwa "Notizen" oder "Projekte". Jeder Bereich liegt in einem Speicher. Einen Bereich unter "Dieser Browser" hast du nur in diesem Browser. In der App für den Rechner heißt dieser Speicher "Dieser Rechner", und seine Bereiche hast du nur auf diesem Rechner. Einen Bereich in der Cloud oder auf dem NAS öffnest du auf jedem Gerät.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Ein Bereich ist ein Ordner voller Markdown-Seiten, etwa "Notizen" oder "Projekte". Jeder Bereich liegt in einem Speicher. Einen Bereich unter "Dieser Browser" hast du nur in diesem Browser.
+<!-- /ausgabe -->
 
 Mehr zu diesem Thema steht auf diesen Seiten:
 
@@ -17,7 +22,12 @@ Mehr zu diesem Thema steht auf diesen Seiten:
 
 <!-- deckt: befehl:datei.bereichSchliessen -->
 
+<!-- ausgabe: pro -->
 Wenn kein Bereich offen ist, zeigt MarkdownCraft die Startseite. Dort stehen alle Speicher nebeneinander, in jedem eine Liste mit seinen Bereichen und Dokumenten. Klick auf einen Bereich, dann öffnet er genau bei der Seite, die du dort zuletzt offen hattest. Beim ersten Mal öffnet er bei der ersten Textseite. Gibt es im Bereich nur Handschrift, siehst du gleich alle Blätter und Stapel.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Wenn kein Bereich offen ist, zeigt MarkdownCraft die Startseite. Dort steht der Speicher "Dieser Browser" mit einer Liste seiner Bereiche und Dokumente. Klick auf einen Bereich, dann öffnet er genau bei der Seite, die du dort zuletzt offen hattest. Beim ersten Mal öffnet er bei der ersten Textseite. Gibt es im Bereich nur Handschrift, siehst du gleich alle Blätter und Stapel.
+<!-- /ausgabe -->
 
 Unter der Liste legst du Neues an oder öffnest einen Ordner oder eine Datei. Jede Art hat ihre eigene Farbe. So erkennst du Bereiche, Textseiten, Handschrift und Dateien auf einen Blick.
 
@@ -27,7 +37,12 @@ Zur Startseite kommst du mit dem Haus oben links im Kopf der Seite. Du kannst au
 <!-- bild: startseite | Startseite mit den Speichern Dieser Browser, Cloud und NAS nebeneinander, je Speicher eine Liste seiner Bereiche und Dokumente. Die Cloud ist gerade nicht erreichbar. -->
 <!-- /ausgabe -->
 
+<!-- ausgabe: pro -->
 - Unter dem Namen eines Speichers steht, wo du ihn siehst. "Nur hier" heißt, nur in diesem Browser beziehungsweise nur auf diesem Rechner. Bei Cloud und NAS steht "Auf allen Geräten".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Unter dem Namen des Speichers steht "Nur hier". Was darin liegt, siehst du nur in diesem Browser.
+<!-- /ausgabe -->
 - Jeder Bereich und jedes Dokument steht nur einmal in der Liste. Daneben steht, wo es liegt, also "Browser", "Ordner", "Datei" oder "Entwurf". Bei Dokumenten im Browser steht auch die Größe da.
 - Rechts in der Zeile steht, wann du etwas zuletzt geändert hast. Wenn das nicht bekannt ist, steht dort, wann du es zuletzt geöffnet hast. Fährst du mit der Maus über die Zeit, siehst du, ob es "Geändert" oder "Geöffnet" ist. In einem schmalen Fenster steht in der Zeile nur der Name. Ort und Zeit siehst du dann, wenn du mit der Maus über die Zeile fährst.
 - Anfangs siehst du die fünf Einträge, die du zuletzt geöffnet hast. Mit "Alle zeigen" siehst du alle. Dann kannst du suchen und nach "Zuletzt geöffnet", "Geändert" oder "Name" sortieren. Mit "Weniger zeigen" klappst du die Liste wieder zu. Wie viele Einträge du anfangs siehst, stellst du in den Einstellungen im Tab "Dateien" bei "Einträge auf der Startseite" ein.
@@ -37,20 +52,40 @@ Zur Startseite kommst du mit dem Haus oben links im Kopf der Seite. Du kannst au
 - Ganz unten stehen "Hilfe", "Einstellungen" und "Hinweise". Wenn du "Hinweise" aufklappst, steht dort zu jeder Taste ein kurzer Satz.
 - Ganz unten in der Mitte steht klein, welche Version von MarkdownCraft gerade läuft, etwa "Version 0.7.9". Dieselbe Nummer steht in den Einstellungen unter "Info".
 - Gibt es eine neue Version von MarkdownCraft, steht oben "Neue Version". Unten steht dann noch die alte Nummer, bis die neue geladen ist. Wenn du auf "Neue Version" tippst, lädt MarkdownCraft sie, sobald alles gespeichert ist. Meist lädt sie auch von selbst, wenn du den Bereich wechselst oder zur Startseite gehst.
+<!-- ausgabe: pro -->
 - Sobald in einem Speicher etwas gelöscht ist, steht unter seiner Liste ein Papierkorb. Unter "Dieser Browser" sammelt er gelöschte Bereiche und Dokumente in zwei Gruppen, "Bereiche" und "Dokumente". In der App für den Rechner landet Gelöschtes unter "Dieser Rechner" im Papierkorb des Systems.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Sobald in einem Speicher etwas gelöscht ist, steht unter seiner Liste ein Papierkorb. Unter "Dieser Browser" sammelt er gelöschte Bereiche und Dokumente in zwei Gruppen, "Bereiche" und "Dokumente".
+<!-- /ausgabe -->
 
 ## Speicher
 
 <!-- deckt: -->
 
+<!-- ausgabe: pro -->
 Ein Speicher ist der Ort, an dem deine Bereiche liegen. Auf der Startseite hat jeder Speicher eine eigene Spalte.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Ein Speicher ist der Ort, an dem deine Bereiche liegen.
+<!-- /ausgabe -->
 
+<!-- ausgabe: pro -->
 - **Dieser Browser** ist der Speicher in deinem Browser. In der App für den Rechner heißt er **Dieser Rechner**. Darunter steht "Nur hier". Im Browser ist ein Bereich entweder ein Ordner auf dem Rechner, den du mit "Ordner öffnen" geöffnet hast, oder er liegt im Speicher des Browsers, wenn du ihn mit "Neuer Bereich" angelegt hast. In der App bekommt jeder neue Bereich einen eigenen Ordner auf dem Rechner.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- **Dieser Browser** ist der Speicher in deinem Browser. Darunter steht "Nur hier". Ein Bereich ist dort entweder ein Ordner auf dem Rechner, den du mit "Ordner öffnen" geöffnet hast, oder er liegt im Speicher des Browsers, wenn du ihn mit "Neuer Bereich" angelegt hast.
+<!-- /ausgabe -->
 <!-- ausgabe: pro -->
 - **Cloud** und **NAS** sind zentrale Speicher im Heimnetz, die über den Sync-Dienst laufen. Was du dort schreibst, ist spätestens nach 10 Sekunden auf allen Geräten. Wenn zwei Geräte gleichzeitig an derselben Seite schreiben, führt der Sync-Dienst beide Versionen zusammen. Einen Konflikt gibt es dort also nie.
 <!-- /ausgabe -->
 
+<!-- ausgabe: pro -->
 Alle Speicher siehst du auf der Startseite und im Menü oben in der Seitenleiste, wenn du auf den Namen des Bereichs klickst.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Den Speicher siehst du auf der Startseite und im Menü oben in der Seitenleiste, wenn du auf den Namen des Bereichs klickst.
+<!-- /ausgabe -->
 
 <!-- ausgabe: pro -->
 <!-- bild: speicher-lampen | Köpfe der zentralen Speicher: Cloud mit oranger Lampe (nicht erreichbar), NAS mit grüner Lampe (verbunden) -->
@@ -68,7 +103,12 @@ Alle Speicher siehst du auf der Startseite und im Menü oben in der Seitenleiste
 Du kannst einen Ordner mit Markdown-Dateien als Bereich öffnen oder eine einzelne `.md`- oder `.txt`-Datei als Dokument. Die Dateien bleiben dabei, wo sie sind, und du kannst sie weiter mit jedem anderen Programm öffnen.
 
 1. Geh zur Startseite.
+<!-- ausgabe: pro -->
 2. Klick unter "Dieser Browser" beziehungsweise "Dieser Rechner" bei "Öffnen" auf "Ordner öffnen" oder "Datei öffnen".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+2. Klick unter "Dieser Browser" bei "Öffnen" auf "Ordner öffnen" oder "Datei öffnen".
+<!-- /ausgabe -->
 3. Wähl den Ordner beziehungsweise die Datei aus.
 
 Dieselben Befehle findest du in der Schnellsuche nach `>` und im Menü oben in der Seitenleiste unter "Ordner öffnen ..." und "Datei öffnen ...". Schneller geht es mit `Mod+O` für eine Datei und `Mod+Shift+O` für einen Ordner.
@@ -84,14 +124,29 @@ Oben in der Seitenleiste steht der Name des Bereichs, bei mehreren Speichern auc
 
 <!-- bild: bereich-wechseln | Geöffnetes Menü "Speicher und Bereich wechseln" mit allen Speichern, Häkchen am offenen Bereich -->
 
+<!-- ausgabe: pro -->
 - Unter jedem Speicher steht "Neuer Bereich". Unter "Dieser Browser" heißt der Eintrag "Neuer Bereich (Im Browser)", unter "Dieser Rechner" in der App "Neuer Bereich (In der App)".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Unter "Dieser Browser" steht "Neuer Bereich (Im Browser)".
+<!-- /ausgabe -->
+<!-- ausgabe: pro -->
 - Unten im Menü stehen außerdem "Ordner öffnen ...", "Datei öffnen ..." und "Zur Startseite", in der App auch "Im Dateimanager zeigen". Ist der offene Bereich einer, den MarkdownCraft selbst angelegt hat, steht dort auch "Bereich in den Papierkorb".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- Unten im Menü stehen außerdem "Ordner öffnen ...", "Datei öffnen ..." und "Zur Startseite". Ist der offene Bereich einer, den MarkdownCraft selbst angelegt hat, steht dort auch "Bereich in den Papierkorb".
+<!-- /ausgabe -->
 
 ## Bereich in den Papierkorb
 
 <!-- deckt: -->
 
+<!-- ausgabe: pro -->
 Einen Bereich, den MarkdownCraft selbst angelegt hat, kannst du als Ganzes löschen. Er landet dann im Papierkorb seines Speichers, und du kannst ihn von dort wiederherstellen. Bereiche aus der Cloud und vom NAS kommen in deren Papierkorb, Bereiche aus dem Browser in den Papierkorb im Browser und Bereiche der App in den Papierkorb des Systems.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Einen Bereich, den MarkdownCraft selbst angelegt hat, kannst du als Ganzes löschen. Er landet dann im Papierkorb im Browser, und du kannst ihn von dort wiederherstellen.
+<!-- /ausgabe -->
 
 1. Klick auf der Startseite am Ende der Zeile des Bereichs auf "Mehr" und wähl "In den Papierkorb". Du kannst auch oben in der Seitenleiste auf den Namen des Bereichs klicken und "Bereich in den Papierkorb" wählen.
 2. Lies die Vorschau. Sie zeigt den Speicher, den Ort, den Umfang und alle Dateien und Links anderer Apps, die mitgehen.
@@ -107,10 +162,14 @@ Angenommen, du löschst unter Cloud den Bereich "Notizen". Danach ist "Notizen" 
 <!-- /ausgabe -->
 - Unter "Dieser Browser" hat die Gruppe "Bereiche" im Papierkorb eine eigene Taste "Endgültig leeren", vorher siehst du, was gelöscht wird. Danach sind die Bereiche weg.
 - Wenn du einen Bereich aus dem Browser mit [[Einzelne Dokumente#übernehmen|Übernehmen]] an einen anderen Ort verschiebst, kommt das Original ebenfalls in den Papierkorb im Browser.
+<!-- ausgabe: pro -->
 - Einen Bereich der App holst du im Papierkorb des Systems mit "Zurücklegen" zurück. Danach steht er wieder auf der Startseite.
+<!-- /ausgabe -->
 - Hat sich der Bereich geändert, nachdem du die Vorschau geöffnet hast, löscht MarkdownCraft nichts und zeigt dir die neue Vorschau.
+<!-- ausgabe: pro -->
 - "In den Papierkorb" steht nur da, wenn der Speicher gerade erreichbar ist. Wenn hier noch Änderungen an dem Bereich warten, sendet MarkdownCraft sie zuerst.
 - Ist der Bereich auf einem anderen Gerät offen, bekommt das Gerät eine Meldung und wechselt zur Startseite. Was es noch nicht gesendet hatte, bleibt dort und wird gesendet, sobald du den Bereich wiederherstellst.
+<!-- /ausgabe -->
 - Wenn der Name beim Wiederherstellen schon vergeben ist, bekommt der Bereich einen Zusatz. Die Meldung nennt dir den neuen Namen.
 
 ## Zuletzt geöffnet
@@ -119,7 +178,12 @@ Angenommen, du löschst unter Cloud den Bereich "Notizen". Danach ist "Notizen" 
 
 MarkdownCraft merkt sich, welche Bereiche und einzelnen Dokumente du zuletzt offen hattest, und in jedem Bereich die zuletzt geöffneten Seiten.
 
+<!-- ausgabe: pro -->
 Auf der Startseite stehen die Bereiche und Dokumente, die du zuletzt offen hattest, oben in der Liste ihres Speichers. Die letzten acht Seiten des offenen Bereichs siehst du, wenn du die Schnellsuche (`Mod+K`) mit leerem Feld öffnest. In der App für den Rechner findest du die Liste auch im Menü Ablage unter "Zuletzt geöffnet".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Auf der Startseite stehen die Bereiche und Dokumente, die du zuletzt offen hattest, oben in der Liste ihres Speichers. Die letzten acht Seiten des offenen Bereichs siehst du, wenn du die Schnellsuche (`Mod+K`) mit leerem Feld öffnest.
+<!-- /ausgabe -->
 
 - Bei einem Ordner oder einer Datei findest du auf der Startseite unter "Mehr" den Eintrag "Aus der Liste nehmen". Die Dateien bleiben, wo sie sind.
 - Dokumente im Browser kannst du nicht aus der Liste nehmen, nur in den Papierkorb legen.
@@ -162,7 +226,7 @@ So legst du einen Schlüssel an:
 
 1. Öffne die Einstellungen mit `Mod+,` und wechsle zum Tab "Anbindungen".
 2. Klick in der Karte "Zugang für andere Programme" auf "Neuer Schlüssel".
-3. Gib ihm einen Namen, am besten den des Programms. Schalte die Rechte ein, die das Programm braucht. "Lesen" gilt für Seiten, Seitenbaum und Begriffe, "Suchen" für die Volltextsuche und "Schreiben" zum Ändern und Anlegen von Seiten.
+3. Gib ihm einen Namen, am besten den des Programms. Schalte die Rechte ein, die das Programm braucht. "Lesen" gilt für Seiten, Seitenbaum, Begriffe und Kommentare, "Suchen" für die Volltextsuche, "Schreiben" zum Ändern und Anlegen von Seiten und "Kommentieren" zum Anlegen, Beantworten und Erledigen von Kommentaren.
 4. Lass "Alle Bereiche" an oder schalte es aus und wähl einzelne Bereiche.
 5. Klick auf "Anlegen" und kopier den Schlüssel in dein Programm. Bis dahin bleibt er in der Karte stehen, auch wenn du zwischendurch die Hilfe öffnest, einen Schlüssel widerrufen willst, einen weiteren anlegst, den Tab wechselst oder die Einstellungen schließt. Mit "Fertig" ist er weg, ein kopierter auch, sobald du die Karte verlässt. Danach zeigt MarkdownCraft ihn nie wieder. Gespeichert wird er nirgends, lädst du die Seite vor dem Kopieren neu, ist er also auch weg.
 
@@ -181,7 +245,9 @@ curl -H "Authorization: Bearer kt_..." -H "Content-Type: application/json" \
 
 Eine Seite liest dein Programm unter `.../programme/bereiche/<Bereich>/seite?pfad=Projekte/Plan.md`. Die Antwort enthält den Text und die Version der Seite im Feld `fassung`. Zum Schreiben schickt das Programm den ganzen neuen Text und genau diese Version zurück. Hat inzwischen jemand anderes die Seite geändert, schreibt MarkdownCraft nichts und nennt die neue Version. Dann liest dein Programm die Seite neu und schreibt danach. So geht nie eine Änderung verloren.
 
-KI-Programme verbindest du über MCP. Trag dort die Adresse unter "MCP" aus der Karte ein, also `.../api/v1/mcp`, und den Schlüssel als Header `Authorization: Bearer kt_...`. Die KI sieht dann deine Bereiche und Seitenbäume, sucht, liest, schreibt und legt Seiten an und schlägt Begriffe nach, immer nur mit den Rechten ihres Schlüssels.
+Kommentare setzt ein Programm an eine Textstelle, ohne den Text der Seite anzufassen. Es nennt dazu die Stelle so, wie sie lesbar dasteht, also ohne Sternchen und andere Markdown-Zeichen. Als Autor steht der Name des Schlüssels am Kommentar. Bearbeiten darf ein Programm nur seine eigenen Kommentare, beantworten und erledigen alle. Die Wege stehen unter `.../programme/bereiche/<Bereich>/kommentare?pfad=...`.
+
+KI-Programme verbindest du über MCP. Trag dort die Adresse unter "MCP" aus der Karte ein, also `.../api/v1/mcp`, und den Schlüssel als Header `Authorization: Bearer kt_...`. Die KI sieht dann deine Bereiche und Seitenbäume, sucht, liest, schreibt und legt Seiten an, schlägt Begriffe nach und kommentiert, immer nur mit den Rechten ihres Schlüssels.
 
 - Unter "Letzte Zugriffe" siehst du, welches Programm wann auf welche Seite zugegriffen hat. Texte und Suchwörter stehen dort nie.
 - "Widerrufen" sperrt einen Schlüssel sofort. Vorher zeigt MarkdownCraft dir den Schlüssel mit seinen Rechten und Bereichen und fragt nach. Der Schlüssel bleibt danach mit Datum in der Liste.

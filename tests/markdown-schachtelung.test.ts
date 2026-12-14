@@ -40,13 +40,13 @@ import {
   laufTeilen,
   mitVerlustLesen,
   nachVerlust,
-  PRUEFEN_BIS,
   schachtelungPlanen,
   type Anordnung,
   type Befund,
   type PlanRegeln,
   type PlanStueck,
 } from '../src/markdown/schachtelung';
+import { PRUEFEN_BIS } from '../src/markdown/umfeld';
 import { kontext } from './bloecke-hilfe';
 import { zufall } from './kombinationen-generator';
 
@@ -763,7 +763,8 @@ describe('Letzter Ausweg: Marken, die der Leser an einem Stück nicht liest, ent
   });
   it('eine Marke, ohne die der Leser nur gleich gut liest, entfällt nicht', () => {
     const inhalt = [text("?'1'"), text("1-'", 'strike'), formel('strike'), formel('strike'), text('\'"q"', 'strike')];
-    pruefen(inhalt, '?\'1\'~~1-\'~~$x$~~$x$\'"q"~~\n');
+    // Seit trennt `&#8288;` die beiden Formeln (`$x$$x$` wäre Text): Durchgestrichen bleibt ganz.
+    pruefen(inhalt, '?\'1\'~~1-\'$x$&#8288;$x$\'"q"~~\n');
   });
   it('jeder Versuch beginnt mit allen Marken: Durchgestrichen an beiden Codes', () => {
     pruefen([text('a!, ', 'code', 'strike'), text('Wort', 'code', 'strike', 'subscript')], '`a!, `~`Wort`~\n');
@@ -848,8 +849,9 @@ describe('Laufzeit: was der Leser beim Schreiben liest', () => {
   it('Abschnitte gleicher Gestalt einmal: Wörter und Ziffern zählen nicht', () => {
     const inhalt = Array.from({ length: 100 }, (_, i) => [text(`Wort${i}`, 'bold', 'italic'), text(i % 2 ? ', ' : ' ')]).flat();
     const [quellen] = gelesen(inhalt);
-    // Zwei Gestalten; dazu fragt der Planer einmal, ob `***x***` beide Marken ergibt.
-    expect(quellen.filter((q) => !q.includes('x'))).toEqual(['***a***', '***a***, ']);
+    // Zwei Gestalten; dazu fragt der Planer einmal, ob `***x***` beide Marken ergibt, und die Sicherung am Textblock
+    // (src/markdown/umfeld.ts, `textgleich`) liest ihn einmal ganz.
+    expect(quellen.filter((q) => !q.includes('x'))).toEqual(['***a***', '***a***, ', expect.stringMatching(/^\*\*\*Wort0\*\*\* .*\*\*\*Wort99\*\*\*, $/)]);
   });
   it('ein Abschnitt mit einem Knoten, der kein Text ist, hat keine Gestalt: Sein Markdown liest auch den Text daneben', () => {
     const formel = { type: 'inlineMath', attrs: { latex: 'x', doppelt: false } };
@@ -1037,4 +1039,18 @@ describe('Zufallsprobe mit festem Startwert', () => {
     }
     expect(fehler.slice(0, 10)).toEqual([]);
   }, 60_000);
+});
+
+describe('Zeilenanfang nach einem Umbruch (Gegenprüfung)', () => {
+  it('ein "<" und ein ">" am nächsten Zeilenanfang sind kein HTML-Tag: das Fett bleibt', () => {
+    const md = schreiben(text('a <=b '), text('fett', 'bold'), { type: 'hardBreak' }, text('> Zitat'));
+    expect(md).toBe('a <=b **fett**\\\n\\> Zitat\n');
+    expect(zeichen(laden(md))!.marken.some((m) => m.includes('bold'))).toBe(true);
+  });
+
+  it('auch in fremder Schreibweise mit Rückstrich davor bleibt das Fett beim Speichern', () => {
+    const md = '**<\\_=**\\\n\\>**1**\n';
+    const neu = frisch(md);
+    expect(zeichen(laden(neu))!.marken.filter((m) => m.includes('bold')).length).toBe(zeichen(laden(md))!.marken.filter((m) => m.includes('bold')).length);
+  });
 });

@@ -84,7 +84,12 @@ Die Tasten Zurück und Vor des Browsers gehen genauso.
 ## Adresse teilen
 <!-- deckt: befehl:datei.linkKopieren -->
 
+<!-- ausgabe: pro -->
 Jede Seite hat ihre eigene Adresse. Du kannst sie teilen oder als Lesezeichen speichern, und nach dem Neuladen bist du wieder an derselben Stelle. Auf einem anderen Gerät mit demselben Speicher öffnet die Adresse dieselbe Seite.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Jede Seite hat ihre eigene Adresse. Du kannst sie teilen oder als Lesezeichen speichern, und nach dem Neuladen bist du wieder an derselben Stelle.
+<!-- /ausgabe -->
 
 Wähl im Seitenmenü oder im Menü der Zeile im Seitenbaum "Link kopieren". In den Befehlen heißt der Eintrag ebenfalls "Link kopieren". Für einen bestimmten Abschnitt klickst du in der Gliederung auf die Überschrift. Dann steht der Abschnitt mit `#` hinten in der Adresse, und du kopierst sie oben aus dem Browser.
 

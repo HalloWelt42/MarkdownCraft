@@ -15,7 +15,8 @@
  */
 import type { LaufenderStrich } from '../../handschrift/eingabe/zeiger';
 import type { Form } from '../../handschrift/formen/modell';
-import { bleistiftTeile, umrissVon } from '../../handschrift/geometrie';
+import { bleistiftTeile, stilPfad, umrissVon } from '../../handschrift/geometrie';
+import { stiftVon } from '../../handschrift/stifte';
 import { rahmenTreffen, rahmenVereint, type Rahmen, type Strich } from '../../handschrift/modell';
 import { VORGABEN } from '../../handschrift/vorgaben';
 import { formDaten, istForm, strichDaten, zeichenDaten, zeichenRahmen, type FormDaten, type StrichDaten, type Zeichen, type ZeichenDaten } from '../../handschrift/zeichnen/daten';
@@ -42,9 +43,12 @@ function workerMoeglich(): boolean {
   return typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof OffscreenCanvas.prototype.transferToImageBitmap === 'function';
 }
 
-/** Farben des Schemas, das gerade gilt (`themen/darstellung.ts` setzt `data-schema`). */
-export function aktuelleMalfarben(): Malfarben {
-  return malfarben(schemaNach(document.documentElement.dataset.schema ?? 'hell').farben);
+/**
+ * Farben des Schemas, das gerade gilt (`themen/darstellung.ts` setzt `data-schema`); auf dunklem Papier (Tafel,
+ * Blaupause, Schwarz) die des Schemas Dunkel, damit die Schrift lesbar bleibt.
+ */
+export function aktuelleMalfarben(dunklesPapier = false): Malfarben {
+  return malfarben(schemaNach(dunklesPapier ? 'dunkel' : (document.documentElement.dataset.schema ?? 'hell')).farben);
 }
 
 function dokumentLeinwand(b: number, h: number): HTMLCanvasElement {
@@ -423,8 +427,8 @@ export class KachelTinte implements Tinte {
     }
   }
 
-  farbenNeu(): void {
-    this.farben = aktuelleMalfarben();
+  farbenNeu(dunklesPapier: boolean): void {
+    this.farben = aktuelleMalfarben(dunklesPapier);
     this.vorne.farben(this.farben);
     this.quelle.senden({ art: 'farben', farben: this.farben });
     this.stand++;
@@ -735,7 +739,9 @@ class Vorne {
     if (tinte.gehoben.length) this.verschoben(c, gehoben, () => this.maler.malen(c, tinte.gehoben, m));
     if (laufend && laufend.punkte.length && !laufendMarker) {
       if (laufend.werkzeug === 'bleistift') {
-        this.maler.malenLaufend(c, laufendDaten(laufend), null, bleistiftTeile({ punkte: laufendPunkte(laufend), staerke: laufend.staerke, ohneDruck: laufend.ohneDruck }, false), m);
+        this.maler.malenLaufend(c, laufendDaten(laufend), null, bleistiftTeile({ punkte: laufendPunkte(laufend), staerke: laufend.staerke, ohneDruck: laufend.ohneDruck }, !!laufend.geschlossen), m);
+      } else if (stiftVon(laufend.werkzeug).form === 'feder') {
+        this.maler.malenLaufend(c, laufendDaten(laufend), stilPfad(laufendPunkte(laufend), laufend, !!laufend.geschlossen), null, m);
       } else {
         this.maler.malenLaufend(c, laufendDaten(laufend), this.laufendUmriss(laufend), null, m);
       }
@@ -744,7 +750,7 @@ class Vorne {
   }
 
   private laufendUmriss(l: LaufenderStrich): ReadonlyArray<readonly [number, number]> {
-    return umrissVon(laufendPunkte(l), l.staerke, l.ohneDruck, false, l.werkzeug);
+    return umrissVon(laufendPunkte(l), l.staerke, l.ohneDruck, !!l.geschlossen, l.werkzeug, undefined, l.gefuehl);
   }
 
   private verschoben(c: CanvasRenderingContext2D, g: Pick<Gehoben, 'dx' | 'dy'>, malen: () => void): void {

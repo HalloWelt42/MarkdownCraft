@@ -10,7 +10,8 @@ import { formGeaendert, formNeu, type Form } from './formen/modell';
 import { imLasso, polygonRahmen } from './geometrie';
 import { neueKennung, rahmenVereint, rahmenVon, strichGestuft, type Blatt, type Rahmen, type Strich, type StrichArt } from './modell';
 import { alsKopie } from './stand';
-import { MARKER_FARBEN, TINTEN, VORGABEN } from './vorgaben';
+import { breiteZurStufe, paletteVon, stufeZurBreite } from './stifte';
+import { TINTEN, VORGABEN } from './vorgaben';
 
 /** Kennungen der Striche, von denen genug Punkte im Lasso liegen (`VORGABEN.lasso.anteil`), in Zeichenreihenfolge. */
 export function imLassoGewaehlt(striche: readonly Strich[], polygon: ReadonlyArray<{ x: number; y: number }>, anteil: number = VORGABEN.lasso.anteil): string[] {
@@ -44,16 +45,9 @@ export function verschiebenPaare(striche: readonly Strich[], dx: number, dy: num
   return striche.map((s) => [s, verschoben(s, dx, dy)]);
 }
 
-/** Palette einer Art: Tinte für Füller und Bleistift, eigene Farben für den Marker. */
+/** Palette einer Art: Tinte für alle Stifte, eigene Farben für den Textmarker (`stifte.ts`). */
 export function farbenFuer(art: StrichArt): readonly { id: string; name: string }[] {
-  return art === 'marker' ? MARKER_FARBEN : TINTEN;
-}
-
-/** Stärken einer Art (Fein, Mittel, Breit). */
-export function staerkenFuer(art: StrichArt): readonly { wert: number; name: string }[] {
-  if (art === 'marker') return VORGABEN.marker.staerken;
-  if (art === 'bleistift') return VORGABEN.bleistift.staerken;
-  return VORGABEN.stift.staerken;
+  return paletteVon(art);
 }
 
 /**
@@ -66,12 +60,14 @@ export function umfaerbenPaare(striche: readonly Strich[], farbe: string): [Stri
     .map((s) => [s, { ...s, farbe }]);
 }
 
-/** Stärke ändern: je Strich die Stärke an Stelle `stufe` (0 Fein, 1 Mittel, 2 Breit) seiner Art. */
+/**
+ * Stärke ändern: je Strich die Stärke an Stelle `stufe` (0 Fein, 1 Mittel, 2 Breit) seiner Art, bei mehr Stufen die
+ * erste, mittlere oder letzte (`breiteZurStufe`).
+ */
 export function staerkePaare(striche: readonly Strich[], stufe: number): [Strich, Strich][] {
   const paare: [Strich, Strich][] = [];
   for (const s of striche) {
-    const liste = staerkenFuer(s.werkzeug);
-    const wert = liste[Math.max(0, Math.min(liste.length - 1, stufe))].wert;
+    const wert = breiteZurStufe(s.werkzeug, stufe);
     if (wert !== s.staerke) paare.push([s, { ...s, staerke: wert }]);
   }
   return paare;
@@ -79,10 +75,7 @@ export function staerkePaare(striche: readonly Strich[], stufe: number): [Strich
 
 /** Stelle der Stärke eines Strichs in seiner Art (die nächstliegende), für die Anzeige der Wahl. */
 export function staerkeStufe(s: Strich): number {
-  const liste = staerkenFuer(s.werkzeug);
-  let beste = 0;
-  for (const [i, x] of liste.entries()) if (Math.abs(x.wert - s.staerke) < Math.abs(liste[beste].wert - s.staerke)) beste = i;
-  return beste;
+  return stufeZurBreite(s.werkzeug, s.staerke);
 }
 
 /** Kopien mit neuen Kennungen und dem Stand ihrer Entstehung (Einfügen, Duplizieren), um dx, dy versetzt. */

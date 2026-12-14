@@ -115,7 +115,7 @@ describe('Schreibfläche beim Drehen', () => {
     expect(flaeche.zoom).toBe(hoch);
     const blatt = el.querySelector('.sf-blatt') as HTMLDivElement;
     expect(parseFloat(blatt.style.width)).toBe(800);
-    expect(el.querySelector('.sf-papier pattern')?.getAttribute('width')).toBe('800');
+    expect(el.querySelector('.sf-papier rect[kt\\:papier]')?.getAttribute('width')).toBe('800');
     const versatz = (1133 - 800 * hoch) / 2;
     expect((el.querySelector('.sf-welt') as HTMLDivElement).style.transform).toMatch(new RegExp(`translate\\(${Math.round(versatz)}(\\.\\d+)?px`));
     drehen(744, 1133);

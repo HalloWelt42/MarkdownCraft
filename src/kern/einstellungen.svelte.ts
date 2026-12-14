@@ -5,6 +5,10 @@
 import { untrack } from 'svelte';
 import type { SchemaId } from '../themen/schemata';
 import type { Dichte, Schriftart, Textbreite } from '../themen/darstellung';
+import type { Papier } from '../handschrift/papier/papier';
+import { PAPIERWAHL_VORGABE, papierwahlLesen, type Papierwahl } from '../handschrift/papier/wahl';
+import { SCAN_VORGABE, scanWahlLesen, type ScanWahl } from '../scan/wahl';
+import { KALENDER_EINSTELLUNG_VORGABE, kalenderEinstellungLesen, type KalenderEinstellung } from '../kalender/wahl';
 import { autoSpeichernLesen, autoSpeichernVorgabe, type AutoSpeichern } from './autospeichern';
 import { SEITENBILD_VORGABE, seitenbildPruefen, type Ausrichtung, type Papierformat, type Randart, type Seitenbild } from './seitenbild';
 import { OHNE_NETZ_VORGABEN } from '../vorrat/regeln';
@@ -13,6 +17,9 @@ import type { Satzort } from '../pdf/wahl';
 import { PNG_AUFLOESUNG_VORGABE } from '../export/png';
 import { SCHREIBFELD, type Erkennerwahl } from '../handschrift/schreiben/vorgaben';
 import { VORGABEN as HANDSCHRIFT } from '../handschrift/vorgaben';
+import { STRICHARTEN, type StrichArt } from '../handschrift/modell';
+import { alleVorgaben, LIEBLINGE_HOECHSTENS, stifteLesen, stiftListeLesen, ZULETZT_HOECHSTENS, type StiftWahl, type StiftWerte } from '../handschrift/stiftwahl';
+import { LAENGEN_RASTER, RASTEN, type LaengenRaster, type Rasten } from '../handschrift/zeichenhilfe';
 import { istSortierung, type Sortierung } from './handschrift';
 import { istFormArt, type FormArt } from '../handschrift/formen/modell';
 import { VerzoegertesAblegen } from './verzoegert-ablegen';
@@ -29,6 +36,27 @@ export interface OhneNetz {
   bilderBytes: number;
 }
 
+/** Teilung des Bildschirms beim Abschreiben: Vorlage neben oder über dem Text. */
+export const TEILUNGEN = ['neben', 'unter'] as const;
+export type Teilung = (typeof TEILUNGEN)[number];
+
+/** Abschreiben: wie der Bildschirm geteilt ist und wie das Lineal geht, auf diesem Gerät gemerkt. */
+export interface Abschreiben {
+  teilung: Teilung;
+  /** Mitschrift (nur untereinander): Die Zeile mit der Schreibmarke bleibt oben an der Kante unter der Vorlage. */
+  mitschrift: boolean;
+  /** Lineal über der Vorlage sichtbar. */
+  lineal: boolean;
+  /** Eingabe (neuer Absatz oder Zeilenumbruch) rückt das Lineal eine Zeile weiter. */
+  mitlaufen: boolean;
+  /** Maßstab der Vorlage in Prozent der Breite ihres Teils. */
+  zoom: number;
+  /** Anteil der Vorlage am geteilten Bildschirm in Prozent. */
+  anteil: number;
+  /** Nebeneinander steht die Vorlage rechts statt links (untereinander steht sie immer oben). */
+  vorlageRechts: boolean;
+}
+
 /** Schreibseite der Handschrift: Leiste, Maus und zuletzt gewähltes Werkzeug, auf diesem Gerät gemerkt. */
 export interface Schreibseite {
   /** Leiste eingeklappt: Nur das Blatt bleibt, der Schalter schwebt an seiner Stelle. */
@@ -38,13 +66,28 @@ export interface Schreibseite {
   /** Mit der Maus zeichnen (Rechner); sonst rollt sie. */
   mausZeichnet: boolean;
   werkzeug: SchreibWerkzeug;
-  /** Farbe des Füllers als Name der Palette. */
-  farbe: string;
-  /** Stärke des Füllers in Blattpixeln. */
-  staerke: number;
-  /** Farbe und Stärke des Bleistifts und des Markers (Stufe 5), je Werkzeug gemerkt. */
-  bleistift: { farbe: string; staerke: number };
-  marker: { farbe: string; staerke: number };
+  /**
+   * Je Stift Farbe, Breite, Federwinkel und Druckgefühl (`handschrift/stiftwahl.ts`). Vor standen
+   * Farbe und Stärke des Füllers hier flach und Bleistift und Marker in eigenen Objekten; das Lesen übernimmt sie.
+   */
+  stifte: Record<StrichArt, StiftWerte>;
+  /** Der zuletzt gewählte Stift: Die Taste "Stift" der Leiste nimmt ihn wieder, das Werkzeug Formen merkt ihn sich. */
+  letzterStift: StrichArt;
+  /** Lieblinge: Stifte samt Einstellungen, die die eingeklappte Leiste zeigt. */
+  lieblinge: StiftWahl[];
+  /** Die zuletzt benutzten Stifte (ohne Lieblinge), neueste zuerst; eingeklappt hinter den Lieblingen. */
+  zuletzt: StiftWahl[];
+  /** Linkshand: Der Federwinkel breiter Spitzen wird spiegelbildlich gezeichnet. */
+  linkshand: boolean;
+  /** Lineal und Geodreieck rasten frei, auf ganze Grad oder auf 15 Grad ein (`handschrift/zeichenhilfe.ts`). */
+  rasten: Rasten;
+  /** Ein Strich am Lineal rastet mit Anfang und Ende auf Millimeter, auf ganze Zentimeter oder gar nicht ein. */
+  laengenRaster: LaengenRaster;
+  /**
+   * Profil Mathematik und Geometrie: Ein Strich am Lineal wird eine gerade Linie mit ihrer Länge daneben,
+   * sehr dünn geschrieben. Aus, zeichnet der Stift am Lineal wie sonst.
+   */
+  mathematik: boolean;
   /** Durchmesser des Radierers in Pixeln der Fläche. */
   radierer: number;
   /** Der Radierer nimmt nur Marker (die Schrift darüber bleibt). */
@@ -58,8 +101,8 @@ export interface Schreibseite {
   sortierung: Sortierung;
 }
 
-/** Werkzeuge der Schreibseite: Stifte, Radierer, Lasso und Formen. */
-export const SCHREIB_WERKZEUGE = ['fueller', 'bleistift', 'marker', 'radierer', 'lasso', 'formen'] as const;
+/** Werkzeuge der Schreibseite: jeder Stift, Radierer, Lasso und Formen. */
+export const SCHREIB_WERKZEUGE = [...STRICHARTEN, 'radierer', 'lasso', 'formen'] as const;
 export type SchreibWerkzeug = (typeof SCHREIB_WERKZEUGE)[number];
 
 export interface Einstellungen {
@@ -105,6 +148,8 @@ export interface Einstellungen {
   alleDateien: boolean;
   /** Startseite: so viele zuletzt geöffnete Einträge je Speicher, der Rest unter "Alle zeigen". */
   startAnzahl: number;
+  /** Gesamtsicherung: nach so vielen Tagen ohne Sicherung erinnert die Startseite; 0 nie. */
+  sicherungErinnernTage: number;
   /** Breite der Seitenleiste in rem. */
   leisteBreite: number;
   leisteOffen: boolean;
@@ -144,12 +189,23 @@ export interface Einstellungen {
   stiftErkenner: Erkennerwahl;
   stiftWerkzeuge: boolean;
   schreibseite: Schreibseite;
+  abschreiben: Abschreiben;
+  /** Papier: Favoriten, Papier neuer Seiten, eigene Vorlagen. */
+  papierwahl: Papierwahl;
+  /** Kamera der Scanmappe: automatisch auslösen, Doppelseite teilen. */
+  scan: ScanWahl;
+  /** Notizkalender: Werkzeug und Farben der Kalenderseite, Kennwort zum Löschen (nur als Fingerabdruck). */
+  kalender: KalenderEinstellung;
   /**
    * Stand der abgelegten Form (`FORMAT_STAND`). Vor Stand 2 gab es keine Vorgabe je Gerät: Eine abgelegte 17 war die
    * damalige Vorgabe und gilt beim Lesen als "nichts gewählt".
    */
   formatStand: number;
 }
+
+/** Grenzen und Vorgaben des Abschreibens. */
+export const ABSCHREIBEN_GRENZEN = { zoom: { min: 50, max: 250, schritt: 25 }, anteil: { min: 25, max: 75 } } as const;
+const ABSCHREIBEN_VORGABE: Abschreiben = { teilung: 'unter', mitschrift: true, lineal: true, mitlaufen: true, zoom: 100, anteil: 45, vorlageRechts: false };
 
 export const VORGABEN: Einstellungen = {
   sprache: 'system',
@@ -173,6 +229,7 @@ export const VORGABEN: Einstellungen = {
   zeichnungQuelle: '',
   alleDateien: false,
   startAnzahl: 5,
+  sicherungErinnernTage: 7,
   leisteBreite: 17.5,
   leisteOffen: true,
   gliederungOffen: false,
@@ -199,10 +256,14 @@ export const VORGABEN: Einstellungen = {
     leisteGross: false,
     mausZeichnet: false,
     werkzeug: 'fueller',
-    farbe: HANDSCHRIFT.stift.farbe,
-    staerke: HANDSCHRIFT.stift.staerke,
-    bleistift: { farbe: HANDSCHRIFT.stift.farbe, staerke: HANDSCHRIFT.bleistift.staerke },
-    marker: { farbe: HANDSCHRIFT.marker.farbe, staerke: HANDSCHRIFT.marker.staerke },
+    stifte: alleVorgaben(),
+    letzterStift: 'fueller',
+    lieblinge: [],
+    zuletzt: [],
+    linkshand: false,
+    rasten: 'grad',
+    laengenRaster: 'mm',
+    mathematik: false,
     radierer: HANDSCHRIFT.radierer.staerke,
     nurMarker: false,
     formArt: 'auto',
@@ -210,6 +271,10 @@ export const VORGABEN: Einstellungen = {
     formenHalten: true,
     sortierung: 'eigene',
   },
+  abschreiben: { ...ABSCHREIBEN_VORGABE },
+  papierwahl: PAPIERWAHL_VORGABE,
+  scan: { ...SCAN_VORGABE },
+  kalender: { ...KALENDER_EINSTELLUNG_VORGABE },
   formatStand: 2,
 };
 
@@ -218,6 +283,9 @@ export const SVG_BLOCK_STUFEN = [0, 64, 256, 1024].map((kb) => kb * 1024);
 
 /** Wahl für `woerterJeMinute`: langsam, üblich, zügig, schnell. */
 export const LESETEMPO_STUFEN = [150, 200, 250, 300] as const;
+
+/** Wahl für `sicherungErinnernTage`; 0 heißt nie erinnern. */
+export const SICHERUNG_ERINNERN_STUFEN = [7, 30, 0] as const;
 
 /** Wahl für `startAnzahl`. */
 export const START_ANZAHL_STUFEN = [3, 5, 10, 20] as const;
@@ -267,29 +335,100 @@ export function einstellungenLesen(roh: string | null): Einstellungen {
   if (!roh) return vorgaben();
   try {
     const gelesen = JSON.parse(roh) as Partial<Einstellungen> & { speichernNach?: unknown };
-    const { speichernNach, autoSpeichern, ohneNetz, schreibseite, schriftgroesse, formatStand, ...rest } = gelesen;
+    const { speichernNach, autoSpeichern, ohneNetz, schreibseite, abschreiben, papierwahl, scan, kalender, schriftgroesse, formatStand, ...rest } = gelesen;
     const v = vorgaben();
     return {
       ...v,
-      ...rest,
+      ...bekannteFelder(v, rest),
       sprache: istSprachWahl(rest.sprache) ? rest.sprache : v.sprache,
       schriftgroesse: schriftLesen(schriftgroesse, formatStand),
       formatStand: FORMAT_STAND,
       autoSpeichern: autoSpeichernLesen(autoSpeichern, speichernNach),
       ohneNetz: { ...v.ohneNetz, ...ohneNetz },
       schreibseite: schreibseiteLesen(v.schreibseite, schreibseite),
+      abschreiben: abschreibenLesen(v.abschreiben, abschreiben),
+      papierwahl: papierwahlLesen(papierwahl),
+      scan: scanWahlLesen(scan),
+      kalender: kalenderEinstellungLesen(kalender),
     };
   } catch {
     return vorgaben();
   }
 }
 
+/**
+ * Nur Felder, die es in den Vorgaben gibt, und nur mit deren Typ: Gespeicherte Einstellungen können aus
+ * einer fremden Sicherung stammen. Unbekannte Schlüssel wie `__proto__` fallen weg, falsche Typen nehmen die Vorgabe.
+ */
+function bekannteFelder(v: Einstellungen, gelesen: Record<string, unknown>): Partial<Einstellungen> {
+  const aus: Record<string, unknown> = {};
+  for (const [schluessel, wert] of Object.entries(gelesen)) {
+    if (!Object.hasOwn(v, schluessel)) continue;
+    const vorgabe = (v as unknown as Record<string, unknown>)[schluessel];
+    if (typeof wert !== typeof vorgabe || Array.isArray(wert) !== Array.isArray(vorgabe)) continue;
+    if (typeof wert === 'number' && !Number.isFinite(wert)) continue;
+    aus[schluessel] = wert;
+  }
+  // Pfade und Adressen: der Anhangordner bleibt ein Name im Bereich, die Zeichnungsanwendung nur aus dem Netz.
+  const ordner = aus.anhangOrdner;
+  if (typeof ordner === 'string' && (!ordner.trim() || /(^|[\\/])\.\.([\\/]|$)|^[\\/]|[\u0000-\u001f]/.test(ordner))) delete aus.anhangOrdner;
+  const quelle = aus.zeichnungQuelle;
+  if (typeof quelle === 'string' && quelle !== '' && !['http', 'https'].includes(schemaVonAdresse(quelle) ?? '')) delete aus.zeichnungQuelle;
+  return aus as Partial<Einstellungen>;
+}
+
+function schemaVonAdresse(adresse: string): string | null {
+  try {
+    return new URL(adresse).protocol.replace(/:$/, '').toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/** Felder der Stiftwahl vor (`stifteLesen` übernimmt sie). */
+interface AlteStiftwahl {
+  farbe?: unknown;
+  staerke?: unknown;
+  bleistift?: unknown;
+  marker?: unknown;
+}
+
 /** Gespeicherte Wahl der Schreibseite über den Vorgaben; eine unbekannte Sortierung gilt als "eigene". */
-function schreibseiteLesen(vorgabe: Schreibseite, gelesen: Partial<Schreibseite> | undefined): Schreibseite {
-  const s = { ...vorgabe, ...gelesen, bleistift: { ...vorgabe.bleistift, ...gelesen?.bleistift }, marker: { ...vorgabe.marker, ...gelesen?.marker } };
+function schreibseiteLesen(vorgabe: Schreibseite, gelesen: (Partial<Schreibseite> & AlteStiftwahl) | undefined): Schreibseite {
+  const { farbe, staerke, bleistift, marker, ...rest } = gelesen ?? {};
+  const s: Schreibseite = {
+    ...vorgabe,
+    ...rest,
+    stifte: stifteLesen(rest.stifte, { farbe, staerke, bleistift, marker }),
+    lieblinge: stiftListeLesen(rest.lieblinge, LIEBLINGE_HOECHSTENS),
+    zuletzt: stiftListeLesen(rest.zuletzt, ZULETZT_HOECHSTENS),
+    linkshand: rest.linkshand === true,
+    rasten: (RASTEN as readonly unknown[]).includes(rest.rasten) ? (rest.rasten as Rasten) : vorgabe.rasten,
+    laengenRaster: (LAENGEN_RASTER as readonly unknown[]).includes(rest.laengenRaster) ? (rest.laengenRaster as LaengenRaster) : vorgabe.laengenRaster,
+    mathematik: typeof rest.mathematik === 'boolean' ? rest.mathematik : vorgabe.mathematik,
+    letzterStift: (STRICHARTEN as readonly unknown[]).includes(rest.letzterStift) ? (rest.letzterStift as StrichArt) : vorgabe.letzterStift,
+  };
   if (!(SCHREIB_WERKZEUGE as readonly string[]).includes(s.werkzeug)) s.werkzeug = vorgabe.werkzeug;
+  if ((STRICHARTEN as readonly string[]).includes(s.werkzeug)) s.letzterStift = s.werkzeug as StrichArt;
   if (s.formArt !== 'auto' && !istFormArt(s.formArt)) s.formArt = vorgabe.formArt;
   return istSortierung(s.sortierung) ? s : { ...s, sortierung: vorgabe.sortierung };
+}
+
+/** Gespeicherte Wahl des Abschreibens über den Vorgaben; Zahlen in ihren Grenzen, Unbekanntes als Vorgabe. */
+export function abschreibenLesen(vorgabe: Abschreiben, gelesen: Partial<Abschreiben> | undefined): Abschreiben {
+  const g = gelesen ?? {};
+  const schalter = (wert: unknown, sonst: boolean) => (typeof wert === 'boolean' ? wert : sonst);
+  const zahl = (wert: unknown, grenzen: { min: number; max: number }, sonst: number) =>
+    typeof wert === 'number' && Number.isFinite(wert) ? Math.min(grenzen.max, Math.max(grenzen.min, Math.round(wert))) : sonst;
+  return {
+    teilung: (TEILUNGEN as readonly unknown[]).includes(g.teilung) ? (g.teilung as Teilung) : vorgabe.teilung,
+    mitschrift: schalter(g.mitschrift, vorgabe.mitschrift),
+    lineal: schalter(g.lineal, vorgabe.lineal),
+    mitlaufen: schalter(g.mitlaufen, vorgabe.mitlaufen),
+    zoom: zahl(g.zoom, ABSCHREIBEN_GRENZEN.zoom, vorgabe.zoom),
+    anteil: zahl(g.anteil, ABSCHREIBEN_GRENZEN.anteil, vorgabe.anteil),
+    vorlageRechts: schalter(g.vorlageRechts, vorgabe.vorlageRechts),
+  };
 }
 
 function laden(): Einstellungen {
@@ -339,7 +478,11 @@ export function schriftZuruecksetzen(): void {
 }
 
 export function zuruecksetzen(): void {
-  einstellungenAngleichen(vorgaben());
+  const neu = vorgaben();
+  // Der Löschschutz der Kalender bleibt: Zurücksetzen darf ihn nicht aufheben.
+  const kennwort = einstellungen.kalender.kennwort;
+  neu.kalender.kennwort = kennwort ? { ...kennwort } : null;
+  einstellungenAngleichen(neu);
 }
 
 /**
@@ -354,6 +497,12 @@ export function zuruecksetzen(): void {
 export function einstellungenAngleichen(neu: Einstellungen): void {
   felderAngleichen(einstellungen as unknown as Record<string, unknown>, neu as unknown as Record<string, unknown>);
   // Ohne Abhängigkeit: Ruft ein Effekt das Angleichen, hängt er dadurch nicht an allen Einstellungen.
+  untrack(standVormerken);
+}
+
+/** Papier neuer Seiten (Papierwahl): angeglichen wie alle Einstellungen, damit Ansichten, die es halten, folgen. */
+export function papierNeuerSeitenSetzen(papier: Papier): void {
+  felderAngleichen(einstellungen.papierwahl.neue as unknown as Record<string, unknown>, structuredClone($state.snapshot(papier)) as unknown as Record<string, unknown>);
   untrack(standVormerken);
 }
 

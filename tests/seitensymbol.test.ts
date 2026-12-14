@@ -19,6 +19,7 @@ import { EmojiRaster, emojiAbschnitte, emojiAuswahl } from '../src/editor/erweit
 import { emojiBenutzt, emojiSuchen, emojiZuletzt, EMOJI_ZULETZT } from '../src/editor/erweiterungen/medien/emoji-daten';
 import type { Arbeitsbereich } from '../src/ablage/schnittstelle';
 import { attrappe, adressenAttrappe } from './ablage-attrappe';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 describe('Vorspann: icon setzen und entfernen', () => {
   const rundlauf = (text: string, symbol = '🧭') => {
@@ -114,7 +115,7 @@ describe('Handschrift: symbol im Kopf', () => {
     expect(nurSymbolAnders(blatt, gelesen.blatt)).toBe(true);
     expect(nurSymbolAnders(gelesen.blatt, blatt)).toBe(true);
     expect(nurSymbolAnders(blatt, blatt)).toBe(true);
-    expect(nurSymbolAnders(blatt, { ...gelesen.blatt, papier: { art: 'kariert', zeilenhoehe: 72 } })).toBe(false);
+    expect(nurSymbolAnders(blatt, { ...gelesen.blatt, papier: papierAusDatei({ art: 'kariert', zeilenhoehe: 72 }) })).toBe(false);
     expect(nurSymbolAnders(blatt, { ...gelesen.blatt, hoehe: blatt.hoehe + 100 })).toBe(false);
   });
 

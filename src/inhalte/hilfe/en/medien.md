@@ -172,7 +172,12 @@ Type `/file` or choose the attachment via the plus sign at the left of the block
 
 <!-- deckt: slash:medien-einbetten, format:Einbettung -->
 
+<!-- ausgabe: pro -->
 You can show content from a website right in the page, such as a video, a map, or a table. MarkdownCraft recognizes what kind it is from the address and writes it into the header, for example "Video" or "Map".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+You can show content from a web page right inside the page, such as a video or a table. MarkdownCraft recognizes the type from the address and writes it into the head, for example "Video".
+<!-- /ausgabe -->
 
 Type `/embed` and enter the address in the field. You can also find this entry via the plus sign on the left of the block and in the toolbar under "Insert". Or paste an address into an empty paragraph and click the "Embed" button that appears next to it.
 

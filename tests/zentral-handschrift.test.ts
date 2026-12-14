@@ -27,6 +27,7 @@ import { DokumentKern } from '../src/kern/dokument.svelte';
 import { EreignisBus, type KernEreignisse } from '../src/kern/ereignisse';
 import { einstellungen, zuruecksetzen } from '../src/kern/einstellungen.svelte';
 import { dienstStarten, Netz, warteBis, type LaufenderDienst } from './zentral-hilfe';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 // Lesen einer Handschrift braucht den DOMParser wie im Browser; die Ablage braucht das Netz von Node.
 const { window } = new JSDOM('');
@@ -245,7 +246,7 @@ describe('Handschrift ohne Netz auf zwei Geräten (Stufe 7)', () => {
   it('beide ändern dasselbe Heft: alle Seiten sind da, heft.json bleibt gültig', async () => {
     const a = geraet('a');
     const b = geraet('b');
-    const wahl = { format: 'a5', lage: 'hoch', papier: 'liniert' } as const;
+    const wahl = { format: 'a5' as const, lage: 'hoch' as const, papier: papierAusDatei({ art: 'liniert' }) };
     const seite = (n: string) => `${n}.handschrift.svg`;
     const heft = (namen: string[]) => heftSchreiben(heftNeu(wahl, namen.map(seite)));
     const basis = heft(['eins', 'zwei', 'drei']);

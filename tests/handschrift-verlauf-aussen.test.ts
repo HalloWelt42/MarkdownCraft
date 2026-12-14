@@ -15,6 +15,7 @@ import {
 } from '../src/handschrift/verlauf';
 import { handschriftZusammenfuehren } from '../src/handschrift/zusammenfuehren';
 import { Schreibflaeche } from '../src/oberflaeche/schreibseite/flaeche';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 const strich = (id: string, y: number, x = 10): Strich => ({
   id, werkzeug: 'fueller', farbe: 'text', staerke: 4, beginn: 0, ohneDruck: false,
@@ -137,11 +138,11 @@ describe('Verlauf über Kennungen', () => {
     const b = neuesBlatt();
     const v = new Verlauf();
     v.ausfuehren(b, befehlHinzu([strich('a', 100)]));
-    v.ausfuehren(b, befehlPapier({ art: 'kariert', zeilenhoehe: 72 }));
-    const neu = vonAussen(b, (x) => (x.papier = { art: 'punktiert', zeilenhoehe: 88 }));
+    v.ausfuehren(b, befehlPapier(papierAusDatei({ art: 'kariert', zeilenhoehe: 72 })));
+    const neu = vonAussen(b, (x) => (x.papier = papierAusDatei({ art: 'punktiert', zeilenhoehe: 88 })));
     v.anpassen(neu);
     v.rueckgaengig(neu);
-    expect(neu.papier).toEqual({ art: 'punktiert', zeilenhoehe: 88 });
+    expect(neu.papier).toEqual(papierAusDatei({ art: 'punktiert', zeilenhoehe: 88 }));
     expect(ids(neu)).toEqual([]);
   });
 

@@ -1,8 +1,8 @@
 """Was andere Programme mit MarkdownCraft tun dürfen, für HTTP und MCP gleich.
 
 Jeder Vorgang prüft zuerst das Recht des Schlüssels und die Grenze seiner Bereiche, dann den Pfad, und trägt sich ins
-Protokoll ein (ohne Inhalte). Rechte: `lesen` (Seitenbaum, Seite, Begriffe), `suchen` (Volltext), `schreiben` (Seite
-schreiben und anlegen). Die Liste der Bereiche sieht jeder Schlüssel, aber nur die Bereiche, für die er gilt.
+Protokoll ein (ohne Inhalte). Rechte: `lesen` (Seitenbaum, Seite, Begriffe, Kommentare), `suchen` (Volltext), `schreiben`
+(Seite schreiben und anlegen), `kommentieren` (Kommentare anlegen, beantworten, eigene bearbeiten, Fäden erledigen;, `kommentare.py`). Als Autor eines Kommentars steht der Name des Schlüssels. Die Liste der Bereiche sieht jeder Schlüssel, aber nur die Bereiche, für die er gilt.
 
 Seiten sind Textseiten (`.md`, `.markdown`, `.txt`) außerhalb von Punktordnern wie `.klartext/`, wie in der Suche der
 App (auch in Anhangordnern, die nur der Seitenbaum ausblendet). Geschrieben wird nur auf die gelesene Fassung, ohne
@@ -12,7 +12,7 @@ Zusammenführen (sonst 409 mit der Fassung, die jetzt gilt); angelegt nur, wo no
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 from pydantic import BaseModel, Field
@@ -29,6 +29,8 @@ from ..seiten.pfade import BEGRIFFE_DATEI, TEXT_SEITEN_ENDUNGEN, datei_name, ist
 from ..seiten.text import datei_analysieren, seiten_titel
 from ..zugang.protokoll import Zugriff, Zugriffsprotokoll
 from ..zugang.schluessel import Recht, Schluessel
+from . import kommentare as km
+from .kommentare import KommentarGeschrieben, Kommentare
 
 log = logging.getLogger(__name__)
 
@@ -94,7 +96,7 @@ class BegriffAntwort(BaseModel):
 # ---- Vorgänge ----
 
 
-_RECHT_TEXT: dict[Recht, str] = {"lesen": "Lesen", "suchen": "Suchen", "schreiben": "Schreiben"}
+_RECHT_TEXT: dict[Recht, str] = {"lesen": "Lesen", "suchen": "Suchen", "schreiben": "Schreiben", "kommentieren": "Kommentieren"}
 
 
 def _knoten(k: Knoten) -> SeitenKnoten:
@@ -245,3 +247,95 @@ class Programmzugriff:
             seitenpfad(pfad)
             ergebnis = await b.schreibe_text_bedingt(pfad, text, None, geraet_sauber(s.name))
             return Geschrieben(bereich=b.id, pfad=pfad, fassung=ergebnis.fassung)
+
+    # ---- Kommentare ----
+
+    KOMMENTAR_VERSUCHE = 3
+    """So oft wiederholt eine Änderung ihren Schritt, wenn ein Gerät die Datei gerade geschrieben hat."""
+
+    async def _seite_da(self, b: Bereich, pfad: str) -> str:
+        seitenpfad(pfad)
+        return (await b.lesen(pfad)).daten.decode("utf-8", errors="replace")
+
+    async def _kommentare_lesen(self, b: Bereich, pfad: str) -> tuple[km.Stand, str | None]:
+        datei = km.kommentardatei(pfad)
+        try:
+            gelesen = await b.lesen(datei)
+        except MarkdownCraftFehler as fehler:
+            if fehler.art == "nicht_gefunden":
+                return km.Stand.aus(None, pfad), None
+            raise
+        return km.Stand.aus(gelesen.daten.decode("utf-8", errors="replace"), pfad), gelesen.fassung
+
+    async def _kommentare_aendern(self, s: Schluessel, b: Bereich, pfad: str, aenderung: Callable[[km.Stand], str]) -> str:
+        """Liest die Datei frisch, wendet `aenderung` an und schreibt auf die gelesene Fassung; bei einem Gerät
+        dazwischen dasselbe noch einmal auf dem neuen Stand. Gibt zurück, was `aenderung` liefert (eine Kennung)."""
+        datei = km.kommentardatei(pfad)
+        for versuch in range(self.KOMMENTAR_VERSUCHE):
+            stand, fassung = await self._kommentare_lesen(b, pfad)
+            vorher = stand.text()
+            kennung = aenderung(stand)
+            if stand.text() == vorher and fassung is not None:
+                return kennung
+            try:
+                await b.schreibe_text_bedingt(datei, stand.text(), fassung, geraet_sauber(s.name))
+                return kennung
+            except MarkdownCraftFehler as fehler:
+                if fehler.art not in ("konflikt", "existiert_schon") or versuch == self.KOMMENTAR_VERSUCHE - 1:
+                    raise
+        raise AssertionError("nicht erreichbar")
+
+    async def kommentare(self, s: Schluessel, bereich_id: str, pfad: str) -> Kommentare:
+        with self._vorgang(s, "kommentare", bereich_id, pfad):
+            self._recht(s, "lesen")
+            b = await self._bereich(s, bereich_id)
+            await self._seite_da(b, pfad)
+            stand, _ = await self._kommentare_lesen(b, pfad)
+            return Kommentare(bereich=b.id, pfad=pfad, faeden=km.faeden(stand))
+
+    async def kommentar_anlegen(
+        self, s: Schluessel, bereich_id: str, pfad: str, zitat: str, text: str, vorkommen: int = 1
+    ) -> KommentarGeschrieben:
+        with self._vorgang(s, "kommentar_anlegen", bereich_id, pfad, erfolg=201):
+            self._recht(s, "kommentieren")
+            b = await self._bereich(s, bereich_id)
+            anker = km.anker_bilden(pfad, await self._seite_da(b, pfad), zitat, vorkommen)
+            sauber = km.sauberer_text(text, pfad)
+            kennung = await self._kommentare_aendern(s, b, pfad, lambda st: km.anlegen(st, anker, s.name, sauber))
+            return KommentarGeschrieben(bereich=b.id, pfad=pfad, id=kennung)
+
+    async def kommentar_antworten(self, s: Schluessel, bereich_id: str, pfad: str, zu: str, text: str) -> KommentarGeschrieben:
+        with self._vorgang(s, "kommentar_antworten", bereich_id, pfad, erfolg=201):
+            self._recht(s, "kommentieren")
+            b = await self._bereich(s, bereich_id)
+            await self._seite_da(b, pfad)
+            sauber = km.sauberer_text(text, pfad)
+            kennung = await self._kommentare_aendern(s, b, pfad, lambda st: km.antworten(st, zu, s.name, sauber, pfad))
+            return KommentarGeschrieben(bereich=b.id, pfad=pfad, id=kennung)
+
+    async def kommentar_bearbeiten(self, s: Schluessel, bereich_id: str, pfad: str, kennung: str, text: str) -> KommentarGeschrieben:
+        with self._vorgang(s, "kommentar_bearbeiten", bereich_id, pfad):
+            self._recht(s, "kommentieren")
+            b = await self._bereich(s, bereich_id)
+            await self._seite_da(b, pfad)
+            sauber = km.sauberer_text(text, pfad)
+
+            def aendern(st: km.Stand) -> str:
+                km.bearbeiten(st, kennung, s.name, sauber, pfad)
+                return kennung
+
+            await self._kommentare_aendern(s, b, pfad, aendern)
+            return KommentarGeschrieben(bereich=b.id, pfad=pfad, id=kennung)
+
+    async def kommentar_erledigen(self, s: Schluessel, bereich_id: str, pfad: str, kennung: str, erledigt: bool) -> KommentarGeschrieben:
+        with self._vorgang(s, "kommentar_erledigen", bereich_id, pfad):
+            self._recht(s, "kommentieren")
+            b = await self._bereich(s, bereich_id)
+            await self._seite_da(b, pfad)
+
+            def aendern(st: km.Stand) -> str:
+                km.erledigen(st, kennung, s.name, erledigt, pfad)
+                return kennung
+
+            await self._kommentare_aendern(s, b, pfad, aendern)
+            return KommentarGeschrieben(bereich=b.id, pfad=pfad, id=kennung)

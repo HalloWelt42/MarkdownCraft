@@ -5,6 +5,7 @@
  */
 import { VORGABEN } from '../vorgaben';
 import { abstand, lokal, streckeFangen, welt, winkelFangen } from './geometrie';
+import { massGriffOrt, massLage, massTrifft, massVersatzAus } from './mass';
 import { DREIECK_VORGABE, formKopie, istOffen, type Form, type FormArt, type FormUmriss, type GeschlosseneForm, type Ort } from './modell';
 
 const F = VORGABEN.formen;
@@ -22,7 +23,7 @@ export function sichtbar(f: FormUmriss | Form): boolean {
   return Math.max(f.kasten.breite, f.kasten.hoehe) >= F.mindestGroesse;
 }
 
-export type GriffArt = 'a' | 'b' | 'ecke0' | 'ecke1' | 'ecke2' | 'ecke3' | 'drehen' | 'schieben';
+export type GriffArt = 'a' | 'b' | 'ecke0' | 'ecke1' | 'ecke2' | 'ecke3' | 'drehen' | 'mass' | 'schieben';
 
 export interface Griff {
   id: Exclude<GriffArt, 'schieben'>;
@@ -36,7 +37,8 @@ const ECKEN: readonly (readonly [number, number])[] = [[-1, -1], [1, -1], [1, 1]
 
 /** Griffe der gewählten Form; `zoom` hält den Drehgriff auf dem Schirm immer gleich weit über dem Rahmen. */
 export function griffe(f: Form, zoom: number): Griff[] {
-  if (istOffen(f)) return [{ id: 'a', p: f.a }, { id: 'b', p: f.b }];
+  // Die Längenangabe einer Linie hat einen eigenen Griff: Gezogen steht sie, wo man sie hinlegt.
+  if (istOffen(f)) return [{ id: 'a', p: f.a }, { id: 'b', p: f.b }, ...(f.mass ? [{ id: 'mass' as const, p: massGriffOrt(f, (F.griffRadiusPx * 1.6) / zoom) }] : [])];
   const { breite: w, hoehe: h } = f.kasten;
   const liste: Griff[] = ECKEN.map(([sx, sy], i) => ({ id: `ecke${i}` as Griff['id'], p: welt(f.kasten, { x: (sx * w) / 2, y: (sy * h) / 2 }) }));
   liste.push({ id: 'drehen', p: welt(f.kasten, { x: 0, y: -h / 2 - F.drehAbstandPx / zoom }), von: welt(f.kasten, { x: 0, y: -h / 2 }) });
@@ -55,6 +57,10 @@ export function griffAn(f: Form, p: Ort, zoom: number, fang: number, innen: (f: 
     }
   }
   if (beste) return beste;
+  // Wer genau auf die Linie tippt, verschiebt sie, auch wenn ihre Längenangabe dicht daneben steht.
+  if (istOffen(f) && f.mass && innen(f, p, fang / 3)) return 'schieben';
+  // Die ganze Längenangabe greift wie ihr Griff.
+  if (istOffen(f) && f.mass && massTrifft(f, p, fang / 2)) return 'mass';
   return innen(f, p, fang) ? 'schieben' : null;
 }
 
@@ -74,6 +80,10 @@ export function ziehen(basis: Form, griff: GriffArt, start: Ort, p: Ort): Form {
     const f = formKopie(basis);
     if (griff === 'a') f.a = streckeFangen(basis.b, { x: basis.a.x + dx, y: basis.a.y + dy }, F.ziehenFangGrad);
     if (griff === 'b') f.b = streckeFangen(basis.a, { x: basis.b.x + dx, y: basis.b.y + dy }, F.ziehenFangGrad);
+    if (griff === 'mass') {
+      const { ort } = massLage(basis);
+      f.massVersatz = { ...massVersatzAus(basis, { x: ort.x + dx, y: ort.y + dy }), hand: true };
+    }
     return f;
   }
   const f = formKopie(basis);
@@ -83,7 +93,7 @@ export function ziehen(basis: Form, griff: GriffArt, start: Ort, p: Ort): Form {
     f.kasten.drehung = winkelFangen(w, F.drehFangGrad);
     return f;
   }
-  if (griff === 'a' || griff === 'b') return f;
+  if (griff === 'a' || griff === 'b' || griff === 'mass') return f;
   const [sx, sy] = ECKEN[Number(griff.slice(4))];
   // Die Gegenecke bleibt stehen, die gezogene Ecke folgt dem Zeiger (im gedrehten Rahmen gerechnet).
   const gegen = { x: (-sx * k.breite) / 2, y: (-sy * k.hoehe) / 2 };

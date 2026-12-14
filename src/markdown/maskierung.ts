@@ -6,14 +6,16 @@
  * - `&` und `<` als Zeichenreferenz nur, wo sonst eine Referenz, HTML oder ein Autolink entstünde (*   src/markdown/htmlzeichen.ts); Tiptap schriebe jedes `&`, `<` und `>` so.
  * - Eine Ziffer direkt hinter einer Formel als Zeichenreferenz (`$x$&#49;`): Vor einer Ziffer endete die Formel nach der
  *   Pandoc-Regel nicht, `$x$1` wäre Text (`zifferNachFormel`).
+ * - `$` mit Rückstrich, wo es mit dem Umfeld des Textknotens eine Formel bildete oder eine verschöbe (*   src/markdown/umfeld.ts): Was vor und hinter dem Knoten steht, entscheidet mit.
  * - Zeilenanfang von Absätzen und Text von Überschriften: was dort einen anderen Block begänne.
  */
 import type { JSONContent } from '@tiptap/core';
 import type { MarkdownManager } from '@tiptap/markdown';
-import { dollarMaskieren } from '../integration/formel/pandoc';
+import { blockFormelLesen, dollarMaskieren, FORMEL_SCHUTZ, textFormelLesen } from '../integration/formel/pandoc';
 import { findeHochgestellt, istMarkierungsAnfang } from './dialekt';
 import { htmlZeichenMaskieren, type TextLage } from './htmlzeichen';
 import { brauchtSchutz, ZEILENANFANG_SCHUTZ } from './notiz';
+import { dialektStreng, dollarImUmfeld, folgtAufFormel, lage, letzterImBlock, vorgaenger, type DollarSicht } from './umfeld';
 
 function istMaskiert(text: string, stelle: number): boolean {
   let anzahl = 0;
@@ -65,6 +67,13 @@ function markierungsInhaltMaskieren(text: string): string {
     .join('');
 }
 
+/** Maskiert jedes `^`, `~` und `=`, das noch keinen Rückstrich hat (`dialektStreng`). */
+function dialektZeichenMaskieren(text: string): string {
+  let ergebnis = '';
+  for (let i = 0; i < text.length; i++) ergebnis += '^~='.includes(text[i]) && !istMaskiert(text, i) ? `\\${text[i]}` : text[i];
+  return ergebnis;
+}
+
 /** Maskiert Text, der schon nach CommonMark maskiert ist, zusätzlich für den Dialekt. */
 export function dialektMaskieren(text: string): string {
   return dollarMaskieren(markierungMaskieren(hochstellungMaskieren(text)));
@@ -87,11 +96,11 @@ function imCode(codeArten: ReadonlySet<string>, knoten: JSONContent, eltern?: JS
 /**
  * Endet mit dem Text sein Absatz oder seine Überschrift (letzter Knoten, ohne Auszeichnung)? Dann folgt in der Zeile
  * kein Markdown mehr, das eine im Text begonnene Form (`<a b`) vollenden könnte. Sonst (ausgezeichnet, weitere Knoten,
- * anderer Elternknoten) bleibt das Ende offen.
+ * anderer Elternknoten) bleibt das Ende offen. Der Knoten zählt an seiner Stelle im Umfeld (`lage`).
  */
 function endetBlock(knoten: JSONContent, eltern?: JSONContent): boolean {
   const block = eltern?.type === 'paragraph' || eltern?.type === 'heading';
-  return block && !knoten.marks?.length && eltern?.content?.at(-1) === knoten;
+  return block && !lage(knoten).marks?.length && letzterImBlock(knoten, eltern);
 }
 
 /** Marke eines Links und Schreibweise einer nackten Adresse (src/editor/erweiterungen/basis/links.ts). */
@@ -100,50 +109,16 @@ const NACKTE_ADRESSE = 'nackt';
 
 const istNackteAdresse = (k?: JSONContent) => (k?.marks ?? []).some((m) => m.type === LINK_MARKE && m.attrs?.schreibweise === NACKTE_ADRESSE);
 
-/**
- * Stelle jedes Knotens unter seinen Geschwistern, je Inhalt eines Elternknotens einmal ermittelt: Ein Absatz hat oft
- * Tausende Knoten, Suchen je Knoten machte das Schreiben quadratisch.
- */
-const stellen = new WeakMap<readonly JSONContent[], Map<JSONContent, number>>();
-
-function vorgaenger(knoten: JSONContent, eltern?: JSONContent): JSONContent | undefined {
-  const geschwister = eltern?.content;
-  if (!geschwister) return undefined;
-  let je = stellen.get(geschwister);
-  if (!je) {
-    je = new Map(geschwister.map((k, i) => [k, i]));
-    stellen.set(geschwister, je);
-  }
-  const stelle = je.get(knoten);
-  return stelle === undefined ? undefined : geschwister[stelle - 1];
-}
-
 /** Steht der Text (auch ausgezeichnet) direkt hinter einer nackten Adresse (`https://beispiel.de`)? */
 function folgtAufAdresse(knoten: JSONContent, eltern?: JSONContent): boolean {
-  if (istNackteAdresse(knoten)) return false;
+  if (istNackteAdresse(lage(knoten))) return false;
   return istNackteAdresse(vorgaenger(knoten, eltern));
 }
 
-/** Knoten einer Formel im Text (src/editor/erweiterungen/bloecke/formel/knoten.ts). */
-const FORMEL_IM_TEXT = 'inlineMath';
-
-type Marke = NonNullable<JSONContent['marks']>[number];
-const gleicheMarke = (a: Marke, b: Marke) => a.type === b.type && JSON.stringify(a.attrs ?? {}) === JSON.stringify(b.attrs ?? {});
-
 /**
- * Steht der Text direkt hinter einer Formel `$x$` (nicht `$$x$$`), ohne eine Marke, die die Formel nicht hat? Eine
- * solche Marke öffnete zwischen beiden (`$x$**1**`); sonst stehen sie direkt aneinander, auch in derselben
- * Auszeichnung (`**$x$1**`).
- */
-function folgtAufFormel(knoten: JSONContent, eltern?: JSONContent): boolean {
-  const formel = vorgaenger(knoten, eltern);
-  if (formel?.type !== FORMEL_IM_TEXT || formel.attrs?.doppelt) return false;
-  return (knoten.marks ?? []).every((m) => (formel.marks ?? []).some((n) => gleicheMarke(m, n)));
-}
-
-/**
- * Eine Ziffer am Anfang als Zeichenreferenz (`&#49;`), wo der Text auf eine Formel folgt (`folgtAufFormel`): Vor einer
- * Ziffer endet eine Formel nach der Pandoc-Regel nicht (`$x$1` ist Text, `$x$&#49;` eine Formel und `1`).
+ * Eine Ziffer am Anfang als Zeichenreferenz (`&#49;`), wo der Text auf eine Formel folgt (`folgtAufFormel` in
+ * src/markdown/umfeld.ts): Vor einer Ziffer endet eine Formel nach der Pandoc-Regel nicht (`$x$1` ist Text, `$x$&#49;`
+ * eine Formel und `1`), und ein Begrenzer, der hinter der Formel schließt, wirkt vor ihr nicht (`**$x$**1`).
  */
 function zifferNachFormel(markdown: string, nachFormel: boolean): string {
   return nachFormel && /^[0-9]/.test(markdown) ? `&#${markdown.charCodeAt(0)};${markdown.slice(1)}` : markdown;
@@ -175,12 +150,21 @@ export function dialektMaskierungEinsetzen(manager: MarkdownManager, eigene?: Ei
   if (!(ziel.codeTypes instanceof Set)) return;
   const commonMark = ziel.escapeMarkdownSyntax.bind(manager);
   ziel.escapeMarkdownSyntax = (text) => dialektMaskieren(commonMark(text));
+  // Wie Geschwister ohne diese Maskierung im Umfeld stehen: Code wörtlich in Backticks, eigens kodierter Text wörtlich.
+  const sicht: DollarSicht = (k) => {
+    if (k.type !== 'text') return null;
+    if (imCode(ziel.codeTypes, k)) return { bild: `\`${k.text ?? ''}\``, maskierbar: false };
+    const eigen = eigene?.(k.text ?? '', k);
+    return eigen !== null && eigen !== undefined ? { bild: eigen, maskierbar: false } : null;
+  };
   ziel.encodeTextForMarkdown = (text, knoten, eltern) => {
     const eigen = eigene?.(text, knoten);
     if (eigen !== null && eigen !== undefined) return eigen;
     if (imCode(ziel.codeTypes, knoten, eltern)) return text;
-    const kodiert = htmlZeichenMaskieren(ziel.escapeMarkdownSyntax(text), textLage(knoten, eltern));
-    const markiert = (knoten.marks ?? []).some((m) => m.type === MARKIERUNG_MARKE) ? markierungsInhaltMaskieren(kodiert) : kodiert;
+    const dialekt = dialektStreng(eltern) ? dialektZeichenMaskieren(ziel.escapeMarkdownSyntax(text)) : ziel.escapeMarkdownSyntax(text);
+    const maskiert = dollarImUmfeld(dialekt, knoten, eltern, sicht);
+    const kodiert = htmlZeichenMaskieren(maskiert, textLage(knoten, eltern));
+    const markiert = (lage(knoten).marks ?? []).some((m) => m.type === MARKIERUNG_MARKE) ? markierungsInhaltMaskieren(kodiert) : kodiert;
     return zifferNachFormel(markiert, folgtAufFormel(knoten, eltern));
   };
   ergaenzt.add(manager);
@@ -212,8 +196,6 @@ const TABELLENTRENNER = /^(?=[^\n]*[|:])\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ 
  * Listenpunkts liest marked aber jede Nummer als neue Liste; daher gilt die Regel für jede Zeile.
  */
 const NUMMER = /^(\d{1,9})([.)])(?=[ \t]|$)/;
-/** Formelblock von MarkdownCraft (`$$`); er unterbricht keinen Absatz, gilt also nur in der ersten Zeile. */
-const FORMELBLOCK = /^\$\$/;
 /** Zaun eines Behälters (`:::details`); er unterbricht einen Absatz, gilt also in jeder Zeile. */
 const BEHAELTER_ZAUN = /^:{3,}/;
 /**
@@ -241,15 +223,36 @@ function zeileMaskieren(zeile: string, erste: boolean, weich = false): string {
   // Eine Zeile nur aus Leerraum beendete den Absatz oder entfiele am Ende; ihr Leerraum bleibt als Zeichenreferenz.
   // Nach einem weichen Zeilenwechsel (aus der Datei) bleibt er, wie er gelesen wurde.
   if (/^[ \t]/.test(zeile)) return weich ? zeile : zeile.trim() ? leerraumAmAnfang(zeile) : leerraumAlsText(zeile);
+  const maskiert = rueckstrichAmAnfang(zeile, erste);
+  if (maskiert !== zeile) return maskiert;
+  // Eine Notiz am Zeilenanfang (Spanne, Kommentar) begänne einen HTML-Block.
+  if (brauchtSchutz(zeile)) return ZEILENANFANG_SCHUTZ + zeile;
+  return zeile;
+}
+
+/** Der Rückstrich vor einem Blockzeichen am Anfang einer Zeile (`\#`, `\-`, `1\.`, `\>` ...); sonst die Zeile, wie sie ist. */
+function rueckstrichAmAnfang(zeile: string, erste: boolean): string {
   if (UEBERSCHRIFT.test(zeile) || AUFZAEHLUNG.test(zeile) || TRENNLINIE.test(zeile) || UNTERSTREICHUNG.test(zeile)) return `\\${zeile}`;
   if (ZITAT.test(zeile)) return `\\${zeile}`;
   const nummer = NUMMER.exec(zeile);
   if (nummer) return `${nummer[1]}\\${zeile.slice(nummer[1].length)}`;
-  if (TABELLENTRENNER.test(zeile) || BEHAELTER_ZAUN.test(zeile) || (erste && FORMELBLOCK.test(zeile))) return `\\${zeile}`;
+  if (TABELLENTRENNER.test(zeile) || BEHAELTER_ZAUN.test(zeile)) return `\\${zeile}`;
   if (!erste && ERKLAERUNG.test(zeile)) return `\\${zeile}`;
-  // Eine Notiz am Zeilenanfang (Spanne, Kommentar) begänne einen HTML-Block.
-  if (brauchtSchutz(zeile)) return ZEILENANFANG_SCHUTZ + zeile;
   return zeile;
+}
+
+/**
+ * Inline-Markdown mit Zeilen, wie es im Absatz steht, für das Probelesen (src/markdown/umfeld.ts): Jede Folgezeile
+ * bekommt den Rückstrich, den `absatzMaskieren` ihr gibt. Erst damit liest der Leser dasselbe wie später aus der Datei;
+ * ohne `\>` hielte er etwa `<=b` bis zum `>` der nächsten Zeile für einen HTML-Tag (Gegenprüfung).
+ * Zeichenreferenzen (Leerraum, Schutz einer Notiz) setzt es nicht: Sie lesen sich als dieselben Zeichen bzw. nimmt der
+ * Leser des Absatzes mit.
+ */
+export function folgezeilenWieGeschrieben(markdown: string): string {
+  if (!markdown.includes('\n')) return markdown;
+  return umbruchZeilen(markdown)
+    .map((zeile, i) => zeile.split('\n').map((teil, j) => (i === 0 && j === 0 ? teil : rueckstrichAmAnfang(teil, false))).join('\n'))
+    .join(ZEILENUMBRUCH);
 }
 
 /** Zeilenumbruch, wie MarkdownCraft ihn schreibt: Rückstrich am Zeilenende. */
@@ -278,7 +281,7 @@ export function absatzMaskieren(markdown: string): string {
   const ende = UMBRUECHE_AM_ENDE.exec(markdown);
   const rumpf = ende ? markdown.slice(0, ende.index) : markdown;
   if (!rumpf) return '';
-  return umbruchZeilen(rumpf)
+  return umbruchZeilen(formelblockMaskieren(rumpf))
     .map((zeile, i) =>
       zeile
         .split('\n')
@@ -286,6 +289,19 @@ export function absatzMaskieren(markdown: string): string {
         .join('\n'),
     )
     .join(ZEILENUMBRUCH);
+}
+
+/**
+ * Anfang eines Absatzes, den der Leser als Formelblock läse (`$$` am Anfang). Ob er das tut, entscheidet sein
+ * Leser am ganzen Absatz (`blockFormelLesen`): `$$x$$ und` ist kein Block und bleibt, wie es ist. Sonst bekommt das
+ * `$$` einen Rückstrich, wo es Text ist (`\$$`); wo es eine Formel im Text beginnt (`$$x$$` allein im Absatz), steht
+ * davor `&#8288;` (`FORMEL_SCHUTZ`), das ihr Leser mit ihr nimmt, mit einem Rückstrich wäre sie Text. Text, der eine
+ * Formel öffnete, hat schon seinen Rückstrich (src/markdown/umfeld.ts), ein `$$`, das eine liest, ist also eine. Der
+ * Formelblock unterbricht keinen Absatz und gilt nur am Anfang.
+ */
+function formelblockMaskieren(rumpf: string): string {
+  if (!rumpf.startsWith('$$') || !blockFormelLesen(rumpf)) return rumpf;
+  return textFormelLesen(rumpf) ? FORMEL_SCHUTZ + rumpf : `\\${rumpf}`;
 }
 
 /**

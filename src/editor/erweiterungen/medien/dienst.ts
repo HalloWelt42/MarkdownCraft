@@ -5,7 +5,7 @@
 import type { EditorKontext } from '../../vertrag';
 import { TEXTE_MEDIEN } from '../../../texte/editor-medien';
 import { herunterladen, inNeuemFensterOeffnen } from './bedienung/dateiwahl';
-import { anzeigeErlaubt, externGesperrtMeldung } from '../../../kern/extern';
+import { anzeigeErlaubt, externErlaubt, externGesperrtMeldung, sicherAnzeigbar } from '../../../kern/extern';
 import { dateinameAusPfad } from './dateiarten';
 
 const M = TEXTE_MEDIEN.meldung;
@@ -91,6 +91,11 @@ export class MedienDienst {
     // Nach außen nur erlaubte Schemata, dazu eigene Anzeigeadressen.
     if (!anzeigeErlaubt(adresse)) {
       this.melden(externGesperrtMeldung(adresse), 'info');
+      return;
+    }
+    // Eigene Objektadressen erben den Ursprung der App: HTML, SVG und Unbekanntes nur herunterladen.
+    if (!externErlaubt(adresse) && !sicherAnzeigbar(verweis)) {
+      herunterladen(adresse, dateinameAusPfad(verweis));
       return;
     }
     inNeuemFensterOeffnen(adresse);

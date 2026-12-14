@@ -88,13 +88,16 @@ function strichText(strich: Rohstrich): string {
 
 /**
  * Pinsel eines Strichs (InkML `brush`): Farbe als Wert und Breite in px. Dazu die Art des Strichs (MarkdownCraft,
- * `brushProperty` "klartext-werkzeug") und beim Marker die Durchsichtigkeit (`transparency`, 0 deckend bis 1 unsichtbar),
- * damit andere Programme ihn wie einen Marker zeigen.
+ * `brushProperty` "klartext-werkzeug"), Federwinkel und Druckgefühl ("markdowncraft-federwinkel" in Grad und
+ * "markdowncraft-druckgefuehl") und beim Marker die Durchsichtigkeit (`transparency`, 0 deckend bis 1 unsichtbar), damit
+ * andere Programme ihn wie einen Marker zeigen.
  */
 export interface InkmlPinsel {
   farbe: string;
   breite: number;
   werkzeug?: string;
+  winkel?: number;
+  gefuehl?: string;
   durchsicht?: number;
 }
 
@@ -131,6 +134,8 @@ export function inkmlSchreiben(inhalt: { annotationen: readonly { typ: string; t
             `      <brushProperty name="width" value="${zahlText(p.breite, 3)}" units="px"/>`,
             ...(p.durchsicht !== undefined ? [`      <brushProperty name="transparency" value="${zahlText(p.durchsicht, 3)}"/>`] : []),
             ...(p.werkzeug ? [`      <brushProperty name="klartext-werkzeug" value="${xmlText(p.werkzeug)}"/>`] : []),
+            ...(p.winkel !== undefined ? [`      <brushProperty name="markdowncraft-federwinkel" value="${zahlText(p.winkel, 1)}" units="deg"/>`] : []),
+            ...(p.gefuehl ? [`      <brushProperty name="markdowncraft-druckgefuehl" value="${xmlText(p.gefuehl)}"/>`] : []),
             '    </brush>',
           ]),
           '  </definitions>',
@@ -166,7 +171,7 @@ export function inkmlSchreiben(inhalt: { annotationen: readonly { typ: string; t
 }
 
 function pinselSchluessel(p: InkmlPinsel): string {
-  return `${p.farbe}|${zahlText(p.breite, 3)}|${p.werkzeug ?? ''}|${p.durchsicht ?? ''}`;
+  return `${p.farbe}|${zahlText(p.breite, 3)}|${p.werkzeug ?? ''}|${p.winkel ?? ''}|${p.gefuehl ?? ''}|${p.durchsicht ?? ''}`;
 }
 
 export function probeAlsInkml(inhalt: InkmlInhalt): string {

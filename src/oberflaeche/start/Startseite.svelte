@@ -9,6 +9,9 @@
   Eigene Bereiche eines Speichers tragen den Papierkorb (Folgenvorschau); gelöschte Bereiche und Dokumente
   stehen je Speicher unter "Papierkorb" zum Wiederherstellen. "Neue Version" steht oben, sobald eine wartet.
   Unten mittig steht die Version, die gerade läuft; bei kurzer Seite am unteren Rand des Fensters.
+  Über den Speichern steht die Übersicht des zuletzt offenen Bereichs mit seinen Umschlägen und den vier zuletzt
+  bearbeiteten Dokumenten (aus dem Bild in `uebersicht/startbild.svelte.ts`); "Neu" bietet dort auch Scanmappe
+  und Mappe an, der Fuß Hell und Dunkel.
   Fluchten: Je Speicher stehen alle Symbole mittig in einer Symbolspalte, so breit wie das Kästchen im Kopf,
   und alle Texte beginnen auf einer Linie dahinter, Name des Speichers und Gruppentitel eingeschlossen. Die Tasten aller
   Gruppen stehen in einem gemeinsamen Raster gleicher Spalten. Die Maße stehen einmal als `--start-*` am Speicher;
@@ -32,11 +35,18 @@
   import type { PapierkorbGruppe } from './papierkorb';
   import { bereichWiederherstellen, papierkorbLeeren } from '../dienste/bereich-entfernen';
   import { dialogOeffnen } from '../zustand/dialoge.svelte';
+  import { sicherung } from '../sicherung/sicherung.svelte';
   import { ART_SYMBOL, artKlasse, type Art } from '../logik/arten';
   import { istTelefon } from '../schreibseite/geraet';
   import Netzhinweis from '../kopf/Netzhinweis.svelte';
   import StartListe from './StartListe.svelte';
   import { vorrat } from '../../vorrat/anschluss.svelte';
+  import { einstellungen } from '../../kern/einstellungen.svelte';
+  import { anzeige } from '../zustand/anzeige.svelte';
+  import { UMSCHLAG_VORGABE } from '../../uebersicht/umschlag';
+  import Umschlag from '../uebersicht/Umschlag.svelte';
+  import { startbilder, uebersichtWunsch, type StartDokument } from '../uebersicht/startbild.svelte';
+  import { neueScanmappe } from '../scan/mappe.svelte';
   import { version } from '../../../package.json';
 
   let neuIn = $state<string | null>(null);
@@ -62,6 +72,45 @@
   let hinweiseOffen = $state(false);
 
   const spalten = $derived(speicherwahl.spalten);
+  /** Zuletzt offener Bereich (kein einzelnes Dokument): die Karte "Übersicht" öffnet ihn dort. */
+  const letzter = $derived.by(() => {
+    let best: { zeile: BereichZeile; speicher: string } | null = null;
+    for (const sp of spalten) {
+      for (const z of sp.bereiche) {
+        if (z.einzeldatei || !z.zuletzt) continue;
+        if (!best || z.zuletzt > (best.zeile.zuletzt ?? 0)) best = { zeile: z, speicher: sp.eintrag.id };
+      }
+    }
+    return best;
+  });
+
+  /** Bild der Übersicht des zuletzt offenen Bereichs (`startbild.svelte.ts`), sobald sie dort einmal offen war. */
+  const bild = $derived(letzter ? startbilder.von(letzter.speicher, letzter.zeile.id) : undefined);
+  const stapel = $derived(bild?.umschlaege.length ? bild.umschlaege : [UMSCHLAG_VORGABE]);
+
+  /** Öffnet den zuletzt offenen Bereich und darin `danach` (Übersicht, ein Dokument, Neues). */
+  function imLetzten(danach: () => Promise<unknown>): void {
+    const l = letzter;
+    if (!l) return;
+    void mitSperre(async () => {
+      if (await aktion.zuletztFortsetzen({ id: l.zeile.id }, l.speicher)) await danach();
+    });
+  }
+  const uebersichtOeffnen = (): void => imLetzten(() => aktion.uebersichtOeffnen());
+  const dokumentOeffnen = (d: StartDokument): void => imLetzten(() => aktion.seiteOeffnen(d.id));
+  const scanmappeNeu = (): void => imLetzten(() => neueScanmappe());
+  const kalenderNeu = (): void => imLetzten(async () => {
+    dialogOeffnen({ art: 'kalender' });
+    return true;
+  });
+  function mappeNeu(): void {
+    uebersichtWunsch.neueMappe = true;
+    imLetzten(() => aktion.uebersichtOeffnen());
+  }
+  /** Hell und Dunkel stellen das bevorzugte helle bzw. dunkle Schema ein (wie in der Übersicht). */
+  function modus(dunkel: boolean): void {
+    einstellungen.farbschema = dunkel ? einstellungen.systemDunkel : einstellungen.systemHell;
+  }
   /** Namen der zentralen Speicher (auf allen Geräten); leer, wenn nur lokal gespeichert wird. */
   const zentrale = $derived(spalten.filter((s) => s.eintrag.id !== LOKAL).map((s) => s.eintrag.name));
 
@@ -73,6 +122,18 @@
     void speicherwahl.laden();
     void imBrowser.laden();
   });
+
+  /** Tage seit der letzten Gesamtsicherung, -1 für noch nie, null ohne Erinnerung. */
+  let sicherungFaellig = $state<number | null>(null);
+  $effect(() => {
+    void einstellungen.sicherungErinnernTage;
+    void sicherung.zuletzt;
+    void sicherung.faellig().then((tage) => (sicherungFaellig = tage));
+  });
+
+  async function jetztSichern(): Promise<void> {
+    await sicherung.herunterladen();
+  }
 
   /** Führt eine Handlung aus; der erste Aufruf der Ablage geschieht noch in der Nutzergeste. */
   async function mitSperre(handlung: () => Promise<unknown>): Promise<void> {
@@ -192,6 +253,45 @@
       <div class="netz"><Netzhinweis /></div>
     </header>
 
+    {#if letzter}
+      <!-- Übersicht aller Dokumente und Mappen des zuletzt offenen Bereichs, mit seinen echten Umschlägen. -->
+      <div class="uebersicht-block">
+        <button class="uebersichtskarte" disabled={beschaeftigt} title={letzter.zeile.name} onclick={uebersichtOeffnen}>
+          <span class="stapel" style:width="{50 + (stapel.length - 1) * 17}px" aria-hidden="true">
+            {#each stapel as u, i (i)}
+              <span class="lage" style:left="{i * 17}px" style:bottom="{(i % 2) * 4}px"><Umschlag umschlag={{ ...UMSCHLAG_VORGABE, ...u }} name="" ohneEtikett /></span>
+            {/each}
+          </span>
+          <span class="text"><strong>{T.uebersicht.titel}</strong><span>{bild ? T.uebersicht.start.angabe(bild.dokumente, bild.mappen) : letzter.zeile.name}</span></span>
+          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        </button>
+        {#if bild?.zuletzt.length}
+          <div class="zuletzt">
+            {#each bild.zuletzt as d (d.id)}
+              <button disabled={beschaeftigt} title={d.titel} onclick={() => dokumentOeffnen(d)}>
+                <span class="mini" class:papier={!d.svg} aria-hidden="true">
+                  <!-- Selbst erzeugt aus den Zahlen des Blatts (handschrift/vorschau.ts), nie Text aus der Datei. -->
+                  {#if d.svg}{@html d.svg}{:else}<i class={ART_SYMBOL[d.art]}></i>{/if}
+                </span>
+                <span class="titel">{d.titel}</span>
+              </button>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/if}
+
+    {#if sicherungFaellig !== null}
+      <!-- Erinnerung an die Gesamtsicherung: eine ruhige Zeile, die Taste sichert gleich. -->
+      <p class="sicherung-erinnerung" role="status">
+        <i class="fa-solid fa-box-archive" aria-hidden="true"></i>
+        <span>{sicherungFaellig < 0 ? T.sicherung.erinnerungNie : T.sicherung.erinnerung(sicherungFaellig)}</span>
+        <button class="kt-knopf" disabled={!!sicherung.packen} onclick={() => void jetztSichern()}>
+          {sicherung.packen ? T.sicherung.packen(sicherung.packen.fertig, sicherung.packen.gesamt) : T.sicherung.jetztSichern}
+        </button>
+      </p>
+    {/if}
+
     {#if ueberAblage}<p class="ablegen" role="status"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i>{T.start.ablegenAktiv}</p>{/if}
 
     <div class="raster">
@@ -228,15 +328,29 @@
                 </button>
               </div>
             {/if}
-            {#if sp.id === LOKAL && neuMoeglich}
+            {#if sp.id === LOKAL && (neuMoeglich || letzter)}
+              <!-- Neu: einzelne Dokumente (Ort beim ersten Speichern) und, im zuletzt offenen Bereich, Scanmappe und Mappe. -->
               <div class="gruppe" role="group" aria-labelledby="neu-{sp.id}">
                 <span class="gruppe-titel" id="neu-{sp.id}">{T.start.gruppeNeu}</span>
                 <span class="tasten-reihe">
-                  {#each NEU as n (n.art)}
-                    <button class="kt-wahltaste {artKlasse(n.art)}" disabled={beschaeftigt} onclick={() => neu(n.art)}>
-                      <i class={ART_SYMBOL[n.art]} aria-hidden="true"></i>{n.titel}
+                  {#if neuMoeglich}
+                    {#each NEU as n (n.art)}
+                      <button class="kt-wahltaste {artKlasse(n.art)}" disabled={beschaeftigt} onclick={() => neu(n.art)}>
+                        <i class={ART_SYMBOL[n.art]} aria-hidden="true"></i>{n.titel}
+                      </button>
+                    {/each}
+                  {/if}
+                  {#if letzter}
+                    <button class="kt-wahltaste {artKlasse('scan')}" disabled={beschaeftigt} title={letzter.zeile.name} onclick={scanmappeNeu}>
+                      <i class={ART_SYMBOL.scan} aria-hidden="true"></i>{T.uebersicht.scanmappe}
                     </button>
-                  {/each}
+                    <button class="kt-wahltaste {artKlasse('kalender')}" disabled={beschaeftigt} title={letzter.zeile.name} onclick={kalenderNeu}>
+                      <i class={ART_SYMBOL.kalender} aria-hidden="true"></i>{T.kalender.name}
+                    </button>
+                    <button class="kt-wahltaste {artKlasse('bereich')}" disabled={beschaeftigt} title={letzter.zeile.name} onclick={mappeNeu}>
+                      <i class="fa-regular fa-folder" aria-hidden="true"></i>{T.uebersicht.mappe}
+                    </button>
+                  {/if}
                 </span>
               </div>
             {/if}
@@ -278,6 +392,12 @@
         <i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>{T.start.hinweise}</span>
         <i class="fa-solid {hinweiseOffen ? 'fa-chevron-up' : 'fa-chevron-down'} klein" aria-hidden="true"></i>
       </button>
+      <span class="wahl" role="group" aria-label={T.darstellung.farbschema}>
+        <button class="kt-knopf flach" class:an={!anzeige.dunkel} title={T.darstellung.schemata.hell} aria-label={T.darstellung.schemata.hell}
+          aria-pressed={!anzeige.dunkel} onclick={() => modus(false)}><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
+        <button class="kt-knopf flach" class:an={anzeige.dunkel} title={T.darstellung.schemata.dunkel} aria-label={T.darstellung.schemata.dunkel}
+          aria-pressed={anzeige.dunkel} onclick={() => modus(true)}><i class="fa-solid fa-moon" aria-hidden="true"></i></button>
+      </span>
     </div>
     {#if hinweiseOffen}
       <!-- Was nur erklärt und nichts tut: hier statt an den Tasten. -->
@@ -323,8 +443,44 @@
   h1 { margin: 0; font-size: 2rem; font-weight: 700; letter-spacing: -0.01em; }
   .netz { display: flex; align-items: center; gap: var(--kt-abstand-2); }
   .netz:empty { display: none; }
+  .sicherung-erinnerung {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--kt-abstand-2) var(--kt-abstand-3);
+    margin: 0 auto var(--kt-abstand-4); color: var(--kt-text-gedimmt); text-align: center;
+  }
+  .sicherung-erinnerung i { color: var(--kt-symbol); }
   .ablegen { display: flex; justify-content: center; gap: var(--kt-abstand-2); margin: 0 0 var(--kt-abstand-4); color: var(--kt-akzent); font-weight: 600; }
 
+  /* Übersicht und zuletzt bearbeitete Dokumente (Entwurf Übersicht 01, Startseite). */
+  .uebersicht-block { width: min(100%, 35rem); margin: 0 auto var(--kt-abstand-5); display: flex; flex-direction: column; gap: 6px; }
+  .uebersichtskarte {
+    display: flex; gap: 16px; align-items: center; padding: 14px; border: 0; border-radius: 6px; background: var(--kt-flaeche-leiste);
+    text-align: left; width: 100%; color: var(--kt-text); font: inherit;
+  }
+  .uebersichtskarte:hover, .uebersichtskarte:focus-visible { background: var(--kt-flaeche-hover); outline: none; }
+  .uebersichtskarte .stapel { position: relative; height: 82px; flex: none; }
+  .uebersichtskarte .stapel .lage { position: absolute; width: 50px; }
+  .uebersichtskarte .stapel :global(.umschlag) { font-size: 0.7rem; }
+  .uebersichtskarte .text { display: flex; flex-direction: column; min-width: 0; }
+  .uebersichtskarte .text strong { font-size: 1.1em; font-weight: 600; }
+  .uebersichtskarte .text span { color: var(--kt-text-gedimmt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .uebersichtskarte > i { margin-left: auto; color: var(--kt-text-gedimmt); }
+  .zuletzt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+  .zuletzt button {
+    display: flex; gap: 8px; align-items: center; padding: 8px; border: 0; border-radius: 4px; text-align: left; min-width: 0;
+    background: none; color: var(--kt-text); font: inherit; min-height: max(32px, var(--kt-tippziel));
+  }
+  .zuletzt button:hover, .zuletzt button:focus-visible { background: var(--kt-flaeche-hover); outline: none; }
+  /* Das Blatt ist immer hell, wie auf den Karten der Übersicht. */
+  .mini {
+    width: 30px; aspect-ratio: 210 / 297; flex: none; background: #fdfcf8; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); overflow: hidden;
+    display: flex; align-items: center; justify-content: center; color: #6b7280; font-size: 0.75rem;
+  }
+  .mini :global(svg) { width: 100%; height: 100%; display: block; }
+  .mini.papier { background: repeating-linear-gradient(#fdfcf8 0 4px, #e3e8f0 4px 5px); }
+  .zuletzt .titel { font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 34rem) {
+    .zuletzt { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   .raster {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -431,6 +587,9 @@
   .fuss .kt-knopf:hover, .fuss .kt-knopf:focus-visible { color: var(--kt-text); }
   .fuss i { color: var(--kt-symbol); }
   .fuss .klein { font-size: 0.7rem; }
+  .wahl { display: inline-flex; background: var(--kt-flaeche-hover); border-radius: 5px; padding: 3px; gap: 2px; align-self: center; }
+  .wahl .kt-knopf { min-width: max(30px, var(--kt-tippziel)); justify-content: center; padding: 0 9px; }
+  .wahl .kt-knopf.an { background: var(--kt-flaeche-inhalt); color: var(--kt-text); }
   .hinweise {
     max-width: 34rem;
     margin: var(--kt-abstand-3) auto 0;

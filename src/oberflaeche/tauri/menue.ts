@@ -103,7 +103,7 @@ const BEARBEITEN: Abschnitt[] = [
 function ansicht(plattform: Plattform): Abschnitt[] {
   return [
     [{ befehl: 'ansicht.wechseln' }, { befehl: 'ansicht.bearbeiten' }, { befehl: 'ansicht.lesen' }, { befehl: 'ansicht.quelltext' }],
-    [{ befehl: 'ansicht.fokus' }, { befehl: 'ansicht.schreibmaschine' }],
+    [{ befehl: 'ansicht.fokus' }, { befehl: 'ansicht.schreibmaschine' }, { befehl: 'ansicht.abschreiben' }],
     [{ befehl: 'ansicht.leiste' }, { befehl: 'ansicht.gliederung' }, { befehl: 'ansicht.kommentare' }, { befehl: 'ansicht.werkzeugleiste' }, { befehl: 'ansicht.statusleiste' }, { befehl: 'ansicht.tabs' }, { befehl: 'ansicht.volleBreite' }, { befehl: 'ansicht.breiteAngepasst' }],
     [
       {

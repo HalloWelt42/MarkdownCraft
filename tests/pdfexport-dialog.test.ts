@@ -45,6 +45,7 @@ const vorschau = (): PdfVorschau => ({
   freigeben: () => undefined,
   masse: async () => ({ breite: 595, hoehe: 842 }),
   alsPng: async () => new Uint8Array(1),
+  alsJpeg: async () => new Uint8Array(1),
 });
 
 let offen: ReturnType<typeof mount> | null = null;

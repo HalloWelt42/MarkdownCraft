@@ -24,6 +24,8 @@
   import { istTelefon } from '../schreibseite/geraet';
   import { istHandschriftKnoten } from '../../kern/seitenbaum';
   import { ART_SYMBOL, artKlasse, artVonKnoten } from '../logik/arten';
+  import { neueScanmappe } from '../scan/mappe.svelte';
+  import { kalender, kalenderZeigen } from '../kalender/kalender.svelte';
   import { meldungenAusweichen, RAHMEN_UNTEN, spalteNeben } from '../bausteine/schicht.svelte';
   import { meldungsplatz } from '../zustand/meldungsplatz.svelte';
 
@@ -102,6 +104,11 @@
       <i class="fa-solid fa-magnifying-glass"></i><span>{T.leiste.suche}</span>
       {#if suchKuerzel}<span class="rechts kt-nebenwerkzeug"><Tasten kuerzel={suchKuerzel} /></span>{/if}
     </button>
+    <!-- Übersicht aller Dokumente und Mappen. -->
+    <button class="eintrag" class:aktiv={sitzung.sonderansicht?.art === 'uebersicht'} aria-current={sitzung.sonderansicht?.art === 'uebersicht' ? 'page' : undefined}
+      onclick={() => aktion.uebersichtOeffnen()}>
+      <i class="fa-solid fa-layer-group"></i><span>{T.uebersicht.titel}</span>
+    </button>
     <button class="eintrag" class:aktiv={sitzung.sonderansicht?.art === 'begriffe'} aria-current={sitzung.sonderansicht?.art === 'begriffe' ? 'page' : undefined}
       onclick={aktion.begriffeOeffnen}>
       <i class="fa-solid fa-book-bookmark"></i><span>{T.leiste.begriffe}</span>
@@ -111,6 +118,13 @@
       onclick={() => aktion.handschriftOeffnen()}>
       <i class="{ART_SYMBOL.handschrift} {artKlasse('handschrift')} art"></i><span>{T.handschrift.titel}</span>
     </button>
+    <!-- Notizkalender: öffnet den des laufenden Jahres, sobald es einen gibt. -->
+    {#if kalender.alle().length > 0}
+      {@const imKalender = !!aktivPfad && !!kalender.umgebung(aktivPfad)}
+      <button class="eintrag" class:aktiv={imKalender} aria-current={imKalender ? 'page' : undefined} onclick={() => void kalenderZeigen()}>
+        <i class="{ART_SYMBOL.kalender} {artKlasse('kalender')} art"></i><span>{T.leiste.kalender}</span>
+      </button>
+    {/if}
     {#if mitOrdner}
       <button class="eintrag" onclick={() => aktion.neueSeite(null)}>
         <i class="fa-solid fa-plus {artKlasse('markdown')} art"></i><span>{T.leiste.neueSeite}</span>
@@ -120,6 +134,18 @@
           <i class="fa-solid fa-plus {artKlasse('handschrift')} art"></i><span>{T.schreibseite.neuAnlegen}</span>
         </button>
       {/if}
+      <!-- Scanmappe: auch am Telefon, dort scannt die Kamera. -->
+      <button class="eintrag" onclick={() => void neueScanmappe()}>
+        <i class="fa-solid fa-plus {artKlasse('scan')} art"></i><span>{T.scan.neueMappe}</span>
+      </button>
+      <!-- Notizkalender: je Jahr einer, der Dialog bietet das nächste freie Jahr an. -->
+      <button class="eintrag" onclick={() => dialogOeffnen({ art: 'kalender' })}>
+        <i class="fa-solid fa-plus {artKlasse('kalender')} art"></i><span>{T.kalender.neu.titel}</span>
+      </button>
+      <!-- Importieren: Dateien, Ordner oder ZIP mit Vorschau, nichts wird überschrieben. -->
+      <button class="eintrag" onclick={() => dialogOeffnen({ art: 'importieren', eltern: null })}>
+        <i class="fa-solid fa-file-import importieren art"></i><span>{T.importieren.leiste}</span>
+      </button>
     {/if}
   </nav>
 
@@ -318,6 +344,7 @@
   .abschnitt-kopf.mit-knopf { min-height: max(1.5rem, var(--kt-tippziel)); }
   .favoriten { list-style: none; margin: 0; padding: 0; }
   .eintrag > i.art, .fav-symbol.mit-art { color: var(--kt-art); }
+  .eintrag > i.importieren { color: var(--kt-akzent); }
   .erste { display: flex; flex-direction: column; align-items: stretch; gap: var(--kt-abstand-1); }
   .erste .kt-wahltaste { font-size: 0.85rem; }
   .fav-symbol { display: inline-flex; justify-content: center; width: 1.1rem; flex: none; color: var(--kt-symbol); font-size: 0.85rem; }

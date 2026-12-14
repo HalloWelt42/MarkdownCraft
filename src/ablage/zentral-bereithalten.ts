@@ -61,8 +61,8 @@ export class Bereithalter {
     this.lauf = (async () => {
       do {
         this.nochmal = false;
-        const n = Math.max(0, this.o.grenzen().bereiche);
-        const zuletzt = (await this.o.speicher.zuletzt.alle()).filter((z) => z.art === 'zentral').slice(0, n);
+        const zuletzt = await this.vorzuhalten();
+        if (!zuletzt) return;
         for (const z of zuletzt) {
           if (this.abgebrochen || ohneVerbindung(this.o.dienst.verbindung)) return;
           await this.bereithalten(z.id);
@@ -93,9 +93,30 @@ export class Bereithalter {
 
   private async nachholen(bereich: string): Promise<void> {
     if (this.abgebrochen || ohneVerbindung(this.o.dienst.verbindung)) return;
+    const vorgehalten = await this.vorzuhalten();
+    if (vorgehalten?.some((z) => z.id === bereich)) await this.bereithalten(bereich);
+  }
+
+  /**
+   * Die zuletzt geöffneten zentralen Bereiche, die es beim Dienst noch gibt, höchstens so viele wie eingestellt (ohne
+   * solche Bereiche fragt das Gerät gar nicht erst nach der Liste). Ein
+   * Bereich im Papierkorb bleibt im Verlauf (er kann zurückkommen), wird aber nicht abgefragt: Sein Baum antwortete mit
+   * 410 und stünde bei jedem Start rot in der Konsole. null, wenn die Liste ohne Verbindung nicht kam.
+   */
+  private async vorzuhalten() {
     const n = Math.max(0, this.o.grenzen().bereiche);
-    const vorgehalten = (await this.o.speicher.zuletzt.alle()).filter((z) => z.art === 'zentral').slice(0, n);
-    if (vorgehalten.some((z) => z.id === bereich)) await this.bereithalten(bereich);
+    const zuletzt = (await this.o.speicher.zuletzt.alle()).filter((z) => z.art === 'zentral');
+    if (!n || !zuletzt.length) return [];
+    let liste;
+    try {
+      liste = await this.o.dienst.bereiche();
+    } catch (fehler) {
+      if (fehler instanceof Getrennt) return null;
+      throw fehler;
+    }
+    if (!liste.ok) return null;
+    const da = new Set(liste.wert.map((b) => b.id));
+    return zuletzt.filter((z) => da.has(z.id)).slice(0, n);
   }
 
   /** Stand des Vorhaltens eines Bereichs (Einstellungen). */

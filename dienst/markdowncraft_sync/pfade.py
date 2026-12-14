@@ -103,6 +103,23 @@ def aufloesen(wurzel: Path, pfad: str) -> Path:
     return ziel
 
 
+# Endungen, die ein Browser ohne Skript anzeigt (wie `sicherAnzeigbar` in src/kern/extern.ts).
+SICHER_ANZEIGBAR = frozenset({
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp", ".ico", ".apng", ".pdf",
+    ".mp4", ".m4v", ".webm", ".ogv", ".mov",
+    ".mp3", ".wav", ".ogg", ".oga", ".m4a", ".aac", ".flac", ".opus", ".weba",
+    ".txt", ".md", ".markdown",
+})
+
+# Für alles andere (HTML, SVG, XML, Unbekanntes): Ein Aufruf als Seite läuft abgeschottet, ohne Skript.
+ABGESCHOTTET = "sandbox; default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'"
+
+
+def sicher_anzeigbar(pfad: str) -> bool:
+    basis = name(pfad)
+    return "." in basis and basis[basis.rfind(".") :].lower() in SICHER_ANZEIGBAR
+
+
 def inhaltstyp(pfad: str) -> str | None:
     """Medientyp nach der Endung; Texte mit Zeichensatz."""
     basis = name(pfad)

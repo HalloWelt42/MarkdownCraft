@@ -15,6 +15,7 @@ import { einstellungen, zuruecksetzen } from '../src/kern/einstellungen.svelte';
 import { freigeben, vorVerlassenAnmelden } from '../src/oberflaeche/dienste/verlassen';
 import { dialoge, type UngesichertWahl } from '../src/oberflaeche/zustand/dialoge.svelte';
 import { adressenAttrappe, attrappe } from './ablage-attrappe';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 const geoeffnet = vi.hoisted(() => ({ seiten: [] as string[], handschrift: [] as string[] }));
 
@@ -125,14 +126,14 @@ describe('Zwei Geräte schreiben gleichzeitig (Ordner ohne Sync-Dienst)', () => 
   it('Striche beider Seiten bleiben, Radiertes bleibt weg, eigenes Papier gilt', () => {
     const basis = blatt('s-a', 's-b');
     const eigenBlatt = (blattLesen(blatt('s-a', 's-hier')) as { blatt: Blatt }).blatt;
-    eigenBlatt.papier = { art: 'kariert', zeilenhoehe: 72 };
+    eigenBlatt.papier = papierAusDatei({ art: 'kariert', zeilenhoehe: 72 });
     const eigen = blattSchreiben(eigenBlatt);
     const fremd = blatt('s-b', 's-dort');
     const zusammen = handschriftZusammenfuehren(basis, eigen, fremd);
     // s-a dort radiert, s-b hier radiert: beide weg; s-hier und s-dort bleiben.
     expect(ids(zusammen)).toEqual(['s-dort', 's-hier']);
     const r = blattLesen(zusammen ?? '');
-    expect(r.ok && r.blatt.papier.art).toBe('kariert');
+    expect(r.ok && r.blatt.papier.vorlage).toBe('kariert');
     expect(handschriftZusammenfuehren(basis, eigen, '<kaputt')).toBeNull();
   });
 

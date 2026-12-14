@@ -13,10 +13,9 @@ import type { LaufenderStrich } from '../../handschrift/eingabe/zeiger';
 import { formPfad } from '../../handschrift/formen/geometrie';
 import { istOffen, type Form } from '../../handschrift/formen/modell';
 import { VORGABEN } from '../../handschrift/vorgaben';
-import { pfadVon, strichPfad } from '../../handschrift/geometrie';
+import { pfadVon, stilPfad } from '../../handschrift/geometrie';
 import { farbName, type Rahmen, type Strich, type StrichArt } from '../../handschrift/modell';
 import { ersatzFarbe } from '../../handschrift/zeichnen/farben';
-import { strichformFreihand } from '../../handschrift/strichform';
 
 export interface Ansicht {
   x: number;
@@ -60,8 +59,8 @@ export interface Tinte {
   heben(ids: ReadonlySet<string>, dx: number, dy: number): void;
   /** Ansicht geändert; `ruhig`: Zoom steht (neu zeichnen in diesem Maßstab), sonst nur verschoben oder mitten im Zoomen. */
   ansicht(a: Ansicht, r: TintenRahmen, ruhig: boolean): void;
-  /** Das Farbschema hat gewechselt. */
-  farbenNeu(): void;
+  /** Das Farbschema oder das Papier hat gewechselt; `dunklesPapier`: Tinte in den Farben des Schemas Dunkel. */
+  farbenNeu(dunklesPapier: boolean): void;
   /** Steht alles Sichtbare (für Messungen und Prüfungen)? */
   readonly bereit: boolean;
   zerstoeren(): void;
@@ -167,7 +166,7 @@ export class SvgTinte implements Tinte {
     if (l.werkzeug === 'marker' && !this.liveMarker.isConnected) this.marker.append(this.liveMarker);
     const pfad = l.werkzeug === 'marker' ? this.liveMarker : this.livePfad;
     pfad.setAttribute('style', tinteStil(l.farbe, l.werkzeug === 'bleistift' ? mittlereDeckung(l.punkte, l.ohneDruck) : undefined, l.werkzeug));
-    pfad.setAttribute('d', strichPfad(punkte, l.staerke, l.ohneDruck, false, strichformFreihand, l.werkzeug));
+    pfad.setAttribute('d', stilPfad(punkte, l, !!l.geschlossen));
   }
 
   blass(ids: ReadonlySet<string>): void {
@@ -185,7 +184,7 @@ export class SvgTinte implements Tinte {
   }
 
   farbenNeu(): void {
-    // Farben sind Variablen des Schemas.
+    // Farben sind Variablen des Schemas; auf dunklem Papier setzt die Fläche sie am Blatt (`tintenVariablen`).
   }
 
   zerstoeren(): void {

@@ -109,7 +109,12 @@ Instead of searching within a topic, you can find a building block by its name. 
 Building blocks you need often are in the "Recent" and "Favorites" rows. Right-click a building block to add it to your favorites or remove it again. On a tablet, press and hold the building block.
 
 - "Recent" shows the twelve building blocks you used most recently.
+<!-- ausgabe: pro -->
 - MarkdownCraft remembers Recent and Favorites in this browser or in the app. In a private window, they only apply while it's open.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- MarkdownCraft remembers Recent and Favorites in this browser. In a private window, they only last as long as the window is open.
+<!-- /ausgabe -->
 
 ## Shortcuts in the formula workshop
 
@@ -222,6 +227,9 @@ Press `Mod+Enter` in the code block. Or hover over the block with the mouse and 
 
 - Which languages can run is determined by the configured service. With other languages and with "Automatic" the button doesn't appear, because the block needs a fixed language.
 - While the code runs, you stop it with "Cancel". If there's an error with a line number, you jump to that line with a click.
-- You only see the output in the page; it's never saved. With "Close output" you hide it.
+- The output appears in its own window, like a console. If it's longer, the window scrolls inside and keeps the end in view. Drag its bottom edge to make it bigger.
+- What your code prints, for example with `print()`, you copy with "Copy output". "Insert output as a block below" puts it as a text block under the code, and then it's in the file too.
+- The arrow collapses the output. Only the header with the number of lines stays.
+- Otherwise you only see the output in the page; it isn't saved. With "Close output" you hide it.
 - If the code runs too long or outputs too much, MarkdownCraft stops it and tells you.
 <!-- /ausgabe -->

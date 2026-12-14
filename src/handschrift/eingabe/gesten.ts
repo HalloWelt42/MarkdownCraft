@@ -62,11 +62,23 @@ export interface Absichten {
   amRand?(richtung: 1 | -1): boolean;
   /** Ein Finger oder die rollende Maus tippt kurz an (ohne Bewegung). */
   tippen?(z: Zeiger): void;
+  /**
+   * Ein einzelner Finger bleibt `langDrueckenMs` still liegen (Farbe vom Blatt nehmen): true, wenn das etwas
+   * bewirkt hat; die Berührung zählt danach weder als Tippen noch als Rollen.
+   */
+  langGedrueckt?(z: Zeiger): boolean;
   /** Ein Finger oder die rollende Maus setzt auf: true, wenn er etwas greift (eine gewählte Form) und es zieht. */
   greifen?(z: Zeiger): boolean;
   gegriffenWeiter?(z: Zeiger): void;
   gegriffenEnde?(z: Zeiger): void;
   gegriffenAbbrechen?(): void;
+  /**
+   * Lineal oder Geodreieck: Ein Finger oder die Maus setzt auf, true, wenn die Hilfe ihn nimmt (auf ihr
+   * gelandet, oder ein zweiter, während einer auf ihr liegt). Der Stift kommt nie hierher, er zeichnet weiter.
+   */
+  hilfeGreifen?(z: Zeiger): boolean;
+  hilfeWeiter?(z: Zeiger): void;
+  hilfeLos?(z: Zeiger): void;
 }
 
 export interface GestenEinstellung {
@@ -89,6 +101,9 @@ interface Geste {
   /** Letzter Abstand und Mittelpunkt zweier Finger. */
   abstand?: number;
   mitte?: { x: number; y: number };
+  /** Uhr für langes Drücken und ob es gewirkt hat (dann ist die Berührung verbraucht). */
+  langUhr?: ReturnType<typeof setTimeout>;
+  lang?: boolean;
   /** Abstand und Mitte beim Aufsetzen des zweiten Fingers (Tippen oder Zoomen?). */
   abstand0?: number;
   mitte0?: { x: number; y: number };
@@ -112,6 +127,8 @@ export class Gesten {
   private zug: { z: Zeiger; x: number; y: number; bewegt: boolean } | null = null;
   private readonly finger = new Map<number, { x: number; y: number }>();
   private readonly hand = new Set<number>();
+  /** Finger und Maus, die gerade Lineal oder Geodreieck bewegen. */
+  private readonly hilfe = new Set<number>();
   private geste: Geste | null = null;
   private letzterStift = Number.NEGATIVE_INFINITY;
   private letzterTipp = Number.NEGATIVE_INFINITY;
@@ -135,6 +152,7 @@ export class Gesten {
 
   /** Liefert true, wenn die Fläche den Zeiger fangen soll (setPointerCapture). */
   runter(z: Zeiger): boolean {
+    if (this.hilfeNimmt(z)) return true;
     if (this.zeichnetMit(z)) {
       if (this.stift !== null) return false;
       this.zugAbbrechen();
@@ -172,6 +190,19 @@ export class Gesten {
     return true;
   }
 
+  /**
+   * Lineal oder Geodreieck greifen (vor dem Zeichnen, damit die Maus sie auch dann zieht, wenn sie zeichnet): nur
+   * Finger und Maus, nicht während der Stift schreibt, keine Hand, und nur, solange keine andere Fingergeste läuft.
+   */
+  private hilfeNimmt(z: Zeiger): boolean {
+    if (z.art === 'stift' || this.einstellung.lesen || this.stift !== null || istHandBeruehrung(z, false)) return false;
+    if (this.zug || (this.finger.size && !this.hilfe.size)) return false;
+    if (!this.absicht.hilfeGreifen?.(z)) return false;
+    if (!this.hilfe.size) this.absicht.ausrollenAnhalten();
+    this.hilfe.add(z.id);
+    return true;
+  }
+
   /** Ein laufender Zug eines Fingers endet ohne Wirkung. */
   private zugAbbrechen(): void {
     if (!this.zug) return;
@@ -180,6 +211,10 @@ export class Gesten {
   }
 
   bewegt(z: Zeiger, zusammengefasst: readonly Zeiger[] = [], vorhersage: readonly Zeiger[] = []): void {
+    if (this.hilfe.has(z.id)) {
+      this.absicht.hilfeWeiter?.(z);
+      return;
+    }
     if (z.id === this.stift) {
       this.absicht.strichWeiter(zusammengefasst.length ? zusammengefasst : [z], vorhersage);
       return;
@@ -202,6 +237,10 @@ export class Gesten {
 
   hoch(z: Zeiger): void {
     if (this.hand.delete(z.id)) return;
+    if (this.hilfe.delete(z.id)) {
+      this.absicht.hilfeLos?.(z);
+      return;
+    }
     if (z.id === this.stift) {
       this.stift = null;
       this.letzterStift = z.zeit;
@@ -229,6 +268,10 @@ export class Gesten {
 
   abbruch(z: Zeiger): void {
     if (this.hand.delete(z.id)) return;
+    if (this.hilfe.delete(z.id)) {
+      this.absicht.hilfeLos?.(z);
+      return;
+    }
     if (z.id === this.stift) {
       this.stift = null;
       this.absicht.strichVerwerfen();
@@ -240,6 +283,7 @@ export class Gesten {
     }
     if (this.finger.delete(z.id) && this.finger.size === 0) {
       this.wischenZurueck();
+      this.langAus();
       this.geste = null;
     }
   }
@@ -252,8 +296,15 @@ export class Gesten {
 
   private fingerAbbrechen(): void {
     this.wischenZurueck();
+    this.langAus();
     this.finger.clear();
     this.geste = null;
+  }
+
+  private langAus(): void {
+    if (this.geste?.langUhr === undefined) return;
+    clearTimeout(this.geste.langUhr);
+    this.geste.langUhr = undefined;
   }
 
   /** Eine Wischgeste endet ohne Blättern: das Blatt geht an seine Stelle zurück. */
@@ -273,9 +324,20 @@ export class Gesten {
     this.absicht.ausrollenAnhalten();
     this.finger.set(z.id, { x: z.x, y: z.y });
     if (this.finger.size === 1 || !this.geste) {
-      this.geste = { start: { x: z.x, y: z.y }, t0: z.zeit, max: this.finger.size, bewegt: false, rollt: false, spur: [{ x: z.x, y: z.y, zeit: z.zeit }] };
+      this.langAus();
+      const g: Geste = { start: { x: z.x, y: z.y }, t0: z.zeit, max: this.finger.size, bewegt: false, rollt: false, spur: [{ x: z.x, y: z.y, zeit: z.zeit }] };
+      this.geste = g;
+      if (this.absicht.langGedrueckt && !this.einstellung.lesen) {
+        g.langUhr = setTimeout(() => {
+          g.langUhr = undefined;
+          if (this.geste !== g || g.bewegt || g.max !== 1 || this.finger.size !== 1) return;
+          const [ort] = [...this.finger.values()];
+          g.lang = this.absicht.langGedrueckt?.({ ...z, ...ort }) ?? false;
+        }, E.langDrueckenMs);
+      }
       return;
     }
+    this.langAus();
     this.geste.max = Math.max(this.geste.max, this.finger.size);
     this.wischenZurueck();
     if (this.finger.size === 2) this.paarMerken();
@@ -296,6 +358,8 @@ export class Gesten {
     if (!g || !alt) return;
     this.finger.set(z.id, { x: z.x, y: z.y });
     if (this.finger.size === 1) {
+      if (g.lang) return;
+      if (Math.hypot(z.x - g.start.x, z.y - g.start.y) > E.tippenHoechstensPixel) this.langAus();
       if (!g.bewegt && Math.hypot(z.x - g.start.x, z.y - g.start.y) > E.rollenAbPixel) {
         g.bewegt = true;
         const dx = z.x - g.start.x;
@@ -357,6 +421,11 @@ export class Gesten {
       g.wischt = false;
       if (Math.abs(dx) >= E.blaetternAbPixel) this.absicht.blaettern?.(dx < 0 ? 1 : -1);
       else this.absicht.wischen?.(0);
+    }
+    this.langAus();
+    if (g.lang) {
+      this.geste = null;
+      return;
     }
     const dauer = z.zeit - g.t0;
     const stiftNah = z.zeit - this.letzterStift < E.tippenNachStiftMs;

@@ -22,6 +22,8 @@ import { LISTEN_TRENNER_TOKEN } from './dialekt';
 import { inlineAuszeichnungErhalten } from './inlinemarken';
 import { dialektMaskierungEinsetzen, type EigeneKodierung } from './maskierung';
 import { auszeichnungenSchachteln } from './schachtelung';
+import { formelUmfeldEinsetzen, type KnotenAlsText } from './umfeld';
+import { htmlMitSchemaLesen } from './htmlschema';
 import { mitBom, mitZeilenende, zerlegeText, type Zeilenende } from './textform';
 import { VORSPANN_ATTRIBUT, vorspannLaenge } from './vorspann';
 
@@ -42,6 +44,8 @@ export interface BrueckenTeile {
   erneuern?: Readonly<Record<string, ErneuernPruefung>>;
   /** Eigene Kodierung bestimmter Textknoten (siehe `dialektMaskierungEinsetzen`). */
   textKodierung?: EigeneKodierung;
+  /** Knoten im Text, die als Text geschrieben und wieder gelesen werden (etwa ein Emoji als sein Zeichen). */
+  knotenAlsText?: KnotenAlsText;
 }
 
 /** Stimmt der Originaltext eines `erneuern`-Knotens noch? Dann bleibt er wörtlich stehen. */
@@ -103,9 +107,11 @@ export class MarkdownBruecke {
       throw new Error(`Das Schema hält den Vorspann nicht (Attribut "${VORSPANN_ATTRIBUT}" am Wurzelknoten fehlt)`);
     }
     dialektMaskierungEinsetzen(teile.manager, teile.textKodierung);
-    auszeichnungenSchachteln(teile.manager);
+    auszeichnungenSchachteln(teile.manager, teile.knotenAlsText);
     codeRandErhalten(teile.manager);
     inlineAuszeichnungErhalten(teile.manager, teile.schema, teile.textKodierung);
+    formelUmfeldEinsetzen(teile.manager, teile.knotenAlsText);
+    htmlMitSchemaLesen(teile.manager, teile.schema);
   }
 
   /** Liest den Dateitext und liefert das Dokument; merkt sich die Herkunft jedes Blocks. */

@@ -14,9 +14,14 @@ import { einzelModus } from './modus';
 import { fokusBeenden, fokusWirkt } from './schreibansicht';
 import { sitzung } from './sitzung.svelte';
 
-/** Hat der offene Bereich eine Seitenleiste (Ordner mit Seitenbaum)? */
+/** Hat der offene Bereich eine Seitenleiste (Ordner mit Seitenbaum)? Auch die Übersicht klappt sie aus. */
 export function leisteMoeglich(): boolean {
   return !einzelModus();
+}
+
+/** Ganzseitige Ansicht ohne Reiter (Übersicht); die Seitenleiste klappt dort trotzdem aus. */
+export function ganzseitig(): boolean {
+  return sitzung.sonderansicht?.art === 'uebersicht';
 }
 
 /** Auf der Schreibseite ist die feste Seitenleiste zu und öffnet nur für diese Sitzung, ohne die Einstellung. */

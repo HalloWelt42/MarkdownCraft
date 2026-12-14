@@ -38,6 +38,7 @@ import type { Schema } from '@tiptap/pm/model';
 import { BEGRENZER, wirktAmRand, wirktNeben } from './begrenzer';
 import { findeHochgestellt, findeMarkierung, findeTiefgestellt, type InlineTreffer } from './dialekt';
 import type { EigeneKodierung } from './maskierung';
+import { aussenMarkenMelden, vertritt } from './umfeld';
 
 /** Knoten, die eine Marke wie Text tragen; der Zeilenumbruch nicht (siehe oben). */
 const ZEILENUMBRUCH = 'hardBreak';
@@ -178,22 +179,24 @@ export function inlineAuszeichnungErhalten(manager: MarkdownManager, schema: Sch
     const vorbereitet = knoten.map(codeImWoertlichen);
     if (!vorbereitet.some(istAusgezeichneteEinheit)) return schreiben(vorbereitet, eltern, trenner, index, ebene);
 
-    /** Markdown der Einheit ohne die Marken, die außen stehen. */
+    /** Markdown der Einheit ohne die Marken, die außen stehen; an ihrer Stelle im Umfeld (src/markdown/umfeld.ts). */
     const einheitSchreiben = (k: JSONContent, i: number): string =>
       istCode(k)
-        ? schreiben([{ ...k, marks: k.marks!.filter(istCodeMarke) }], eltern, '', i, ebene)
-        : schreiben({ ...k, marks: undefined }, eltern, '', i, ebene);
+        ? schreiben([vertritt({ ...k, marks: k.marks!.filter(istCodeMarke) }, k)], eltern, '', i, ebene)
+        : schreiben(vertritt({ ...k, marks: undefined }, k), eltern, '', i, ebene);
 
     /** Jede ausgezeichnete Einheit als Platzhalter mit den Marken, die außen stehen; ihr Markdown in `einheiten`. */
     const einsetzen = (liste: JSONContent[]) => {
       const einheiten: string[] = [];
       const ersetzt = liste.map((k, i): JSONContent => {
         if (!istAusgezeichneteEinheit(k)) return k;
-        const markdown = einheitSchreiben(k, i);
-        // Der Nachbar, wie er an die Einheit grenzt: mit seinem Code und den Marken, die sie nicht hat.
+        aussenMarkenMelden(k, undefined);
+        let markdown = einheitSchreiben(k, i);
+        // Der Nachbar, wie er an die Einheit grenzt: mit seinem Code und den Marken, die sie nicht hat, an seiner Stelle
+        // im Umfeld (eine Ziffer hinter einer Formel steht dort als Zeichenreferenz, src/markdown/umfeld.ts).
         const nachbar = (n: JSONContent) => {
           const marks = (n.marks ?? []).filter((m) => istCodeMarke(m) || !(k.marks ?? []).some((e) => gleicheMarke(m, e)));
-          return ziel.renderNodes([{ ...n, marks }], eltern, '', i, ebene);
+          return ziel.renderNodes([vertritt({ ...n, marks }, n)], eltern, '', i, ebene);
         };
         // Öffnung und Schluss der Marken außer `ohne`, die nur die Einheit hat und die keinen Begrenzer haben (Link).
         const rahmen = (n: JSONContent, ohne: Marke): [string, string] => {
@@ -205,6 +208,12 @@ export function inlineAuszeichnungErhalten(manager: MarkdownManager, schema: Sch
           return stelle < 0 ? ['', ''] : [geschrieben.slice(0, stelle), geschrieben.slice(stelle + PLATZHALTER_AUF.length)];
         };
         const aussen = (k.marks ?? []).filter((m) => aussenGelesen(liste, i, m, markdown, nachbar, rahmen));
+        if (traegtMarken(k) && aussen.length < k.marks!.length) {
+          // Was ihr Markdown über die Nachbarn weiß (Formel hinter Formel, src/markdown/umfeld.ts), gilt ohne die
+          // entfallenen Marken; ebenso, wo Tiptap sie ohne Platzhalter schreibt.
+          aussenMarkenMelden(k, aussen);
+          markdown = einheitSchreiben(k, i);
+        }
         if (!aussen.length && !istCode(k)) return k;
         einheiten[i] = markdown;
         return { type: 'text', text: `${PLATZHALTER_AUF}${i}${PLATZHALTER_ZU}`, marks: aussen };

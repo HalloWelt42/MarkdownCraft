@@ -6,8 +6,11 @@ reihenfolge: 80
 MarkdownCraft läuft auf dem Tablet, hoch und quer, und auf dem Telefon. Alles geht mit dem Finger, du brauchst keine Maus. Wie du mit dem Stift schreibst, steht unter [[Handschrift]].
 <!-- ausgabe: pro -->
 Mit dem Stift statt der Tastatur schreibst du wie unter [[Stift statt Tastatur]] beschrieben.
-<!-- /ausgabe -->
 Wie du unterwegs ohne Heimnetz arbeitest, steht unter [[Ohne Netz]].
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Wie du ohne Netz arbeitest, steht unter [[Ohne Netz]].
+<!-- /ausgabe -->
 
 ## Auf den Home-Bildschirm
 

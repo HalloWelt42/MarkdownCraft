@@ -136,6 +136,11 @@ Type `/drawing` or choose the drawing via the plus sign to the left of the block
 
 - The drawing opens in full screen. With "Save" you write the file. If you choose "Close" and haven't saved yet, MarkdownCraft asks you.
 - The diagram is inside the SVG file itself, so you can keep editing it at any time.
+<!-- ausgabe: pro -->
 - The drawing app is built into MarkdownCraft, in the browser as well as in the app for the computer. It doesn't load anything from the internet and works offline too.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- The drawing app is built into MarkdownCraft. It doesn't load anything from the internet and works offline too.
+<!-- /ausgabe -->
 - Whether the drawing is light or dark depends on MarkdownCraft's color scheme.
 - If you have your own installation of the drawing app, enter it in Settings in the "Editor" tab under "Drawing app". If the field is empty, MarkdownCraft uses the built-in one.

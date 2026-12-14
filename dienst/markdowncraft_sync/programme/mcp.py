@@ -30,7 +30,10 @@ HINWEIS = (
     "den Seitenbaum samt Pfaden. Finde Seiten mit `seiten_suchen` und lies sie mit `seite_lesen`. Zum Ändern schick an "
     "`seite_schreiben` den ganzen neuen Text und die `fassung` aus dem Lesen. Hat die Seite inzwischen eine neue "
     "Version, lies sie neu und schreib dann. Neue Seiten legst du mit `seite_anlegen` an (Pfad mit .md, Unterseiten im "
-    "Ordner der Seite). `begriffe` nennt die Fachbegriffe eines Bereichs. Was der Schlüssel darf, legt der Besitzer fest."
+    "Ordner der Seite). `begriffe` nennt die Fachbegriffe eines Bereichs. Anmerkungen gehören nicht in den Text: "
+    "`kommentare_lesen` zeigt die Fäden einer Seite, `kommentar_anlegen` setzt einen Kommentar an eine Textstelle "
+    "(Zitat), dazu `kommentar_antworten`, `kommentar_bearbeiten` und `kommentar_erledigen`. Was der Schlüssel darf, "
+    "legt der Besitzer fest."
 )
 
 
@@ -66,6 +69,27 @@ class SchreibenEingabe(LesenEingabe):
 
 class AnlegenEingabe(LesenEingabe):
     text: str = Field(description="Text der neuen Seite (Markdown)")
+
+
+class KommentarNeuEingabe(LesenEingabe):
+    zitat: str = Field(min_length=1, max_length=2000, description="Die Textstelle, wie sie lesbar in der Seite steht (ohne Markdown-Zeichen)")
+    text: str = Field(min_length=1, max_length=20000, description="Text des Kommentars (reiner Text, Adressen und [[Seite#Abschnitt]] werden Links)")
+    vorkommen: int = Field(1, ge=1, le=1000, description="Steht das Zitat mehrmals in der Seite: das wievielte (ab 1)")
+
+
+class KommentarAntwortEingabe(LesenEingabe):
+    zu: str = Field(min_length=1, description="Kennung eines Kommentars des Fadens (k-...)")
+    text: str = Field(min_length=1, max_length=20000, description="Text der Antwort")
+
+
+class KommentarBearbeitenEingabe(LesenEingabe):
+    kommentar: str = Field(min_length=1, description="Kennung des eigenen Kommentars (k-...)")
+    text: str = Field(min_length=1, max_length=20000, description="Neuer Text")
+
+
+class KommentarErledigenEingabe(LesenEingabe):
+    kommentar: str = Field(min_length=1, description="Kennung des ersten Kommentars des Fadens (k-...)")
+    erledigt: bool = Field(True, description="false öffnet den Faden wieder")
 
 
 class BegriffeEingabe(BaseModel):
@@ -118,6 +142,21 @@ def werkzeuge(z: Programmzugriff) -> list[Werkzeug]:
     async def begriffe(e: BegriffeEingabe, s: Schluessel) -> Any:
         return await z.begriffe(s, e.bereich)
 
+    async def kommentare_lesen(e: LesenEingabe, s: Schluessel) -> Any:
+        return await z.kommentare(s, e.bereich, e.pfad)
+
+    async def kommentar_anlegen(e: KommentarNeuEingabe, s: Schluessel) -> Any:
+        return await z.kommentar_anlegen(s, e.bereich, e.pfad, e.zitat, e.text, e.vorkommen)
+
+    async def kommentar_antworten(e: KommentarAntwortEingabe, s: Schluessel) -> Any:
+        return await z.kommentar_antworten(s, e.bereich, e.pfad, e.zu, e.text)
+
+    async def kommentar_bearbeiten(e: KommentarBearbeitenEingabe, s: Schluessel) -> Any:
+        return await z.kommentar_bearbeiten(s, e.bereich, e.pfad, e.kommentar, e.text)
+
+    async def kommentar_erledigen(e: KommentarErledigenEingabe, s: Schluessel) -> Any:
+        return await z.kommentar_erledigen(s, e.bereich, e.pfad, e.kommentar, e.erledigt)
+
     return [
         _werkzeug(
             "bereiche",
@@ -157,6 +196,38 @@ def werkzeuge(z: Programmzugriff) -> list[Werkzeug]:
             "Die Fachbegriffe eines Bereichs mit Ziel, Varianten und Beschreibung.",
             BegriffeEingabe,
             begriffe,
+        ),
+        _werkzeug(
+            "kommentare_lesen",
+            "Die Kommentarfäden einer Seite: Zitat der Stelle, Autor, Zeit, Text, erledigt und Antworten, je mit Kennung.",
+            LesenEingabe,
+            kommentare_lesen,
+        ),
+        _werkzeug(
+            "kommentar_anlegen",
+            "Setzt einen Kommentar an eine Textstelle der Seite. `zitat` ist die Stelle so, wie sie lesbar dasteht "
+            "(ohne **, Links nur mit ihrem Text). Steht sie mehrmals da, wähl sie mit `vorkommen`. Autor ist der Name "
+            "des Schlüssels. Liefert die Kennung des Kommentars.",
+            KommentarNeuEingabe,
+            kommentar_anlegen,
+        ),
+        _werkzeug(
+            "kommentar_antworten",
+            "Antwortet in einem Faden (Kennung eines seiner Kommentare in `zu`).",
+            KommentarAntwortEingabe,
+            kommentar_antworten,
+        ),
+        _werkzeug(
+            "kommentar_bearbeiten",
+            "Ändert den Text eines Kommentars, den dieser Schlüssel geschrieben hat.",
+            KommentarBearbeitenEingabe,
+            kommentar_bearbeiten,
+        ),
+        _werkzeug(
+            "kommentar_erledigen",
+            "Setzt einen Faden auf erledigt (Kennung seines ersten Kommentars) oder mit `erledigt: false` wieder offen.",
+            KommentarErledigenEingabe,
+            kommentar_erledigen,
         ),
     ]
 

@@ -17,6 +17,7 @@ export const FORMAT_KENNUNGEN: readonly RegExp[] = [
   /~handschrift\b/g, // Bereich Handschrift in Wiki-Links
   /:{3,}[\w-]+(?:[ \t]+[\w-]+)*/g, // Blöcke samt Angaben, etwa ::::spalten gleich
   /\.handschrift\.svg\b/g,
+  /\bmarkdowncraft-sicherung-/g, // Dateiname der Gesamtsicherung (src/sicherung/sichern.ts)
   /https?:\/\/\S+/g, // Adressen bleiben beim Übersetzen Byte für Byte (tools/sprachen/hilfe_uebersetzen.py)
   /(?:\.\.\.|\/api\/v\d+)\/programme\/[\w/<>-]*(?:\?\w+=)?/g, // Pfade der Schnittstelle für Programme
   /^fassung$/g, // Feld der Antwort der Schnittstelle für Programme (src/inhalte/hilfe/arbeitsbereiche.md)

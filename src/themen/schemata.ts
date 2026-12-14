@@ -21,7 +21,7 @@ export const FARB_NAMEN = [
   // Schatten schwebender Elemente
   'schatten',
   // Arten der Wege und Seiten: je Art die Farbe des Symbols; Zuordnung in oberflaeche/logik/arten.ts
-  'art-bereich', 'art-markdown', 'art-text', 'art-handschrift', 'art-datei',
+  'art-bereich', 'art-markdown', 'art-text', 'art-handschrift', 'art-scan', 'art-kalender', 'art-datei',
   // Hinweisboxen: je Typ Fläche und Kopffarbe
   'box-note', 'box-note-flaeche', 'box-info', 'box-info-flaeche', 'box-tip', 'box-tip-flaeche',
   'box-important', 'box-important-flaeche', 'box-success', 'box-success-flaeche', 'box-warning', 'box-warning-flaeche',
@@ -80,6 +80,8 @@ const HELL: Farben = {
   'art-markdown': '#1b6e35',
   'art-text': '#9a4300',
   'art-handschrift': '#7329b8',
+  'art-scan': '#a8325e',
+  'art-kalender': '#b42318',
   'art-datei': '#0b6680',
   'box-note': '#4b5563', 'box-note-flaeche': '#f3f4f6',
   'box-info': '#0b60d8', 'box-info-flaeche': '#eaf2fe',
@@ -134,6 +136,8 @@ const DUNKEL: Farben = {
   'art-markdown': '#6cc987',
   'art-text': '#e8a95a',
   'art-handschrift': '#bea2f3',
+  'art-scan': '#f08cb4',
+  'art-kalender': '#f2877b',
   'art-datei': '#5cc8de',
   'box-note': '#b0b0b0', 'box-note-flaeche': '#2a2a2a',
   'box-info': '#6ea6f6', 'box-info-flaeche': 'rgba(110, 166, 246, 0.12)',

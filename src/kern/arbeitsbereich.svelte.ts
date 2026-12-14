@@ -139,6 +139,8 @@ export interface PapierkorbStand {
 
 /** Was der Kern über den Vertrag hinaus bietet (Wunsch: in `ArbeitsbereichDienst` aufnehmen). */
 export interface ArbeitsbereichErweitert extends ArbeitsbereichDienst {
+  /** Ordner für neue Unterseiten von `eltern` (null: oben), für das Importieren. */
+  zielOrdner(eltern: string | null): Ergebnis<{ ordner: RelPfad; anlegen: boolean }>;
   /** Neue Handschrift-Notiz unter `eltern` oder im Ordner `Handschrift/`. */
   handschriftAnlegen(eltern: string | null, titel: string, inhalt: string): Promise<Ergebnis<RelPfad>>;
   /** Zuletzt geändert (ms seit 1970) nach der letzten Auflistung, etwa für die Übersicht der Handschrift; sonst undefined. */
@@ -149,6 +151,8 @@ export interface ArbeitsbereichErweitert extends ArbeitsbereichDienst {
   papierkorbStand(id: string): Promise<Ergebnis<PapierkorbStand>>;
   /** Wie `inPapierkorb`, aber nur, solange der Bereich und alles Betroffene im Stand `stand` sind (sonst `konflikt`). */
   inPapierkorbImStand(id: string, stand: PapierkorbStand): Promise<Ergebnis<void>>;
+  /** Dateien ohne Knoten im Baum (Seiten einer Scanmappe) als ein Vorgang in den Papierkorb. */
+  dateienInPapierkorb(pfade: readonly RelPfad[], titel: string): Promise<{ erledigt: RelPfad[]; fehler: AblageFehler | null }>;
   /**
    * Was ein ZIP des Ordners `id` mitnimmt, null für den ganzen Bereich: nach einer frischen Auflistung, mit
    * den Anhängen nach der Anhangregel und den Dateien, auf die seine Seiten verweisen, auch weiter oben im Bereich
@@ -943,6 +947,32 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
     return fehler ? { ok: false, fehler } : gut(undefined);
   }
 
+  /**
+   * Dateien, die nicht als Knoten im Baum stehen (Seiten einer Scanmappe), als ein Vorgang in den Papierkorb.
+   * Liefert die Pfade, die drin sind; beim ersten Fehler hört es auf und meldet ihn mit dem, was bis dahin ging.
+   */
+  dateienInPapierkorb(pfade: readonly RelPfad[], titel: string): Promise<{ erledigt: RelPfad[]; fehler: AblageFehler | null }> {
+    return this.alsUmbau(async () => {
+      const bereich = this.zustand.bereich;
+      if (!bereich || !pfade.length) return { erledigt: [], fehler: null };
+      const v = neuerVorgang('papierkorb', titel);
+      await this.bus.senden('vorStrukturAenderung', { pfade: [...pfade] });
+      const erledigt: RelPfad[] = [];
+      let fehler: AblageFehler | null = null;
+      for (const pfad of pfade) {
+        const r = await bereich.inPapierkorb(pfad, { vorgang: v });
+        if (!r.ok) {
+          fehler = r.fehler;
+          break;
+        }
+        erledigt.push(pfad);
+      }
+      await this.neuLaden();
+      if (erledigt.length > 0) await this.bus.senden('entfernt', { bereich, pfade: erledigt });
+      return { erledigt, fehler };
+    });
+  }
+
   async papierkorbStand(id: string): Promise<Ergebnis<PapierkorbStand>> {
     const bereich = this.zustand.bereich;
     const k = this.knoten(id);
@@ -1150,6 +1180,14 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
   }
 
   /** Ordner, in den Unterseiten von `eltern` kommen; bei einer Seite ohne Ordner wird er angelegt. */
+  /**
+   * Ordner für neue Unterseiten von `eltern` (null: oben im Bereich), für das Importieren; `anlegen`, wenn es
+   * ihn noch nicht gibt.
+   */
+  zielOrdner(eltern: string | null): Ergebnis<{ ordner: RelPfad; anlegen: boolean }> {
+    return this.unterseitenOrdner(eltern);
+  }
+
   private unterseitenOrdner(eltern: string | null): Ergebnis<{ ordner: RelPfad; anlegen: boolean }> {
     if (eltern === null || eltern === '') return gut({ ordner: '', anlegen: false });
     const k = this.knoten(eltern);

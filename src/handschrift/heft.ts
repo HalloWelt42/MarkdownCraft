@@ -11,8 +11,9 @@
  */
 import { neuesBlatt, neueKennung, symbolAus, type Blatt, type Papier } from './modell';
 import { HANDSCHRIFT_ENDUNG } from '../kern/pfade';
-import { jsonObjekt, namenAus, reiheZusammenfuehren } from '../kern/reihen';
-import { LAGEN, PAPIERARTEN, SEITENFORMATE, VORGABEN, type Lage, type PapierArt, type SeitenFormat } from './vorgaben';
+import { angabenZusammenfuehren } from '../kern/reihen';
+import { papierAusDatei, papierFuerDatei, PAPIER_VORGABE } from './papier/papier';
+import { LAGEN, SEITENFORMATE, VORGABEN, type Lage, type SeitenFormat } from './vorgaben';
 
 const H = VORGABEN.heft;
 
@@ -34,10 +35,10 @@ export interface HeftAngaben {
 export interface HeftWahl {
   format: SeitenFormat;
   lage: Lage;
-  papier: PapierArt;
+  papier: Papier;
 }
 
-export const HEFT_VORGABE: HeftWahl = { format: H.format, lage: H.lage, papier: H.papier };
+export const HEFT_VORGABE: HeftWahl = { format: H.format, lage: H.lage, papier: PAPIER_VORGABE };
 
 /** Quadratisch gibt es keine Lage (hoch und quer sind gleich). */
 export function hatLage(format: SeitenFormat): boolean {
@@ -58,7 +59,7 @@ export function heftNeu(wahl: HeftWahl, seiten: string[] = []): HeftAngaben {
     fassung: 1,
     format: wahl.format,
     lage: hatLage(wahl.format) ? wahl.lage : 'hoch',
-    papier: { art: wahl.papier, zeilenhoehe: VORGABEN.blatt.zeilenhoehe },
+    papier: { ...wahl.papier, werte: { ...wahl.papier.werte } },
     seiten,
     fremd: {},
   };
@@ -87,13 +88,6 @@ function istFormat(w: unknown): w is SeitenFormat {
   return SEITENFORMATE.some((f) => f.id === w);
 }
 
-function papierAus(roh: unknown): Papier {
-  const p = (roh && typeof roh === 'object' ? roh : {}) as Record<string, unknown>;
-  const art = PAPIERARTEN.includes(p.art as PapierArt) ? (p.art as PapierArt) : H.papier;
-  const zh = typeof p.zeilenhoehe === 'number' && Number.isFinite(p.zeilenhoehe) ? p.zeilenhoehe : VORGABEN.blatt.zeilenhoehe;
-  const grenze = VORGABEN.blatt.grenzen.zeilenhoehe;
-  return { art, zeilenhoehe: Math.min(grenze.max, Math.max(grenze.min, zh)) };
-}
 
 /** Name einer Seite in `seiten`: schlicht ein Dateiname dieses Ordners, nie ein Pfad. */
 function istSeitenName(n: unknown): n is string {
@@ -117,7 +111,7 @@ export function heftLesen(text: string): HeftLesen {
   const seiten = Array.isArray(o.seiten) ? [...new Set(o.seiten.filter(istSeitenName))] : [];
   const fremd = Object.fromEntries(Object.entries(o).filter(([k]) => !BEKANNT.has(k)));
   const symbol = symbolAus(o.symbol);
-  return { ok: true, heft: { fassung: 1, format, lage, papier: papierAus(o.papier), ...(symbol ? { symbol } : {}), seiten, fremd } };
+  return { ok: true, heft: { fassung: 1, format, lage, papier: papierAusDatei(o.papier), ...(symbol ? { symbol } : {}), seiten, fremd } };
 }
 
 /**
@@ -149,7 +143,7 @@ export function heftSymbolSetzen(text: string, symbol: string | null): string | 
 
 /** `heft.json` als Text: eingerückt, eine Seite je Zeile (der Sync-Dienst führt so zeilenweise zusammen). */
 export function heftSchreiben(h: HeftAngaben): string {
-  const papier = { art: h.papier.art, zeilenhoehe: h.papier.zeilenhoehe };
+  const papier = papierFuerDatei(h.papier);
   const aus = { fassung: 1, format: h.format, lage: h.lage, papier, ...(h.symbol ? { symbol: h.symbol } : {}), seiten: h.seiten, ...h.fremd };
   return `${JSON.stringify(aus, null, 2)}\n`;
 }
@@ -202,37 +196,9 @@ export function ohneSeite(h: HeftAngaben, ordnung: readonly string[], name: stri
 
 // ---------- Zusammenführen (Stufe 7) ----------
 
-/**
- * Drei-Wege-Zusammenführung von `heft.json` (Stufe 7): `basis` zuletzt gemeinsam, `eigen` dieses Gerät, `fremd` jetzt
- * beim Speicher. Jede Angabe für sich: Was dieses Gerät geändert hat, gilt, sonst die Datei; unbekannte Angaben bleiben
- * mit ihrem Wert. Die Seiten führt `reiheZusammenfuehren` zusammen, so gehen Einfügen, Umstellen und Papierkorb beider
- * Geräte nicht verloren und das Ergebnis ist immer gültiges JSON (Zeile für Zeile wäre es das nicht sicher). Null, wenn
- * ein Stand kein JSON-Objekt ist.
- */
+/** Drei-Wege-Zusammenführung von `heft.json` (Stufe 7): je Angabe, die Seiten als Reihe (`angabenZusammenfuehren`). */
 export function heftZusammenfuehren(basis: string, eigen: string, fremd: string): string | null {
-  const b = jsonObjekt(basis);
-  const e = jsonObjekt(eigen);
-  const f = jsonObjekt(fremd);
-  if (!b || !e || !f) return null;
-  const hier = (s: string) => Object.hasOwn(e, s) !== Object.hasOwn(b, s) || JSON.stringify(e[s]) !== JSON.stringify(b[s]);
-  // Reihenfolge der Angaben wie in der Datei; was nur dieses Gerät hat, vor die Angabe, die bei ihm folgt.
-  const reihe = Object.keys(f);
-  const eigeneReihe = Object.keys(e);
-  eigeneReihe.forEach((s, i) => {
-    if (reihe.includes(s)) return;
-    const danach = eigeneReihe.slice(i + 1).find((x) => reihe.includes(x));
-    reihe.splice(danach === undefined ? reihe.length : reihe.indexOf(danach), 0, s);
-  });
-  const aus: Record<string, unknown> = {};
-  for (const s of reihe) {
-    if (s === 'seiten') {
-      aus.seiten = reiheZusammenfuehren(namenAus(b.seiten), namenAus(e.seiten), namenAus(f.seiten));
-      continue;
-    }
-    const quelle = hier(s) ? e : f;
-    if (Object.hasOwn(quelle, s)) aus[s] = quelle[s];
-  }
-  return `${JSON.stringify(aus, null, 2)}\n`;
+  return angabenZusammenfuehren(basis, eigen, fremd);
 }
 
 /** Seitennummer aus einem Anker; die Regel steht bei den Links (`kern/links.ts`), für Heft und Blatt dieselbe. */

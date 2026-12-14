@@ -20,6 +20,7 @@ import { KartenGeste, type KartenAbsichten } from '../src/oberflaeche/handschrif
 import { wannText } from '../src/oberflaeche/handschrift/wann';
 import { melden, meldungen, meldungSchliessen } from '../src/oberflaeche/zustand/meldungen.svelte';
 import { attrappe, adressenAttrappe } from './ablage-attrappe';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 function strich(y: number, farbe = 'text'): Strich {
   return strichGestuft({
@@ -238,13 +239,13 @@ describe('Papierkorb mit Rückgängig (Aufschub)', () => {
 
 describe('Bildvorschau', () => {
   it('zeichnet Papier und Tinte in den Farben des Schemas, nur den oberen Ausschnitt', () => {
-    const b = neuesBlatt({ art: 'kariert' });
+    const b = neuesBlatt(papierAusDatei({ art: 'kariert' }));
     b.striche.push(strich(150, 'farbe-blau'), strich(5000));
     const v = vorschauSvg(b, 'kt-vorschau-7');
     expect(v.svg).toContain('viewBox="0 0 800 1067"');
     expect(v.svg).toContain('fill:var(--kt-farbe-blau, var(--kt-text))');
     expect(v.svg).toContain('var(--kt-flaeche-inhalt)');
-    expect(v.svg).toContain('id="kt-vorschau-7"');
+    expect(v.svg).toContain('kt:papier=""');
     expect((v.svg.match(/<path d="[^"]*" style="fill:var/g) ?? []).length).toBe(1);
     expect(v.laenger).toBe(true);
     expect(v.striche).toBe(2);
@@ -361,7 +362,7 @@ describe('Blättern im Stapel mit dem Finger', () => {
   function aufbau(amRand: boolean, blaettern = true) {
     const aufrufe: [string, ...unknown[]][] = [];
     const absicht = new Proxy({} as Absichten, {
-      get: (_z, name: string) => (name === 'amRand' ? () => amRand : name === 'greifen' ? () => false : (...args: unknown[]) => void aufrufe.push([name, ...args])),
+      get: (_z, name: string) => (name === 'amRand' ? () => amRand : name === 'greifen' || name === 'hilfeGreifen' ? () => false : (...args: unknown[]) => void aufrufe.push([name, ...args])),
     });
     return { gesten: new Gesten(absicht, { lesen: false, mausZeichnet: false, blaettern }), aufrufe };
   }

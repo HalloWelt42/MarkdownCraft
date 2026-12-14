@@ -3,20 +3,24 @@
  * Reine Funktionen ohne DOM.
  */
 import { abschnitte, bleistiftGroesse, bleistiftPunkte, type Abschnitt } from './bleistift';
-import type { Punkt, Rahmen, Strich, StrichArt } from './modell';
+import { federPfad, federUmrisse } from './feder';
+import type { Gefuehl, Punkt, Rahmen, Strich, StrichArt } from './modell';
 import { rahmenVon } from './modell';
-import { BLEISTIFT, FUELLER, MARKER, strichformFreihand, umrissAlsPfad, type StrichEinstellung, type StrichPunkt, type Strichform } from './strichform';
+import { federDruckAnteil, federWinkel, freihandEinstellung, stiftVon, ueberstand } from './stifte';
+import { strichformFreihand, umrissAlsPfad, type StrichEinstellung, type StrichPunkt, type Strichform } from './strichform';
 
-/** Form des Werkzeugs mit Stärke; mit der Maus schätzt der Füller den Druck aus dem Tempo. */
-export function einstellungFuer(staerke: number, ohneDruck: boolean, werkzeug: StrichArt = 'fueller'): StrichEinstellung {
-  if (werkzeug === 'marker') return { ...MARKER, staerke };
-  if (werkzeug === 'bleistift') return { ...BLEISTIFT, staerke: bleistiftGroesse(staerke) };
-  return { ...FUELLER, staerke, druckSchaetzen: ohneDruck };
+/** Was das Aussehen eines Strichs bestimmt: Art, Stärke, Druckart, Federwinkel und Druckgefühl. */
+export type StrichStil = Pick<Strich, 'werkzeug' | 'staerke' | 'ohneDruck' | 'winkel' | 'gefuehl'>;
+
+/** Form des Werkzeugs mit Stärke (`stifte.ts`); mit der Maus schätzen druckabhängige Stifte den Druck aus dem Tempo. */
+export function einstellungFuer(staerke: number, ohneDruck: boolean, werkzeug: StrichArt = 'fueller', gefuehl?: Gefuehl): StrichEinstellung {
+  if (werkzeug === 'bleistift') return { ...freihandEinstellung('bleistift', bleistiftGroesse(staerke), false) };
+  return freihandEinstellung(werkzeug, staerke, ohneDruck, gefuehl);
 }
 
 export function strichPunkte(punkte: readonly Punkt[], werkzeug: StrichArt = 'fueller', ohneDruck = false): StrichPunkt[] {
   if (werkzeug === 'bleistift') return bleistiftPunkte(punkte, ohneDruck);
-  if (werkzeug === 'marker') return punkte.map((p) => [p.x, p.y, 0.5] as const);
+  if (!stiftVon(werkzeug).druck) return punkte.map((p) => [p.x, p.y, 0.5] as const);
   return punkte.map((p) => [p.x, p.y, p.druck] as const);
 }
 
@@ -28,8 +32,9 @@ export function umrissVon(
   abgeschlossen: boolean,
   werkzeug: StrichArt = 'fueller',
   form: Strichform = strichformFreihand,
+  gefuehl?: Gefuehl,
 ): ReadonlyArray<readonly [number, number]> {
-  return form.umriss(strichPunkte(punkte, werkzeug, ohneDruck), einstellungFuer(staerke, ohneDruck, werkzeug), abgeschlossen);
+  return form.umriss(strichPunkte(punkte, werkzeug, ohneDruck), einstellungFuer(staerke, ohneDruck, werkzeug, gefuehl), abgeschlossen);
 }
 
 /** Umriss des Strichs als SVG-Pfad; `abgeschlossen` false für den entstehenden Strich. */
@@ -40,8 +45,48 @@ export function strichPfad(
   abgeschlossen: boolean,
   form: Strichform = strichformFreihand,
   werkzeug: StrichArt = 'fueller',
+  gefuehl?: Gefuehl,
 ): string {
-  return umrissAlsPfad(umrissVon(punkte, staerke, ohneDruck, abgeschlossen, werkzeug, form));
+  return umrissAlsPfad(umrissVon(punkte, staerke, ohneDruck, abgeschlossen, werkzeug, form, gefuehl));
+}
+
+/**
+ * Umriss eines Strichs nach seinem Stil als SVG-Pfad (`stifte.ts`): breite Federn als gerade Polygone, alle anderen
+ * Arten über die Strichform. Für fertige, laufende und Proben-Striche derselbe Weg.
+ */
+export function stilPfad(punkte: readonly Punkt[], stil: StrichStil, abgeschlossen: boolean): string {
+  const stift = stiftVon(stil.werkzeug);
+  if (stift.form === 'feder') {
+    return federPfad(punkte, { staerke: stil.staerke, winkel: federWinkel(stil.werkzeug, stil.winkel), druckAnteil: federDruckAnteil(stil.werkzeug, stil.gefuehl), ohneDruck: stil.ohneDruck }, abgeschlossen);
+  }
+  return strichPfad(punkte, stil.staerke, stil.ohneDruck, abgeschlossen, strichformFreihand, stil.werkzeug, stil.gefuehl);
+}
+
+/**
+ * Wie breit zeichnet ein Stift eine gerade Linie in Richtung (dx, dy) bei gleichbleibendem Druck? Gemessen am Umriss
+ * selbst, quer zur Richtung: So hat eine Linie am Lineal genau die Breite, die der Stift an dieser Stelle hätte, ob er
+ * sich verjüngt (Füller), eine Feder schräg führt oder als Bleistift weicher wird.
+ */
+export function sichtbareBreite(stil: StrichStil, richtung: { dx: number; dy: number }, druck: number): number {
+  const laenge = Math.hypot(richtung.dx, richtung.dy) || 1;
+  const ux = richtung.dx / laenge;
+  const uy = richtung.dy / laenge;
+  const STRECKE = 200;
+  const punkte: Punkt[] = Array.from({ length: 9 }, (_, i) => ({ x: (ux * STRECKE * i) / 8, y: (uy * STRECKE * i) / 8, t: i * 16, druck, azimut: 0, hoehe: Math.PI / 2 }));
+  const stift = stiftVon(stil.werkzeug);
+  const umrisse = stift.form === 'feder'
+    ? federUmrisse(punkte, { staerke: stil.staerke, winkel: federWinkel(stil.werkzeug, stil.winkel), druckAnteil: federDruckAnteil(stil.werkzeug, stil.gefuehl), ohneDruck: false }, true)
+    : [umrissVon(punkte, stil.staerke, false, true, stil.werkzeug, strichformFreihand, stil.gefuehl)];
+  let unten = Infinity;
+  let oben = -Infinity;
+  for (const umriss of umrisse) {
+    for (const [x, y] of umriss) {
+      const quer = x * -uy + y * ux;
+      unten = Math.min(unten, quer);
+      oben = Math.max(oben, quer);
+    }
+  }
+  return oben > unten ? oben - unten : stil.staerke;
 }
 
 /** Fertige Striche ändern sich nie (Befehle ersetzen sie), ihr Umriss wird darum je Strich einmal berechnet. */
@@ -50,7 +95,7 @@ const pfade = new WeakMap<Strich, string>();
 export function pfadVon(s: Strich): string {
   let d = pfade.get(s);
   if (d === undefined) {
-    d = strichPfad(s.punkte, s.staerke, s.ohneDruck, true, strichformFreihand, s.werkzeug);
+    d = stilPfad(s.punkte, s, true);
     pfade.set(s, d);
   }
   return d;
@@ -104,15 +149,15 @@ export function radiererTrifft(s: Strich, x: number, y: number, r: number, rahme
 }
 
 /**
- * Rahmen des gezeichneten Umrisses (Kacheln). Der Füller wird mit vollem Druck breiter als seine Stärke: perfect-freehand
- * nimmt als Radius Stärke mal (0,5 - Verdünnung mal (0,5 - Druck)), bei Druck 1 also (0,5 + Verdünnung / 2) mal die
- * Stärke. `rahmenVon` rechnet mit der halben Stärke (Wachsen des Blatts, Radierer); Kacheln zeichnen und erneuern nach
- * diesem Rahmen, sonst fehlte am Rand einer Kachel ein Streifen des Strichs. Unbekannte Arten zeichnen wie der Füller.
+ * Rahmen des gezeichneten Umrisses (Kacheln). Druckabhängige Stifte werden mit vollem Druck breiter als ihre Stärke
+ * (`ueberstand` in `stifte.ts`). `rahmenVon` rechnet mit der halben Stärke (Wachsen des Blatts, Radierer); Kacheln
+ * zeichnen und erneuern nach diesem Rahmen, sonst fehlte am Rand einer Kachel ein Streifen des Strichs. Unbekannte
+ * Arten zeichnen wie der Füller.
  */
 export function umrissRahmen(s: Strich): Rahmen {
   const r = rahmenVon(s);
-  if (s.werkzeug !== 'fueller') return r;
-  const mehr = (s.staerke * FUELLER.verduennung) / 2;
+  const mehr = ueberstand(s.werkzeug, s.staerke, s.gefuehl);
+  if (!mehr) return r;
   return { x0: r.x0 - mehr, y0: r.y0 - mehr, x1: r.x1 + mehr, y1: r.y1 + mehr };
 }
 

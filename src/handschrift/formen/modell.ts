@@ -48,6 +48,31 @@ export interface OffeneForm extends Gemeinsam {
   art: OffeneArt;
   a: Ort;
   b: Ort;
+  /** Nur bei der Linie: ihre Länge steht dünn daneben (am Lineal im Profil Mathematik und Geometrie gezeichnet). */
+  mass?: true;
+  /**
+   * Lage der Längenangabe zur Linie, wenn sie nicht an ihrem Grundort steht: entlang der Linie ab ihrer Mitte
+   * und quer dazu, in Blattpixeln (`formen/mass.ts`). `hand`: von Hand gesetzt, dann weicht sie nicht mehr selbst aus.
+   */
+  massVersatz?: MassVersatz;
+  /** Enden, die am Ende einer anderen Linie hängen (`formen/verbindung.ts`); gilt in beide Richtungen. */
+  enden?: Partial<Record<Ende, Verbindung>>;
+}
+
+/** Anfang oder Ende einer Linie. */
+export type Ende = 'a' | 'b';
+
+/** Das Ende `ende` der Form mit der Kennung `id`. */
+export interface Verbindung {
+  id: string;
+  ende: Ende;
+}
+
+/** Ort der Längenangabe zur Linie: `entlang` in Leserichtung, `quer` nach oben der Leserichtung. */
+export interface MassVersatz {
+  entlang: number;
+  quer: number;
+  hand?: true;
 }
 
 /** Rechteck, Ellipse (ein Kreis hat gleiche Achsen) und Dreieck im gedrehten Rahmen. */
@@ -97,7 +122,11 @@ const ortGestuft = (p: Ort): Ort => ({ x: gestuft(p.x, FORM_STUFEN.ort), y: gest
 /** Form mit Werten auf den Stufen der Datei und ganzzahligem Beginn, wie sie in der Datei steht. */
 export function formGestuft<F extends Form>(form: F): F {
   const f: Form = form;
-  if (istOffen(f)) return { ...f, a: ortGestuft(f.a), b: ortGestuft(f.b), beginn: Math.round(f.beginn) } as F;
+  if (istOffen(f)) {
+    const v = f.massVersatz;
+    const versatz = v ? { massVersatz: { entlang: gestuft(v.entlang, FORM_STUFEN.ort), quer: gestuft(v.quer, FORM_STUFEN.ort), ...(v.hand ? { hand: true as const } : {}) } } : {};
+    return { ...f, a: ortGestuft(f.a), b: ortGestuft(f.b), beginn: Math.round(f.beginn), ...versatz } as F;
+  }
   const k = f.kasten;
   const kasten: Kasten = {
     cx: gestuft(k.cx, FORM_STUFEN.ort),
@@ -115,7 +144,10 @@ export function formGestuft<F extends Form>(form: F): F {
 /** Neue Form aus einem Umriss mit Farbe, Stärke und Beginn; Kennung `f-<uuid>`. */
 export function formAus(umriss: FormUmriss, wahl: { farbe: string; staerke: number; fuellung: boolean; beginn: number }): Form {
   const basis = { id: neueKennung('f'), farbe: wahl.farbe, staerke: wahl.staerke, beginn: wahl.beginn };
-  if (istOffen(umriss)) return formGestuft({ ...basis, art: umriss.art, a: { ...umriss.a }, b: { ...umriss.b } });
+  if (istOffen(umriss)) {
+    const mass = umriss.art === 'linie' && umriss.mass ? { mass: true as const } : {};
+    return formGestuft({ ...basis, art: umriss.art, a: { ...umriss.a }, b: { ...umriss.b }, ...mass });
+  }
   return formGestuft({ ...basis, ...umriss, kasten: { ...umriss.kasten }, fuellung: wahl.fuellung });
 }
 
@@ -124,7 +156,9 @@ export function formAus(umriss: FormUmriss, wahl: { farbe: string; staerke: numb
  * Stand ihrer Entstehung (`formKopien` in `auswahl.ts`).
  */
 export function formNeu<F extends Form>(f: F, aenderung: Partial<Omit<F, 'id' | 'art'>> = {}): F {
-  return ohneStand(formGestuft({ ...f, ...aenderung, id: neueKennung('f') } as F));
+  // Eine neue Form (auch eine Kopie) hängt an nichts.
+  const { enden: _weg, ...ohne } = { ...f, ...aenderung } as F & { enden?: unknown };
+  return ohneStand(formGestuft({ ...ohne, id: neueKennung('f') } as F));
 }
 
 /**
@@ -137,7 +171,13 @@ export function formGeaendert<F extends Form>(f: F, aenderung: Partial<Omit<F, '
 
 /** Tiefe Kopie (für Vergleiche und Rückgängig ohne geteilte Bezüge). */
 export function formKopie<F extends Form>(f: F): F {
-  if (istOffen(f)) return { ...f, a: { ...f.a }, b: { ...f.b } };
+  if (istOffen(f)) {
+    return {
+      ...f, a: { ...f.a }, b: { ...f.b },
+      ...(f.massVersatz ? { massVersatz: { ...f.massVersatz } } : {}),
+      ...(f.enden ? { enden: Object.fromEntries(Object.entries(f.enden).map(([e, v]) => [e, { ...v }])) } : {}),
+    };
+  }
   const g = f as GeschlosseneForm;
   return { ...g, kasten: { ...g.kasten }, ...(g.ecken ? { ecken: g.ecken.map((e) => ({ ...e })) } : {}) } as F;
 }

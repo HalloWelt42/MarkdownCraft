@@ -28,6 +28,7 @@
   import { zielArten } from '../dienste/uebernehmen';
   import { ART_SYMBOL, artKlasse, bereichSymbol } from '../logik/arten';
   import { wannKurz, wannText } from '../logik/text';
+  import { startbilder } from '../uebersicht/startbild.svelte';
   import { dialogOeffnen, type UebernahmeQuelle } from '../zustand/dialoge.svelte';
   import { melden } from '../zustand/meldungen.svelte';
   import { alleOffen as ganzOffen, eintraegeBilden, filtern, SORTIERUNGEN, sortieren, zeitVon, zuletztGeoeffnete, type Sortierung, type StartEintrag } from './eintraege';
@@ -126,7 +127,9 @@
   }
 
   function angabe(e: StartEintrag): string {
-    return [T.start.orte[e.ort], e.groesse !== undefined ? groesseText(e.groesse) : ''].filter(Boolean).join(' · ');
+    // Wie viele Dokumente ein Bereich hat, weiß die Startseite aus dem Bild seiner Übersicht, sobald sie dort offen war.
+    const bild = e.dokument ? undefined : startbilder.von(spalte.eintrag.id, e.id);
+    return [T.start.orte[e.ort], e.groesse !== undefined ? groesseText(e.groesse) : '', bild ? T.uebersicht.anzahl(bild.dokumente) : ''].filter(Boolean).join(' · ');
   }
 
   /** Volle Zeit mit ihrer Art ("Geöffnet am 2. Dezember 2026, 05:45"), für Titel und Bildschirmleser. */

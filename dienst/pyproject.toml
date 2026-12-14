@@ -1,6 +1,6 @@
 [project]
 name = "markdowncraft-sync"
-version = "0.4.4"
+version = "0.4.5"
 description = "Zentraler Dienst von MarkdownCraft: Bereiche in Cloud und NAS, Zusammenführen, Ereignisse"
 requires-python = ">=3.12"
 

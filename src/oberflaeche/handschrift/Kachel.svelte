@@ -45,7 +45,7 @@
       ? T.handschrift.anzahl(eintrag.blaetter.length)
       : eintrag.art === 'heft'
         ? T.handschrift.seiten(eintrag.seiten.length)
-        : vorschau?.papier ? (T.handschrift.papierarten[vorschau.papier] ?? '') : '',
+        : vorschau?.papier ? (T.papier.vorlagen[vorschau.papier] ?? '') : '',
   );
   const wann = $derived(wannText(geaendertVon(eintrag, (p) => arbeitsbereich.geaendert(p))));
 

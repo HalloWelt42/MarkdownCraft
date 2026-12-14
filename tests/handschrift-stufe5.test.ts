@@ -78,11 +78,11 @@ describe('Marker und Bleistift in der Datei', () => {
   });
 
   it('eine unbekannte Art (neuere Fassung) wird wie der Füller gezeichnet und bleibt beim Schreiben erhalten', () => {
-    const text = blattSchreiben(blattMit(strich('fueller'))).replace('kt:w="fueller"', 'kt:w="pinsel"');
+    const text = blattSchreiben(blattMit(strich('fueller'))).replace('kt:w="fueller"', 'kt:w="spruehdose"');
     const b = lesen(text);
     expect(b.striche[0].werkzeug).toBe('fueller');
-    expect(b.striche[0].unbekannteArt).toBe('pinsel');
-    expect(blattSchreiben(b)).toContain('kt:w="pinsel"');
+    expect(b.striche[0].unbekannteArt).toBe('spruehdose');
+    expect(blattSchreiben(b)).toContain('kt:w="spruehdose"');
     expect(strichArtAus('"><script>')).toEqual({ werkzeug: 'fueller' });
   });
 

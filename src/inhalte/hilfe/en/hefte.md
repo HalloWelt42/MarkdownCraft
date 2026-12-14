@@ -44,7 +44,9 @@ The menu of a page, opened with the three dots, contains these entries. The same
 - "Move to front" and "Move back" shift the page by one position.
 - "Move page to Trash" deletes the page. You see it once more first and confirm. The pages behind it then move up.
 
+<!-- ausgabe: pro -->
 This works offline too. MarkdownCraft notes it and sends it as soon as the connection is back.
+<!-- /ausgabe -->
 
 ## Move a notebook to Trash
 <!-- deckt: -->

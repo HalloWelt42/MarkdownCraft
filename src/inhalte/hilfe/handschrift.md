@@ -19,7 +19,12 @@ Mehr zur Handschrift steht auf diesen Seiten:
 ## Handschrift-Notiz anlegen
 <!-- deckt: befehl:datei.neuHandschrift -->
 
+<!-- ausgabe: pro -->
 Tippe oben in der Seitenleiste auf "Neue Handschrift-Notiz". Du kannst auch in den Befehlen (`Mod+Shift+P`) "Neue Handschrift-Notiz" wählen. In der App für den Rechner steht der Befehl im Menü Ablage unter "Neue Seite". In einem leeren Bereich steht in der Seitenleiste und in der Mitte "Erste Handschrift-Notiz", gleich neben "Erste Seite anlegen".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Tippe oben in der Seitenleiste auf "Neue Handschrift-Notiz". Du kannst auch in den Befehlen (`Mod+Shift+P`) "Neue Handschrift-Notiz" wählen. In einem leeren Bereich steht in der Seitenleiste und in der Mitte "Erste Handschrift-Notiz", gleich neben "Erste Seite anlegen".
+<!-- /ausgabe -->
 
 Wenn die Notiz unter einer bestimmten Seite stehen soll, öffnest du im Seitenbaum das Menü dieser Seite und wählst "Handschrift-Notiz anlegen".
 
@@ -30,7 +35,12 @@ Wenn die Notiz unter einer bestimmten Seite stehen soll, öffnest du im Seitenba
 - Handschrift-Notizen haben überall dieselbe Farbe, auf der Startseite, im leeren Bereich und im Seitenbaum. Textseiten haben eine andere Farbe.
 - Am Telefon kannst du keine Handschrift-Notiz anlegen, weil man dort nicht zeichnen kann.
 
+<!-- ausgabe: pro -->
 Eine einzelne Notiz ohne Bereich legst du auf der Startseite an. Klick unter "Dieser Browser" beziehungsweise "Dieser Rechner" bei "Neues Dokument" auf "Handschrift". Ab dem ersten Strich ist die Notiz im Browser beziehungsweise in der App gesichert. Mit "Speichern unter" gibst du ihr einen Namen und einen Ort, wie jedem [[Einzelne Dokumente#neues-dokument|neuen Dokument]]. Als Namen schlägt MarkdownCraft ihren Titel vor.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Eine einzelne Notiz ohne Bereich legst du auf der Startseite an. Klick unter "Dieser Browser" bei "Neues Dokument" auf "Handschrift". Ab dem ersten Strich ist die Notiz im Browser gesichert. Mit "Speichern unter" gibst du ihr einen Namen und einen Ort, wie jedem [[Einzelne Dokumente#neues-dokument|neuen Dokument]]. Als Namen schlägt MarkdownCraft ihren Titel vor.
+<!-- /ausgabe -->
 
 ## Mit dem Stift schreiben
 
@@ -69,7 +79,7 @@ Blätter, die du mit einer früheren Version von MarkdownCraft geschrieben hast 
 
 Über dem Blatt steht eine einzige Leiste. Ganz links sitzt der Schalter mit drei Stufen:
 
-- Mit dem Pfeil nach oben blendest du die Leiste aus. Dann bleibt nur das Blatt in voller Größe, und der Schalter schwebt genau an seiner Stelle. Ein Tipp darauf holt die Leiste zurück, in der Stufe, die du zuletzt hattest.
+- Mit dem Pfeil nach oben blendest du die Leiste aus. Dann bleibt nur das Blatt in voller Größe, und der Schalter schwebt genau an seiner Stelle. Neben ihm stehen deine Lieblingsstifte und die drei Stifte, die du zuletzt benutzt hast, jeder als kleiner Strich in seiner Farbe und Breite. Ein Tipp auf einen davon nimmt ihn, ohne die Leiste zu öffnen. Ein Tipp auf den Schalter holt die Leiste zurück, in der Stufe, die du zuletzt hattest.
 - Mit dem kleinen Quadrat ist die Leiste normal.
 - Mit dem großen Quadrat ist sie groß: Die Werkzeuge tragen ihren Namen, Farben und Stärken haben größere Tasten. Das hilft, wenn du mit dem Stift genauer treffen willst.
 
@@ -77,21 +87,47 @@ Daneben führt der Pfeil zurück, beim Blatt eines Stapels zum Stapel, bei einer
 
 Wie viele Reihen die Leiste hat, hängt vom Platz ab. Quer passt meist alles in eine Zeile. Hochkant stehen oben Zurück, Titel, Verlauf, Papier und Menü und darunter die Stifte, in der großen Stufe auch in drei Reihen. Wenn in einer Zeile der Platz knapp ist, fällt nur der Titel weg. Auf dem Tablet sind alle Tasten mindestens 44 Pixel groß, auch mit großer Schrift.
 
+<!-- ausgabe: pro -->
 Die Notiz hat keinen eigenen Seitenkopf. Seitenleiste und Darstellung schaltest du im Menü mit den drei Punkten ein. Dort stehen auch der Speicherzustand und, wenn das Netz fehlt, ein Hinweis darauf. Ein Punkt am Menü zeigt, dass dort etwas steht, das du sehen solltest.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Die Notiz hat keinen eigenen Seitenkopf. Seitenleiste und Darstellung schaltest du im Menü mit den drei Punkten ein. Dort stehen auch der Speicherzustand. Ein Punkt am Menü zeigt, dass dort etwas steht, das du sehen solltest.
+<!-- /ausgabe -->
 
 ## Werkzeuge
 <!-- deckt: -->
 
-In der Leiste stehen sechs Werkzeuge: Füller, Bleistift, Marker, Radierer, Lasso und Formen. Daneben stehen die Eigenschaften des gewählten Werkzeugs, bei den Stiften fünf Farben und drei Stärken. Jeder Stift merkt sich seine eigene Farbe und Stärke. Rückgängig und Wiederholen gehen auch mit `Mod+Z` und `Mod+Shift+Z`. Nach "Nicht speichern" gilt wieder der gespeicherte Stand, und die verworfenen Schritte lassen sich nicht wiederholen.
+In der Leiste stehen vier Werkzeuge: Stift, Radierer, Lasso und Formen. Daneben stehen die Eigenschaften des gewählten Werkzeugs. Beim Stift sind das die Stiftwahl, die Farben und die Breiten als kleine Striche, genau so, wie der Stift zeichnet. Wie du den Stift wechselst, steht unten bei "Stifte". Jeder Stift merkt sich seine eigene Farbe, Breite und Einstellung. Rückgängig und Wiederholen gehen auch mit `Mod+Z` und `Mod+Shift+Z`. Nach "Nicht speichern" gilt wieder der gespeicherte Stand, und die verworfenen Schritte lassen sich nicht wiederholen.
 
-- Der Füller reagiert auf Druck. Je fester du drückst, desto breiter wird der Strich.
-- Der Bleistift schreibt grau und körnig wie Graphit, Details stehen unten bei "Bleistift".
-- Der Marker malt breit und durchscheinend und liegt immer unter der Schrift, siehe "Marker".
+- Mit dem Stift schreibst und zeichnest du, siehe "Stifte". Bleistift und Textmarker haben unten eigene Abschnitte.
 - Der Radierer löscht ganze Striche und Formen. Getroffenes wird blass und verschwindet, sobald du den Stift abhebst. Ein Radierzug ist ein Schritt, den du zurücknehmen kannst. Er wirkt nur auf der offenen Seite, neben ihr radierst du nichts. Beim Radierer wählst du Klein, Mittel oder Groß. Mit dem Marker-Symbol daneben radierst du nur Marker, deine Schrift und deine Formen bleiben dann stehen.
 - Mit dem Lasso wählst du Striche und Formen aus, siehe "Lasso".
 - Mit dem Werkzeug Formen zeichnest du Linien, Pfeile, Rechtecke, Kreise und Dreiecke, siehe "Formen".
 
 Die Farben stehen als Namen in der Datei. Deshalb wird Schwarz im dunklen Farbschema hell und bleibt lesbar.
+
+## Stifte
+<!-- deckt: -->
+
+Ein Tipp auf die Stiftwahl in der Leiste, also auf den Strich mit dem Namen daneben, öffnet das Stiftmenü. Die Stifte sind nach Gebrauch geordnet:
+
+- Zum Schreiben gibt es den Füller, der auf Druck reagiert, den Fineliner, der immer gleich breit ist, und den Kugelschreiber, der leicht auf Druck reagiert.
+- Für Kalligrafie gibt es Breitfeder, Spitzfeder, Pinselstift und Kalligrafie-Marker.
+- Zum Zeichnen und Markieren gibt es Bleistift und Textmarker.
+
+Ganz oben im Menü liegt ein Schmierzettel. Dort probierst du einen Stift aus, bevor du auf dem Blatt schreibst. Jeder Strich auf dem Zettel behält den Stift, mit dem du ihn gezogen hast. So kannst du zwei Stifte oder zwei Breiten direkt nebeneinander vergleichen. Der Zettel bleibt, bis du ihn mit dem Besen leerst, und landet nie in deiner Notiz.
+
+Unter den Stiften stellst du Farbe und Breite ein. Die Breiten stehen in Millimetern, bei der Breitfeder etwa von 1,5 bis 6 mm. Mit dem Regler darunter stellst du jeden Wert dazwischen ein. Bei den Kalligrafie-Stiften gibt es dafür auch in der Leiste Minus und Plus, jeder Druck ändert die Breite um einen Viertelmillimeter.
+
+Die Breitfeder und der Kalligrafie-Marker haben eine breite Spitze. Wie bei einer echten Feder entsteht der dicke Grundstrich, wenn du quer zur Spitze ziehst, und der feine Haarstrich längs zu ihr. Wie schräg die Spitze liegt, stellst du mit dem Federwinkel ein: über die Tasten 0, 30, 40, 45, 60 und 90 Grad oder frei mit dem Regler. Schreibst du mit links, schalte "Linkshand" ein. Dann wird der Winkel gespiegelt, und Haar- und Grundstriche liegen so, wie sie einer linken Hand gelingen.
+
+Bei den druckabhängigen Stiften stellst du das Druckgefühl ein. Weich folgt dem Druck stark, schon leichtes Drücken macht den Strich deutlich breiter. Hart ändert die Breite nur wenig. Mittel liegt dazwischen.
+
+Mit dem Stern merkst du dir einen Stift samt Farbe und Breite als Liebling, bis zu acht. Lieblinge stehen in der eingeklappten Leiste, siehe "Die Leiste". Ein zweiter Tipp auf den Stern nimmt den Liebling wieder heraus.
+
+Bei den Kalligrafie-Stiften legt "Übungslinien für diese Feder" das passende Papier auf die offene Notiz: Die Höhe der kleinen Buchstaben ist fünf Federbreiten hoch, dazu kommen Ober- und Unterlänge und schräge Hilfslinien. Ändern kannst du das wie jedes Papier unter "Papier".
+
+Hältst du den Finger eine gute halbe Sekunde still auf einem Strich, nimmt der gewählte Stift dessen Farbe und Breite an, bei derselben Feder auch den Winkel. Ein Hinweis sagt dir, was übernommen wurde. Eine Markerfarbe passt nicht zur Tinte, dann bleibt alles, wie es war.
 
 ## Formen
 <!-- deckt: -->
@@ -116,6 +152,31 @@ So änderst du eine Form:
 
 Jede neue Form, jeder Zug an einem Griff und jede Änderung im Menü ist ein Schritt, den du mit Rückgängig zurücknimmst. Formen liegen über dem Marker und unter der Schrift. So bleibt Schrift in einer gefüllten Form lesbar. In der Datei ist jede Form eine echte SVG-Form, die andere Programme so zeigen.
 
+## Lineal und Geodreieck
+<!-- deckt: -->
+
+In der Leiste stehen neben den Werkzeugen Lineal und Geodreieck. Ein Tipp legt sie auf das Blatt, ein zweiter Tipp nimmt sie wieder weg. Auch in der eingeklappten Leiste stehen beide neben deinen Lieblingen.
+
+Du bewegst sie nur mit den Fingern, so wie ein echtes Lineal auf dem Tisch:
+
+- Mit einem Finger verschiebst du es.
+- Mit zwei Fingern drehst du es. Der zweite Finger darf dabei auch neben dem Lineal liegen.
+- Ohne zweiten Finger drehst du es am runden Griff an seinem Ende. Am Rechner dreht es das Mausrad, mit der Umschalttaste in feinen Schritten.
+
+Der Stift bewegt das Lineal nie. Er schreibt auch über dem Lineal einfach weiter.
+
+In der Mitte steht immer, wie schräg das Lineal liegt. Rastet es ein, färbt sich die Zahl. In der kleinen Leiste unten wählst du, wie es einrastet: "Frei" dreht in Zehntelgrad, "1°" rastet auf ganze Grad, "15°" auf 0, 15, 30, 45 Grad und so weiter. "0°" legt es gerade hin, das Kreuz nimmt es weg.
+
+Beginnst du einen Strich an einer Kante, wird er eine schnurgerade Linie an ihr entlang, auch wenn deine Hand wackelt. Solange der Stift aufliegt, siehst du die Linie als Vorschau vom Ansatz bis zum Stift; fest wird sie erst, wenn du absetzt, und genau so, wie du sie zuletzt gesehen hast. Sie ist so breit, wie dein Stift gerade zeichnet. Das Lineal hat zwei Kanten, das Geodreieck die lange Kante mit der Skala. Wie lang der Strich wird, wählst du daneben: "mm" setzt Anfang und Ende auf ganze Millimeter der Skala, "cm" auf ganze Zentimeter, bei "Frei" endet er genau dort, wo du abhebst. Kreuzt die Kante eine Linie oder eine Form, die schon auf dem Blatt ist, setzt MarkdownCraft Anfang und Ende dorthin, sobald du nah daran bist. Dasselbe gilt für das Ende einer Linie, die schon an dieser Stelle liegt. So treffen sich zwei Linien genau. Setzt du eine neue Linie am Ende einer gleichen Linie an und ziehst in dieselbe Richtung weiter, wachsen beide zu einer zusammen.
+
+Die Skala zeigt Zentimeter des Blatts. Zoomst du, wächst sie mit, ein Zentimeter auf dem Lineal ist immer ein Zentimeter auf dem Papier. Das Geodreieck hat zusätzlich eine Winkelskala, mit der du Winkel abträgst.
+
+Für Mathematik und Geometrie schaltest du mit dem Wurzelzeichen in der kleinen Leiste das passende Profil ein. Dann steht neben jeder Linie an der Kante ganz dünn ihre Länge, etwa "3,8 cm", schon während du zeichnest. Wachsen zwei Linien zusammen, zeigt sie die ganze Länge. Die Linie ist eine Form wie unter "Formen": Du kannst sie später verschieben, drehen und umfärben, die Länge rechnet MarkdownCraft dabei neu. Ganz kurze Striche unter einem Millimeter bleiben Striche.
+
+Die Längenangabe sucht sich selbst einen freien Platz. Liegt an ihrem Ort schon eine Linie, ein Strich oder eine andere Angabe, rückt sie unter die Linie, entlang der Linie oder etwas weiter weg. Zeichnest du später etwas über eine Angabe, weicht sie ebenso aus. Willst du sie woanders haben, wähle die Linie aus und ziehe an der Angabe oder an dem runden Griff daneben. Dann bleibt sie dort und weicht nicht mehr von selbst aus.
+
+Linien lassen sich aneinanderhängen. Wähle eine Linie aus und ziehe ihren Anfang oder ihr Ende an das Ende einer anderen Linie. Dort rastet es ein, und der Griff ist danach gefüllt. Verschiebst du später eine der beiden Linien, zieht das verbundene Ende der anderen mit. Mit "Verbindung lösen" im Menü der Linie trennst du sie wieder.
+
 ## Marker
 <!-- deckt: -->
 
@@ -136,7 +197,7 @@ MarkdownCraft speichert dafür nichts extra. Druck und Neigung stehen sowieso be
 Wähl das Lasso und zieh mit dem Stift einen Kreis um das, was du auswählen willst. Ausgewählt ist jeder Strich und jede Form, die fast ganz im Lasso liegt. Um die Auswahl steht ein gestrichelter Rahmen, darüber ein kleines Menü.
 
 - Zum Verschieben setzt du den Stift in den Rahmen und ziehst. Mit dem Finger rollst du wie immer das Blatt, auch über der Auswahl.
-- Im Menü änderst du Farbe und Stärke. Eine Tintenfarbe ändert Füller, Bleistift und Formen, Marker behalten ihre Farbe. Sind nur Marker ausgewählt, stehen dort die Markerfarben.
+- Im Menü änderst du Farbe und Stärke. Eine Tintenfarbe ändert alle Stifte mit Tinte und die Formen, Textmarker behalten ihre Farbe. Sind nur Marker ausgewählt, stehen dort die Markerfarben.
 - Außerdem gibt es Kopieren, Ausschneiden, Duplizieren und Löschen.
 - Zum Einfügen tippst du in der Leiste beim Lasso auf "Einfügen". Mit "Alles auswählen" daneben wählst du alle Striche und Formen der offenen Seite.
 - Tippst du mit dem Lasso daneben, ist die Auswahl weg.
@@ -148,16 +209,19 @@ Kopierte Striche und Formen fügst du auch in ein anderes Blatt, eine Heftseite 
 ## Papier
 <!-- deckt: -->
 
-Tippe oben in der Leiste auf "Papier". Dort wählst du Blanko, Liniert, Kariert oder Punktiert und dazu die Zeilenhöhe Eng, Normal oder Weit.
+Tippe oben in der Leiste auf "Papier". Links stehen die Vorlagen als kleine Bilder. Zuerst kommen deine Favoriten, dann das, was man oft braucht, wie Liniert, Blanko und Kariert. Danach folgen weitere, und ganz unten steht Spezielles wie Notenlinien, Storyboard oder Comic. Mit dem Stern an einer Vorlage nimmst du sie in die Favoriten auf. Über "Suchen" findest du eine Vorlage beim Namen.
 
-Kästchen und Punkte haben den halben Zeilenabstand. Bei Normal ist eine Zeile etwa einen Zentimeter hoch, das passt gut zu einem kleinen Tablet hochkant. Das Papier wird mit dem Blatt gespeichert, und du nimmst eine Änderung zurück wie einen Strich.
+Rechts siehst du eine Seite mit dem gewählten Papier. Darunter stellst du die Papiersorte ein, etwa Weiß, Creme, Packpapier oder Tafel, und die Oberfläche von glatt bis rau. Unter "Linien und Maße" stehen je nach Vorlage Zeilenabstand, Ränder, Linienfarbe und Linienstärke. "Vorgabe" stellt die Werte der Vorlage wieder her. Die Probeschrift zeigt, wie Schrift auf den Zeilen steht, und "Ganze Seite in Originalgröße" zeigt dir die Seite so groß wie beim Schreiben.
 
+Oben wählst du, wofür das Papier gilt: "Diese Seite" oder "Neue Seiten". "Übernehmen" setzt es, und eine Änderung an der Seite nimmst du zurück wie einen Strich. Hast du dir ein Papier eingerichtet, sicherst du es mit "Als eigene Vorlage". Es steht dann unter "Eigene".
+
+Jedes Papier gibt es hell und dunkel, es folgt der Darstellung von MarkdownCraft. Auf dunklem Papier wie der Tafel wird deine Schrift hell. Das Papier wird mit dem Blatt gespeichert. Ältere Fassungen von MarkdownCraft zeigen dafür das nächstliegende ihrer vier Papiere.
+
+<!-- ausgabe: pro -->
 ## Auf mehreren Geräten
 <!-- deckt: -->
 
-<!-- ausgabe: pro -->
 Liegt die Notiz in der Cloud oder auf dem NAS, schreibst du auf jedem Gerät darin weiter, auch ohne Netz. Dafür merkt sich MarkdownCraft die zuletzt geöffneten Notizen in diesem Browser oder auf diesem Rechner, siehe [[Ohne Netz]].
-<!-- /ausgabe -->
 
 - Schreibst du auf zwei Geräten in derselben Notiz, stehen danach alle Striche und Formen beider Geräte darin. Das gilt auch, wenn beide ohne Netz waren. Nichts davon landet im Papierkorb.
 - Änderst du einen Strich auf beiden Geräten, steht er danach einmal da, so wie du ihn zuletzt geändert hast. Es zählt immer die ganze letzte Änderung. Hast du ihn auf einem Gerät verschoben und danach auf dem anderen umgefärbt, steht er in der neuen Farbe an seiner alten Stelle. Bei Formen ist es genauso.
@@ -166,6 +230,7 @@ Liegt die Notiz in der Cloud oder auf dem NAS, schreibst du auf jedem Gerät dar
 - Kommt der Stand des anderen Geräts an, während die Notiz offen ist, nimmt Rückgängig weiter nur deine eigenen Schritte zurück. Die Striche des anderen Geräts bleiben stehen. Hat das andere Gerät einen Strich nach dir geändert, lässt Rückgängig ihn so. Rückgängig und Wiederholen zählen selbst als Änderung, beim nächsten Abgleich also als die jüngste.
 - Hängen beide Geräte an ein Blatt eine Seite an, hat es danach eine Seite mehr, und auf ihr steht das Geschriebene beider Geräte.
 - Bei Heften und Stapeln ist es genauso. Neue Seiten beider Geräte stehen danach im Heft. Legt ein Gerät eine Seite in den Papierkorb, die das andere inzwischen beschrieben hat, kommt sie mit dem Geschriebenen hinten ins Heft zurück.
+<!-- /ausgabe -->
 
 ## Am Telefon
 <!-- deckt: -->

@@ -16,6 +16,7 @@ import type { PaletteModus } from './logik/palette';
 import { dialogOeffnen } from './zustand/dialoge.svelte';
 import { gliederungMoeglich, gliederungSichtbar, gliederungUmschalten, kommentareMoeglich, kommentareSichtbar, kommentareUmschalten, leisteMoeglich, leisteSichtbar, leisteUmschalten, leisteZeigen } from './zustand/flaechen';
 import { schreibmaschineUmschalten, textSeiteZuSehen } from './zustand/schreibansicht';
+import { abschreibenAktiv, abschreibenMoeglich, abschreibenUmschalten } from './zustand/abschreiben.svelte';
 import { tabsMoeglich } from './dienste/tabs.svelte';
 import { kommentarGeht, kommentarZurAuswahl } from './kommentare/kommentare.svelte';
 import { sitzung } from './zustand/sitzung.svelte';
@@ -268,6 +269,12 @@ export function huellenBefehle(): Befehl[] {
       kuerzel: { alle: 'Mod+O' }, ueberall: true, verfuegbar: echteDateien, ausfuehren: () => void aktion.dateiOeffnen() },
     { id: 'datei.bereichSchliessen', titel: T.befehle.bereichSchliessen, gruppe: 'datei', symbol: 'fa-solid fa-house',
       verfuegbar: bereichOffen, suchwoerter: T.befehle.suche.dateiBereichSchliessen, ausfuehren: () => void aktion.bereichSchliessen() },
+    { id: 'datei.uebersicht', titel: T.befehle.uebersicht, gruppe: 'datei', symbol: 'fa-solid fa-layer-group',
+      verfuegbar: bereichOffen, suchwoerter: T.befehle.suche.dateiUebersicht, ausfuehren: () => void aktion.uebersichtOeffnen() },
+    // Eine Ebene höher: Dokument in einer Mappe -> Mappe -> Übersicht -> Startseite.
+    { id: 'datei.hoeher', titel: T.befehle.hoeher, gruppe: 'datei', symbol: 'fa-solid fa-arrow-turn-up',
+      kuerzel: { alle: 'Mod+Alt+ArrowUp' }, ueberall: true, verfuegbar: bereichOffen, suchwoerter: T.befehle.suche.dateiHoeher,
+      ausfuehren: () => void aktion.ebeneHoeher() },
 
     // Bearbeiten
     { id: 'bearbeiten.suchen', titel: T.befehle.suchenSeite, gruppe: 'bearbeiten', symbol: 'fa-solid fa-magnifying-glass',
@@ -316,6 +323,10 @@ export function huellenBefehle(): Befehl[] {
     { id: 'ansicht.schreibmaschine', titel: T.befehle.schreibmaschine, gruppe: 'ansicht', symbol: 'fa-solid fa-i-cursor',
       kuerzel: { alle: 'Mod+Alt+S' }, ueberall: true, verfuegbar: textSeiteZuSehen, suchwoerter: T.befehle.suche.ansichtSchreibmaschine,
       kurz: T.befehle.kurz.schreibmaschine, an: () => einstellungen.schreibmaschine, ausfuehren: schreibmaschineUmschalten },
+    // Abschreiben: Handschrift als Vorlage neben oder über dem Text.
+    { id: 'ansicht.abschreiben', titel: T.befehle.abschreiben, gruppe: 'ansicht', symbol: 'fa-solid fa-book-open-reader',
+      verfuegbar: abschreibenMoeglich, suchwoerter: T.befehle.suche.ansichtAbschreiben,
+      kurz: T.befehle.kurz.abschreiben, an: abschreibenAktiv, ausfuehren: abschreibenUmschalten },
     { id: 'ansicht.wechseln', titel: T.befehle.ansichtWechseln, gruppe: 'ansicht', symbol: 'fa-solid fa-eye',
       kuerzel: { alle: 'Mod+Shift+M' }, ueberall: true, verfuegbar: () => textSeiteOffen() && ansichtWaehlbar(dokumente.zustand.aktuell),
       suchwoerter: T.befehle.suche.ansichtWechseln, ausfuehren: () => void aktion.ansichtWechseln() },

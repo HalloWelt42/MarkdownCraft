@@ -13,6 +13,13 @@ Markier die Stelle, um die es geht. Dann tippst du im Menü über der Markierung
 
 Rechts geht die Spalte mit den Kommentaren auf. Oben steht die markierte Stelle und darunter ein Feld für deinen Text. Mit "Speichern" oder `Mod+Enter` ist der Kommentar da, mit Esc verwirfst du ihn. Die Stelle im Text ist danach leicht farbig hinterlegt.
 
+<!-- ausgabe: pro -->
+Adressen wie `https://...`, Wiki-Links wie `[[Seite#Abschnitt]]` und Kennungen von Karten der Pinnwand wie `TRI-4` werden im Kommentar zu Links. Ein Klick öffnet das Ziel. Kennungen sind nur Links, wenn die Anbindung Pinnwand eingerichtet ist (Einstellungen, Anbindungen).
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Adressen wie `https://...` und Wiki-Links wie `[[Seite#Abschnitt]]` werden im Kommentar zu Links. Ein Klick öffnet das Ziel.
+<!-- /ausgabe -->
+
 ## Kommentare ansehen
 <!-- deckt: befehl:ansicht.kommentare -->
 
@@ -34,7 +41,12 @@ Mit dem Haken am ersten Kommentar setzt du den Faden auf erledigt. Erledigte Fä
 
 Bearbeiten und Löschen findest du im Menü mit den drei Punkten an jedem Kommentar. Ein bearbeiteter Kommentar trägt den Vermerk "bearbeitet".
 
+<!-- ausgabe: pro -->
 Vor dem Löschen zeigt dir MarkdownCraft, was wegkommt, mit Seite und Datei. Löschst du den ersten Kommentar eines Fadens, kommen auch alle Antworten weg. Erst wenn du das bestätigst, ist der Kommentar gelöscht, und zwar auf allen Geräten.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Vor dem Löschen zeigt dir MarkdownCraft, was wegkommt, mit Seite und Datei. Löschst du den ersten Kommentar eines Fadens, kommen auch alle Antworten weg. Erst wenn du das bestätigst, ist der Kommentar gelöscht.
+<!-- /ausgabe -->
 
 ## Wenn sich der Text ändert
 
@@ -51,17 +63,22 @@ Kommentare stehen nicht in der Seite, die Markdown-Datei bleibt genau so, wie du
 - Eine Kopie der Seite beginnt ohne Kommentare.
 - Eine neue Seite beginnt ohne Kommentare, auch wenn früher eine andere Seite so hieß. Deren Kommentare legt MarkdownCraft in den Papierkorb unter `.klartext/papierkorb`.
 
+<!-- ausgabe: pro -->
 ## Mehrere Geräte und ohne Netz
 
-<!-- ausgabe: pro -->
 Kommentare gleicht der Sync-Dienst ab wie die Seiten. Schreiben zwei Geräte gleichzeitig Kommentare zur selben Seite, kommen beide an. Jeder Kommentar hat eine eigene Kennung, deshalb überschreibt keiner den anderen.
-<!-- /ausgabe -->
 
 Ohne Netz geht es wie bei den Seiten. Du siehst die Kommentare, die schon da waren, und neue werden gesendet, sobald wieder Netz da ist. Benennst du ohne Netz eine Seite um, stehen ihre Kommentare gleich an der umbenannten Seite.
 
 Schreibt jemand auf einem anderen Gerät gerade einen Kommentar zu einer Seite, die du umbenennst oder verschiebst, landet er trotzdem an der Seite, an ihrem neuen Ort.
 
 An jedem Kommentar steht, wer ihn geschrieben hat. In der App ist das dein Konto aus der Anmeldung, im Browser die Art des Geräts. Einen eigenen Namen trägst du unter Einstellungen bei Editor ein, im Feld "Name an Kommentaren".
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+## Wer einen Kommentar geschrieben hat
+
+An jedem Kommentar steht, wer ihn geschrieben hat. Von selbst ist das die Art des Geräts. Einen eigenen Namen trägst du unter Einstellungen bei Editor ein, im Feld "Name an Kommentaren".
+<!-- /ausgabe -->
 
 ## Wo es keine Kommentare gibt
 

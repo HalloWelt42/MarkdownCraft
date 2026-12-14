@@ -18,7 +18,12 @@ Mit `Mod+S` speicherst du sofort, ohne die Pause abzuwarten. Denselben Befehl fi
 
 <!-- deckt: -->
 
+<!-- ausgabe: pro -->
 Du kannst einstellen, ob MarkdownCraft von selbst speichert und wie lange es nach dem Tippen wartet. Das stellst du einmal für alle Speicher ein und bei Bedarf für jeden Speicher einzeln, also für Cloud, NAS, im Browser, Ordner auf dem Rechner und in der App. So kann zum Beispiel die Cloud sofort speichern und ein Ordner auf dem Rechner nur, wenn du es willst.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Du kannst einstellen, ob MarkdownCraft von selbst speichert und wie lange es nach dem Tippen wartet. Das stellst du einmal für alle Speicher ein und bei Bedarf für jeden Speicher einzeln, also im Browser und für Ordner auf dem Rechner. So kann zum Beispiel der Browser sofort speichern und ein Ordner auf dem Rechner nur, wenn du es willst.
+<!-- /ausgabe -->
 
 1. Öffne die Einstellungen mit `Mod+,`.
 2. Wechsle zum Tab "Speichern".
@@ -52,8 +57,6 @@ Oben im Kopf jeder Seite und jedes Dokuments steht, ob alles gespeichert ist:
 - "Speichert ..." heißt, dass MarkdownCraft gerade schreibt. Ein Punkt heißt, dass MarkdownCraft gleich von selbst speichert.
 <!-- ausgabe: pro -->
 - "Wartet auf Netz" heißt, dass Cloud oder NAS gerade nicht erreichbar sind. Der Text liegt sicher in diesem Browser beziehungsweise auf diesem Rechner und wird gesendet, sobald die Verbindung wieder steht. Es geht nichts verloren.
-<!-- /ausgabe -->
-<!-- ausgabe: pro -->
 - "Wartet auf dich" heißt, dass vor dieser Seite ein vorgemerkter Umbau auf deine Entscheidung wartet, siehe [[Ohne Netz#wenn-ein-anderes-gerät-schneller-war|Wenn ein anderes Gerät schneller war]].
 <!-- /ausgabe -->
 - "Nicht gespeichert" mit der Taste "Speichern" heißt, dass automatisches Speichern für diesen Speicher aus ist.
@@ -62,7 +65,12 @@ Oben im Kopf jeder Seite und jedes Dokuments steht, ob alles gespeichert ist:
   Mehr dazu unter [[#wenn-der-speicher-nichts-annimmt|Wenn der Speicher nichts annimmt]].
 <!-- /ausgabe -->
 - "Konflikt" mit der Taste "Lösen" heißt, dass ein anderes Programm die Datei geändert hat, während du auch daran geschrieben hast. Siehe [[#änderungen-von-außen|Änderungen von außen]].
+<!-- ausgabe: pro -->
 - "Gesichert 22:41" steht bei einem neuen Dokument ohne Ort. Es liegt im Speicher des Browsers beziehungsweise der App, bis du ihm einen Ort gibst.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+- "Gesichert 22:41" steht bei einem neuen Dokument ohne Ort. Es liegt im Speicher des Browsers, bis du ihm einen Ort gibst.
+<!-- /ausgabe -->
 
 Tipp auf den Zustand, dann nennt MarkdownCraft dir die Ursache. Wenn der Kopf zu eng ist, steht der Speicherzustand oben im Seitenmenü, und ein Punkt am Seitenmenü weist darauf hin, siehe [[Ansicht und Darstellung#enger-kopf|Enger Kopf]].
 

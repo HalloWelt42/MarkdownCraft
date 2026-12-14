@@ -7,13 +7,15 @@
 -->
 <script lang="ts">
   import { GRUPPEN, bausteineFiltern, listeLaden, type Baustein, type Gruppe, type Lizenzliste } from '../../../lizenzen/bausteine';
+  import { AUSGABE } from '$ausgabe';
   import { ermittleUmgebung } from '../../../kern/umgebung';
   import { T } from '../../../texte/huelle';
   import { tastatur } from '../../../kern/tastaturart';
 
   type Stand = { art: 'laedt' } | { art: 'fehler' } | { art: 'da'; liste: Lizenzliste };
 
-  const gruppen = GRUPPEN.filter((g) => g !== 'desktop' || ermittleUmgebung() === 'tauri');
+  // Die App für den Rechner nur in ihr, den Sync-Dienst nur in einer Ausgabe mit ihm (Basic liefert ihn nicht).
+  const gruppen = GRUPPEN.filter((g) => (g !== 'desktop' || ermittleUmgebung() === 'tauri') && (g !== 'dienst' || AUSGABE.faehigkeiten.syncDienst));
   let staende = $state<Record<Gruppe, Stand>>({ oberflaeche: { art: 'laedt' }, satzkern: { art: 'laedt' }, desktop: { art: 'laedt' }, dienst: { art: 'laedt' } });
   let offen = $state<Record<string, boolean>>({});
   let suchen = $state<Record<string, string>>({});

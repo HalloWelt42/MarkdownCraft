@@ -29,6 +29,7 @@
   import { spalteMessen, type SpaltenMessung } from './breitenmessung';
   import { fokusWirkt, schreibmaschineWirkt } from '../zustand/schreibansicht';
   import { schreibmarkeOrt, schreibmaschineBinden, type Schreibmaschine } from '../dienste/schreibmaschine';
+  import { mitschriftWirkt } from '../zustand/abschreiben.svelte';
   import BreitenRegler from './BreitenRegler.svelte';
   import EigenschaftenKarte from './eigenschaften/EigenschaftenKarte.svelte';
   import EditorFlaeche from './EditorFlaeche.svelte';
@@ -45,6 +46,8 @@
   const einzeln = $derived(einzelModus());
   const fokus = $derived(fokusWirkt());
   const schreibmaschine = $derived(schreibmaschineWirkt());
+  /** Mitschrift: Die Zeile mit der Schreibmarke bleibt oben an der Kante unter der Vorlage. */
+  const mitschrift = $derived(mitschriftWirkt());
   let maschine: Schreibmaschine | undefined;
   let rahmen = $state<HTMLDivElement>();
   let rollbereich: HTMLDivElement;
@@ -112,12 +115,16 @@
 
   // Eingeschaltet (oder wieder wirksam, etwa beim Wechsel von Lesen zu Bearbeiten): gleich in die Mitte, sobald der Platz steht.
   $effect(() => {
-    if (schreibmaschine) untrack(() => maschine?.zentrieren());
+    if (schreibmaschine || mitschrift) untrack(() => maschine?.zentrieren());
   });
 
   onMount(() => {
     sitzung.rollbereich = rollbereich;
-    maschine = schreibmaschineBinden(rollbereich, { wirkt: schreibmaschineWirkt, schreibmarke: schreibmarkeOrt });
+    maschine = schreibmaschineBinden(rollbereich, {
+      wirkt: () => mitschriftWirkt() || schreibmaschineWirkt(),
+      lage: () => (mitschriftWirkt() ? 'oben' : 'mitte'),
+      schreibmarke: schreibmarkeOrt,
+    });
     const offenesDok = dok;
     seitenbreite.messerSetzen(messen);
     const groesse = new ResizeObserver(messenPlanen);
@@ -151,7 +158,7 @@
   <BreitenRegler {rahmen} />
 {/if}
 <div class="rollbereich" bind:this={rollbereich} onscroll={gerollt} id="inhalt" tabindex="-1">
-  <article class="spalte" class:schreibmaschine bind:this={spalte}>
+  <article class="spalte" class:schreibmaschine={schreibmaschine && !mitschrift} class:mitschrift bind:this={spalte}>
     {#if !einzeln}
       <TitelFeld />
     {/if}
@@ -234,9 +241,11 @@
     padding-top: max(var(--kt-inhalt-oben), calc(50vh - 2em));
     padding-bottom: 50vh;
   }
+  /* Mitschrift: Platz unter der letzten Zeile, damit auch sie an die Kante oben rollen kann. */
+  .spalte.mitschrift { padding-bottom: 80vh; }
   @media print {
     .seite { display: block; }
     .rollbereich { overflow: visible; height: auto; }
-    .spalte, .spalte.schreibmaschine { max-width: none; padding: 0; }
+    .spalte, .spalte.schreibmaschine, .spalte.mitschrift { max-width: none; padding: 0; }
   }
 </style>

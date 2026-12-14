@@ -2,7 +2,7 @@
  * Emoji über ":" mit Auswahlliste. Ergebnis ist immer das Unicode-Zeichen im Text (FORMAT.md), kein
  * eigener Knoten: auch `:name:` beim Tippen wird zum Zeichen. Eingefügter Text bleibt wörtlich.
  */
-import { InputRule, type Editor, type Range } from '@tiptap/core';
+import { InputRule, type Editor, type JSONContent, type Range } from '@tiptap/core';
 import { Emoji, shortcodeToEmoji, type EmojiItem } from '@tiptap/extension-emoji';
 import { emojiAuswahl } from './bedienung/emoji-auswahl';
 import { emojiBenutzt, emojiSuchen, ZEICHEN } from './emoji-daten';
@@ -14,6 +14,22 @@ export function emojiEinsetzen(editor: Editor, bereich: Range, eintrag: EmojiIte
   if (!eintrag.emoji) return;
   emojiBenutzt(eintrag.emoji);
   editor.chain().focus().insertContentAt(bereich, eintrag.emoji).run();
+}
+
+/** Name des Emoji-Knotens (der Erweiterung von Tiptap). */
+const EMOJI_KNOTEN = 'emoji';
+
+/** Wie ein Emoji in der Datei steht: als sein Zeichen, ein unbekanntes als `:name:`. */
+function emojiMarkdown(name: string): string {
+  return shortcodeToEmoji(name, ZEICHEN)?.emoji ?? `:${name}:`;
+}
+
+/**
+ * Text, als den ein Emoji-Knoten geschrieben und wieder gelesen wird (src/markdown/umfeld.ts, `KnotenAlsText`); null
+ * für jeden anderen Knoten.
+ */
+export function emojiAlsText(knoten: JSONContent): string | null {
+  return knoten.type === EMOJI_KNOTEN ? emojiMarkdown(String(knoten.attrs?.name ?? '')) : null;
 }
 
 export function emojiErweiterung() {
@@ -33,8 +49,7 @@ export function emojiErweiterung() {
       return [];
     },
     renderMarkdown(knoten) {
-      const eintrag = shortcodeToEmoji(String(knoten.attrs?.name ?? ''), ZEICHEN);
-      return eintrag?.emoji ?? `:${String(knoten.attrs?.name ?? '')}:`;
+      return emojiMarkdown(String(knoten.attrs?.name ?? ''));
     },
   }).configure({
     emojis: ZEICHEN,

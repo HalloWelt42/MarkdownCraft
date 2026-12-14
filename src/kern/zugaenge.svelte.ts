@@ -11,8 +11,8 @@ import { sprache } from '../sprachen/sprachen';
 
 const T = ANBINDUNG_TEXTE.zugang;
 
-export type Recht = 'lesen' | 'suchen' | 'schreiben';
-export const RECHTE: readonly Recht[] = ['lesen', 'suchen', 'schreiben'];
+export type Recht = 'lesen' | 'suchen' | 'schreiben' | 'kommentieren';
+export const RECHTE: readonly Recht[] = ['lesen', 'suchen', 'schreiben', 'kommentieren'];
 /** So schickt ein Programm seinen Schlüssel, wie es die Karte beim neuen Schlüssel zeigt. */
 export const SCHLUESSEL_KOPF = 'Authorization: Bearer kt_...';
 /** So viele Zugriffe zeigt die Karte. */

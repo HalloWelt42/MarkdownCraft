@@ -66,7 +66,12 @@ Mehr steht im [Handbuch](https://example.com/handbuch), eine Adresse allein geht
 
 Wenn du beim Bearbeiten kurz über einem Link ins Internet bleibst, erscheint eine kleine Leiste mit Öffnen, Bearbeiten, Kopieren und Entfernen.
 
+<!-- ausgabe: pro -->
 Nach außen öffnet MarkdownCraft nur Links, die mit `http:`, `https:` oder `mailto:` beginnen. Im Browser öffnen sie in einem neuen Tab, in der App für den Mac im Standardbrowser beziehungsweise im Mail-Programm. Andere Links, etwa mit `file:` oder `javascript:`, öffnet MarkdownCraft nicht. Eine Meldung sagt dann, womit der Link beginnt. Im Text bleiben sie trotzdem stehen, so wie du sie geschrieben hast.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Nach außen öffnet MarkdownCraft nur Links, die mit `http:`, `https:` oder `mailto:` beginnen. Sie öffnen in einem neuen Tab. Andere Links, etwa mit `file:` oder `javascript:`, öffnet MarkdownCraft nicht. Eine Meldung sagt dann, womit der Link beginnt. Im Text bleiben sie trotzdem stehen, so wie du sie geschrieben hast.
+<!-- /ausgabe -->
 
 ## Link über das Slash-Menü
 <!-- deckt: slash:link -->
@@ -76,22 +81,34 @@ Tippe `/link` und drück Enter. Dann öffnet sich dasselbe Fenster wie mit `Mod+
 ## Link als Vorschau
 <!-- deckt: befehl:bearbeiten.linkVorschau, format:Linkvorschau -->
 
+<!-- ausgabe: pro -->
 Wenn ein Link allein in seinem Absatz steht, kann MarkdownCraft darunter eine Karte mit einer Vorschau zeigen. Bei einer Adresse zeigt die Karte Titel, Beschreibung, Bild und Domain der Webseite. Bei einer Seite im Bereich zeigt sie Titel, Ort und die ersten Zeilen. So siehst du schon vorher, was hinter dem Link steckt.
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+Wenn ein Link auf eine Seite im Bereich allein in seinem Absatz steht, kann MarkdownCraft darunter eine Karte mit einer Vorschau zeigen. Die Karte zeigt Titel, Ort und die ersten Zeilen der Seite. So siehst du schon vorher, was hinter dem Link steckt.
+<!-- /ausgabe -->
 
 Fahr mit der Maus über den Link und klick in der kleinen Leiste beziehungsweise in der Vorschaukarte auf das Zeitungssymbol "Als Vorschau zeigen". Du kannst auch den Cursor in den Absatz setzen und in den Befehlen (`Mod+Shift+P`) "Link als Vorschau ein/aus" wählen. Genauso schaltest du die Vorschau wieder aus, oder du klickst auf das Auge an der Karte. Mit `Mod+Z` nimmst du das Umschalten zurück.
 
+<!-- ausgabe: pro -->
 ```markdown
 [Bericht](https://beispiel.de/bericht) <!-- kt:vorschau -->
 
 [[Projekte/Alpha]] <!-- kt:vorschau -->
 ```
+<!-- /ausgabe -->
+<!-- ausgabe: basic -->
+```markdown
+[[Projekte/Alpha]] <!-- kt:vorschau -->
+```
+<!-- /ausgabe -->
 
 <!-- ausgabe: pro -->
 - Titel, Beschreibung und Bild holt der Sync-Dienst einmal und speichert sie im Bereich unter `.klartext/vorschau/`. Die Karte zeigt nur diese gespeicherte Vorschau, die Webseite selbst wird nie geladen.
 <!-- /ausgabe -->
 - Steht der Cursor im Link, kommst du mit Tab auch zur Karte und zu ihren Tasten. Enter auf der Karte öffnet den Link.
-- Mit "Aktualisieren" an der Karte holst du die Vorschau neu. Seiten im Bereich brauchen das nicht, ihre Vorschau ist immer aktuell.
 <!-- ausgabe: pro -->
+- Mit "Aktualisieren" an der Karte holst du die Vorschau neu. Seiten im Bereich brauchen das nicht, ihre Vorschau ist immer aktuell.
 - Ohne Sync-Dienst, also im Speicher des Browsers und in Ordnern auf dem Rechner, gibt es die Vorschau nur für Seiten im Bereich. Vorschauen, die schon gespeichert sind, erscheinen trotzdem.
 <!-- /ausgabe -->
 - Mit einem Klick auf die Karte öffnest du den Link.

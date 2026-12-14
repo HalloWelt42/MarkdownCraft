@@ -7,14 +7,16 @@ import { Gesten, istHandBeruehrung, type Absichten, type Zeiger } from '../src/h
 import { neuesBlatt, type Strich } from '../src/handschrift/modell';
 import { befehlEntfernen, befehlHinzu, befehlPapier, Verlauf } from '../src/handschrift/verlauf';
 import { radiererTrifft } from '../src/handschrift/geometrie';
+import { papierAusDatei } from '../src/handschrift/papier/papier';
 
 type Aufruf = [keyof Absichten, ...unknown[]];
 
 function aufbau(einstellung = { lesen: false, mausZeichnet: false }) {
   const aufrufe: Aufruf[] = [];
-  // `greifen` fragt nur (greift der Finger eine gewählte Form?): hier nie, damit Finger rollen.
+  // `greifen` und `hilfeGreifen` fragen nur (greift der Finger eine gewählte Form, ein Lineal?): hier nie, damit Finger rollen.
   const absicht = new Proxy({} as Absichten, {
-    get: (_z, name: string) => (name === 'greifen' ? () => false : (...args: unknown[]) => aufrufe.push([name as keyof Absichten, ...args])),
+    get: (_z, name: string) =>
+      name === 'greifen' || name === 'hilfeGreifen' ? () => false : (...args: unknown[]) => aufrufe.push([name as keyof Absichten, ...args]),
   });
   const gesten = new Gesten(absicht, einstellung);
   const namen = () => aufrufe.map((a) => a[0]);
@@ -51,7 +53,7 @@ describe('Gesten: wer zeichnet', () => {
 
   it('Handballen (große Fläche) zeichnet und rollt nie', () => {
     const { gesten, namen } = aufbau();
-    expect(gesten.runter(z('finger', 7, 300, 300, { breite: 60, hoehe: 45 }))).toBe(false);
+    expect(gesten.runter(z('finger', 7, 300, 300, { breite: 120, hoehe: 90 }))).toBe(false);
     gesten.bewegt(z('finger', 7, 300, 380));
     gesten.hoch(z('finger', 7, 300, 380));
     expect(namen()).toEqual([]);
@@ -170,13 +172,13 @@ describe('Befehle und Rückgängig', () => {
     v.ausfuehren(b, befehlHinzu([strich('a', 50)]));
     v.ausfuehren(b, befehlHinzu([strich('b', 80)]));
     v.ausfuehren(b, befehlEntfernen(['a']));
-    v.ausfuehren(b, befehlPapier({ art: 'punktiert', zeilenhoehe: 56 }));
+    v.ausfuehren(b, befehlPapier(papierAusDatei({ art: 'punktiert', zeilenhoehe: 56 })));
     expect(b.striche.map((s) => s.id)).toEqual(['b']);
-    expect(b.papier.art).toBe('punktiert');
+    expect(b.papier.vorlage).toBe('punkte');
     v.rueckgaengig(b);
     v.rueckgaengig(b);
     expect(b.striche.map((s) => s.id)).toEqual(['a', 'b']);
-    expect(b.papier.art).toBe('liniert');
+    expect(b.papier.vorlage).toBe('liniert');
     v.wiederholen(b);
     expect(b.striche.map((s) => s.id)).toEqual(['b']);
     v.ausfuehren(b, befehlHinzu([strich('c', 90)]));
@@ -205,7 +207,9 @@ describe('Gegenprüfung: Hand und Verlassen', () => {
   it('die Hand löst keine Taste aus: Berührung beim Schreiben oder in Handgröße; Finger, Stift und Maus sonst schon', () => {
     expect(istHandBeruehrung({ art: 'finger', breite: 12, hoehe: 12 }, false)).toBe(false);
     expect(istHandBeruehrung({ art: 'finger', breite: 12, hoehe: 12 }, true)).toBe(true);
-    expect(istHandBeruehrung({ art: 'finger', breite: 70, hoehe: 30 }, false)).toBe(true);
+    expect(istHandBeruehrung({ art: 'finger', breite: 130, hoehe: 60 }, false)).toBe(true);
+    // Ein fest aufgesetzter Finger meldet unter iPadOS rund 40 bis 75 Pixel: noch kein Handballen.
+    expect(istHandBeruehrung({ art: 'finger', breite: 62, hoehe: 62 }, false)).toBe(false);
     expect(istHandBeruehrung({ art: 'stift', breite: 1, hoehe: 1 }, true)).toBe(false);
     expect(istHandBeruehrung({ art: 'maus', breite: 1, hoehe: 1 }, true)).toBe(false);
   });

@@ -35,6 +35,7 @@ import { arbeitsbereich as geteilterArbeitsbereich } from './arbeitsbereich.svel
 import { ereignisse as geteilteEreignisse, type EreignisBus, type KernEreignisse, type Umzug } from './ereignisse';
 import { anhangOrdnerVon } from './seitenbaum';
 import { findeLinks, istExtern, pfadKodieren, zielAufloesen } from './links';
+import { quelleErlaubt } from './extern';
 import { dateiName, dokumentArt, eindeutigerName, endung, liegtIn, ohneEndung, relativerPfad, verbinden, type DokumentArt } from './pfade';
 import { kuenftigeSeite, pfadNachHandlung, vonPfadBetroffen } from './seitenpfade';
 import { istHandschriftOrdner } from './handschrift';
@@ -941,7 +942,8 @@ export class DokumentKern implements DokumentDienstVoll {
   }
 
   async anzeigeUrl(verweis: string): Promise<string | null> {
-    if (istExtern(verweis) && !verweis.startsWith('#')) return verweis;
+    // Adressen von außen nur aus dem Netz oder als Data-Adresse eines Mediums, nie `javascript:`.
+    if (istExtern(verweis) && !verweis.startsWith('#')) return quelleErlaubt(verweis) ? verweis : null;
     const ziel = this.verweisAufloesen(verweis);
     if (ziel === 'entwurf') {
       const schluessel = entwurfSchluessel(verweis);

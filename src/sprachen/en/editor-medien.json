@@ -254,6 +254,7 @@
   "TEXTE_MEDIEN.einbettung.karte.ohneDienst": "You can only see the map as an image with the sync service. Use the link to go to the map.",
   "TEXTE_MEDIEN.einbettung.karte.nichtAbgelegt": "No image is saved for this map yet. Use the link to go to the map.",
   "TEXTE_MEDIEN.einbettung.karte.bildFehlt": "The saved image of the map is missing. Use the link to go to the map.",
+  "TEXTE_MEDIEN.einbettung.karte.nurLink": "Use the link to go to the map.",
   "TEXTE_MEDIEN.einbettung.karte.fehler": "The map image couldn't be fetched. Use the link to go to the map.",
   "TEXTE_MEDIEN.dateiname.skizze": "sketch",
   "TEXTE_MEDIEN.dateiname.zeichnung": "drawing",
