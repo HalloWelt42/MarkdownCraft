@@ -6,12 +6,14 @@
  * - Das Manifest nennt Basis, Start und Symbole unter der Basis (beim Entwickeln ausgeliefert, beim Bau geschrieben).
  * - `404.html` ist eine Kopie der Startseite: Pages gibt jede unbekannte Adresse an die App. Feste Adressen (Hilfe,
  *   Einstellungen) bekommen eine eigene Startseite, damit Pages dort mit 200 antwortet.
+ * - Liegen die Bausteine für öffentliche Seiten in `public/` (Teilen und Fußzeile, der Ablauf für GitHub Pages legt sie
+ *   vor dem Bau dazu), lädt die Startseite sie; dazu die Angaben für die Vorschau beim Teilen.
  * Läuft vor dem Vorrat ohne Netz (`vite-vorrat.ts`), damit dessen Prüfsummen das fertige Manifest sehen.
  *
  * Läuft in Node; die Node-Module werden über eine schmale eigene Schnittstelle angesprochen, weil das Projekt keine
  * Node-Typen einbindet.
  */
-import type { Plugin } from 'vite';
+import type { HtmlTagDescriptor, Plugin } from 'vite';
 
 interface DateiSystem {
   readFileSync(pfad: string, kodierung: 'utf-8'): string;
@@ -52,6 +54,24 @@ export function webStartseite(html: string, basis: string): string {
   return html.replace(/<base href="\/"\s*\/?>/, `<base href="${basis}" />`);
 }
 
+/** Bausteine für öffentliche Seiten, relativ zur Wurzel der App (auch im Vorrat ohne Netz, `vorrat/regeln.ts`). */
+export const BAUSTEINE_DATEI = 'oeffentlich/seite.js';
+
+/**
+ * Lädt die Bausteine unter der Basis und nennt Titel und Adresse für die Vorschau beim Teilen. Das Skript steht am Ende
+ * der Seite: Das Einstiegsskript der App bleibt das erste (`vorrat/vite-vorrat.ts`, `einstiegAus`).
+ */
+export function bausteineTags(basis: string, titel: string): HtmlTagDescriptor[] {
+  const projekt = basis.replaceAll('/', '');
+  const angabe = (property: string, content: string): HtmlTagDescriptor => ({ tag: 'meta', attrs: { property, content }, injectTo: 'head' });
+  return [
+    angabe('og:type', 'website'),
+    angabe('og:title', titel),
+    angabe('og:url', `https://hallowelt42.github.io${basis}`),
+    { tag: 'script', attrs: { type: 'module', src: `${basis}${BAUSTEINE_DATEI}?projekt=${projekt}&name=${projekt}` }, injectTo: 'body' },
+  ];
+}
+
 export function webAusgabe(o: WebOptionen): Plugin {
   let wurzel = '.';
   let ausgabe = 'dist';
@@ -67,7 +87,15 @@ export function webAusgabe(o: WebOptionen): Plugin {
       ausgabe = k.build.outDir;
       oeffentlich = k.publicDir;
     },
-    transformIndexHtml: (html) => webStartseite(html, o.basis),
+    transformIndexHtml: {
+      order: 'post',
+      async handler(html) {
+        const { fs, pfad } = await module();
+        const titel = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? '';
+        const tags = fs.existsSync(pfad.join(oeffentlich, BAUSTEINE_DATEI)) ? bausteineTags(o.basis, titel) : [];
+        return { html: webStartseite(html, o.basis), tags };
+      },
+    },
     configureServer(server) {
       server.middlewares.use(async (anfrage, antwort, weiter) => {
         if (((anfrage as { url?: string }).url ?? '').split('?')[0] !== `${o.basis}site.webmanifest`) return weiter();

@@ -20,6 +20,7 @@
 <script lang="ts">
   import { tastatur } from '../../kern/tastaturart';
   import { onMount } from 'svelte';
+  import { AUSGABE } from '$ausgabe';
   import { T } from '../../texte/huelle';
   import { wannText } from '../logik/text';
   import Lampe from '../bausteine/Lampe.svelte';
@@ -398,6 +399,7 @@
         <button class="kt-knopf flach" class:an={anzeige.dunkel} title={T.darstellung.schemata.dunkel} aria-label={T.darstellung.schemata.dunkel}
           aria-pressed={anzeige.dunkel} onclick={() => modus(true)}><i class="fa-solid fa-moon" aria-hidden="true"></i></button>
       </span>
+      {#if AUSGABE.art === 'basic'}<seiten-teilen></seiten-teilen>{/if}
     </div>
     {#if hinweiseOffen}
       <!-- Was nur erklärt und nichts tut: hier statt an den Tasten. -->
@@ -416,6 +418,7 @@
     {/if}
   </main>
   <p class="version kt-gedimmt" title={vorrat.fassung || undefined}>{T.einstellungen.version} {version}</p>
+  {#if AUSGABE.art === 'basic'}<seiten-fuss></seiten-fuss>{/if}
 </div>
 
 <style>
@@ -590,6 +593,10 @@
   .wahl { display: inline-flex; background: var(--kt-flaeche-hover); border-radius: 5px; padding: 3px; gap: 2px; align-self: center; }
   .wahl .kt-knopf { min-width: max(30px, var(--kt-tippziel)); justify-content: center; padding: 0 9px; }
   .wahl .kt-knopf.an { background: var(--kt-flaeche-inhalt); color: var(--kt-text); }
+  /* Bausteine der öffentlichen Seite (ausgabe/vite-web.ts), wie die Tasten daneben */
+  seiten-teilen { --seite-taste: max(32px, var(--kt-tippziel)); color: var(--kt-text-gedimmt); align-self: center; }
+  seiten-teilen:hover { color: var(--kt-text); }
+  seiten-fuss { flex: none; color: var(--kt-text-gedimmt); padding-bottom: env(safe-area-inset-bottom, 0px); }
   .hinweise {
     max-width: 34rem;
     margin: var(--kt-abstand-3) auto 0;

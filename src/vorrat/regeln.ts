@@ -86,6 +86,7 @@ export const PAKETE: readonly PaketRegel[] = [
       /^index\.html$/,
       /^assets\//,
       /^site\.webmanifest$/,
+      /^oeffentlich\/seite\.js$/,
       /^(favicon[^/]*|apple-touch-icon\.png|icon-(?!mac-)[^/]+\.png|symbol[^/]*\.svg)$/,
     ],
     // Altformate von Schriften (jeder heutige Browser nimmt WOFF2), Prüfstand und Bauhilfen.

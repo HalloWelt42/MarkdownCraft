@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { AUSGABE as BASIC } from '../src/ausgabe/basic';
 import { AUSGABE as PRO } from '../src/ausgabe/pro';
 import { einstellungsTabs } from '../src/ausgabe/schnittstelle';
-import { webManifest, webStartseite } from '../src/ausgabe/vite-web';
+import { BAUSTEINE_DATEI, bausteineTags, webManifest, webStartseite } from '../src/ausgabe/vite-web';
+import { paketVon } from '../src/vorrat/regeln';
+import { einstiegAus } from '../src/vorrat/vite-vorrat';
 import { AUSGABE } from '$ausgabe';
 import { ausgabeFiltern, hilfeFuerAusgabe } from '../src/oberflaeche/hilfe/logik';
 import { adresseBilden, adresseLesen, mitBasis, ohneBasis } from '../src/oberflaeche/logik/adresse';
@@ -98,5 +100,19 @@ describe('Bau für GitHub Pages', () => {
     const m = JSON.parse(webManifest(JSON.stringify({ id: '/', name: 'MarkdownCraft', start_url: '/', icons: [{ src: '/icon-192.png' }] }), '/MarkdownCraft/'));
     expect(m).toMatchObject({ id: '/MarkdownCraft/', start_url: '/MarkdownCraft/', scope: '/MarkdownCraft/', name: 'MarkdownCraft' });
     expect(m.icons[0].src).toBe('/MarkdownCraft/icon-192.png');
+  });
+});
+
+describe('Bausteine der öffentlichen Seite', () => {
+  it('lädt sie unter der Basis und nennt Titel und Adresse', () => {
+    const tags = bausteineTags('/Probe/', 'Titel');
+    expect(tags.at(-1)).toMatchObject({ attrs: { type: 'module', src: `/Probe/${BAUSTEINE_DATEI}?projekt=Probe&name=Probe` }, injectTo: 'body' });
+    expect(tags.map((t) => t.attrs?.content)).toEqual(expect.arrayContaining(['Titel', 'https://hallowelt42.github.io/Probe/']));
+  });
+
+  it('gehören zur Hülle ohne Netz, das Einstiegsskript bleibt das erste', () => {
+    expect(paketVon(BAUSTEINE_DATEI)?.name).toBe('huelle');
+    const html = `<head><script type="module" src="/Probe/assets/haupt-1.js"></script></head><body><script type="module" src="/Probe/${BAUSTEINE_DATEI}?projekt=Probe"></script></body>`;
+    expect(einstiegAus(html)).toBe('/Probe/assets/haupt-1.js');
   });
 });
