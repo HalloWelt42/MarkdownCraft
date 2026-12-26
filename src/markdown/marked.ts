@@ -9,7 +9,7 @@ import { Lexer, Marked, Tokenizer, type MarkedExtension, type MarkedOptions, typ
 import { backticksAb, codeBereiche } from './codebereich';
 import { linkMitCodeImText } from './linktext';
 import { listeMitTabulatoren } from './liste';
-import { imLauf, startImLauf } from './startsuche';
+import { imLauf, imLaufGemerkt, istVorwaerts, startImLauf } from './startsuche';
 
 export type Verweise = TokensList['links'];
 
@@ -23,8 +23,8 @@ export interface MarkedKern {
 
 export function erstelleMarkedKern(): MarkedKern {
   const instanz = new Marked({ gfm: true, breaks: false });
-  // Jede `start`-Funktion im Text sucht je Leselauf vorwärts (startsuche.ts), auch die von Erweiterungen, die sich
-  // später anmelden.
+  // Jede `start`-Funktion im Text und jede gekennzeichnete der Blockebene sucht je Leselauf vorwärts (startsuche.ts),
+  // auch die von Erweiterungen, die sich später anmelden.
   const anmelden = instanz.use.bind(instanz);
   instanz.use = (...erweiterungen) => anmelden(...erweiterungen.map(startsImLauf));
   instanz.use({ tokenizer: { del: nurDoppelteTilde, emStrong: betonungUmCode, link: linkMitCodeImText, list: listeMitTabulatoren } });
@@ -43,6 +43,11 @@ export function erstelleMarkedKern(): MarkedKern {
       tokenizer = tokenizerVon(this);
       this.regeln = mitEigenemVerdecken(tokenizer.rules);
       tokenizer.rules = this.regeln;
+    }
+    override blockTokens(src: string, tokens?: Token[], letzterAbsatzGekuerzt?: boolean): Token[];
+    override blockTokens(src: string, tokens?: TokensList, letzterAbsatzGekuerzt?: boolean): TokensList;
+    override blockTokens(src: string, tokens?: Token[], letzterAbsatzGekuerzt?: boolean): Token[] {
+      return imLauf(this, src, () => super.blockTokens(src, tokens, letzterAbsatzGekuerzt));
     }
     override inlineTokens(src: string, tokens?: Token[]): Token[] {
       // Der Tokenizer ist allen Lexern gemeinsam, jeder neue setzt ihm seine Regeln (wie marked `tokenizer.lexer`).
@@ -98,26 +103,31 @@ function mitEigenemVerdecken(regeln: Tokenizer['rules']): Tokenizer['rules'] {
  * Zeichen mit `++`, dann Links, Code und HTML, mit demselben Ergebnis. marked baut den Text dafür je maskiertem Zeichen
  * neu, ein Absatz mit vielen (`\$` an `\$`) kostete quadratisch. Ein Ersatz ist gleich lang und die Suche geht dahinter
  * weiter: In einem Zug ergibt sich dasselbe. Links, Code und HTML verdeckt es wie marked, denn deren Suche sieht das
- * Zeichen davor (`(?<!`)`).
+ * Zeichen davor (`(?<!`)`). Gesucht wird im unveränderten Text und das Ergebnis in Teilen gebaut: Hinter
+ * einem Treffer steht nie ein Backtick, die Suche dort sieht also dasselbe Zeichen davor.
  */
 function verdeckenNachholen(regeln: Tokenizer['rules']['inline'], text: string): string {
   // Regeln eines Lexers von marked selbst (etwa `marked.lexer`): Er hat schon verdeckt.
   if (!(regeln.anyPunctuation instanceof NurErsetzen) || !(regeln.blockSkip instanceof NurErsetzen)) return text;
-  let verdeckt = text.replace(regeln.anyPunctuation.ursprung, '++');
+  const verdeckt = text.replace(regeln.anyPunctuation.ursprung, '++');
   const suche = new RegExp(regeln.blockSkip.ursprung.source, regeln.blockSkip.ursprung.flags);
+  const teile: string[] = [];
+  let bis = 0;
   for (let treffer = suche.exec(verdeckt); treffer; treffer = suche.exec(verdeckt)) {
     const davor = treffer[2] ? treffer[2].length : 0;
-    verdeckt = verdeckt.slice(0, treffer.index + davor) + '[' + 'a'.repeat(treffer[0].length - davor - 2) + ']' + verdeckt.slice(suche.lastIndex);
+    teile.push(verdeckt.slice(bis, treffer.index + davor), '[' + 'a'.repeat(treffer[0].length - davor - 2) + ']');
+    bis = suche.lastIndex;
   }
-  return verdeckt;
+  teile.push(verdeckt.slice(bis));
+  return teile.join('');
 }
 
-/** Erweiterung mit Tokenizern im Text, deren `start` je Leselauf vorwärts sucht (`startImLauf`). */
+/** Erweiterung, deren `start`-Funktionen je Leselauf vorwärts suchen (`startImLauf`): im Text alle, bei Blöcken die gekennzeichneten. */
 function startsImLauf<P, R>(erweiterung: MarkedExtension<P, R>): MarkedExtension<P, R> {
   if (!erweiterung.extensions) return erweiterung;
   return {
     ...erweiterung,
-    extensions: erweiterung.extensions.map((e) => ('level' in e && e.level === 'inline' && e.start ? { ...e, start: startImLauf(e.start) } : e)),
+    extensions: erweiterung.extensions.map((e) => ('level' in e && e.start && (e.level === 'inline' || istVorwaerts(e.start)) ? { ...e, start: startImLauf(e.start) } : e)),
   };
 }
 
@@ -129,17 +139,42 @@ function startsImLauf<P, R>(erweiterung: MarkedExtension<P, R>): MarkedExtension
  * schloss so die Auszeichnung (`*`` *` ``*`), und vom Ende eines Codes mit Backtick (`` ``a`b`` ``) oder mit
  * Rückstrich am Ende (`` `C:\` ``) bis zum nächsten Backtick galt alles als Code. Ohne Backtick in `src` bleibt es bei
  * marked.
+ *
+ * marked fragt bei jedem Begrenzer mit dem ganzen Rest der Zeile. Neu verdeckt für jeden kostete ein langer Absatz
+ * quadratisch (2 MB in einer Zeile: Minuten). Darum wird einmal je Leselauf die ganze Zeile verdeckt, und
+ * jede Frage bekommt deren Ende ab `src`. Das ist dasselbe, denn jede Regel liest von ihrer Fundstelle an vorwärts und
+ * `src` beginnt mit dem Begrenzer, wo keine beginnt. Liegt er im ganzen Text in verdecktem Bereich (so liest marked
+ * nicht, aber sicher ist sicher), wird für `src` allein verdeckt.
  */
 function begrenzerSuchtext(this: Tokenizer, src: string, maskiert: string): string {
-  if (!src.includes('`')) return maskiert;
-  const regeln = this.rules.inline;
   const verweise = Object.keys(this.lexer.tokens.links ?? {});
-  let text = src;
-  const verweisMaske = (t: RegExpExecArray) => (verweise.includes(t[0].slice(t[0].lastIndexOf('[') + 1, -1)) ? klammerMaske(t[0]) : t[0]);
-  if (verweise.length) text = verdecken(text, regeln.reflinkSearch, verweisMaske);
+  const regeln = this.rules.inline;
+  const ganz = imLaufGemerkt(this.lexer, src, GANZE_ZEILE, (zeile) => ({
+    text: zeile.includes('`') ? suchtextVerdeckt(regeln, verweise, zeile) : null,
+    letzterBacktick: zeile.lastIndexOf('`'),
+  }));
+  if (ganz) {
+    if (!ganz.wert.text || ganz.wert.letzterBacktick < ganz.ab) return maskiert;
+    if (ganz.wert.text[ganz.ab] === src[0]) return ganz.wert.text.slice(ganz.ab);
+  }
+  return src.includes('`') ? suchtextVerdeckt(regeln, verweise, src) : maskiert;
+}
+
+const GANZE_ZEILE = Symbol('begrenzerSuchtext');
+
+/** Verdeckt `text` für die Suche nach Begrenzern (`begrenzerSuchtext`); in einem Durchgang je Regel, gleich lang. */
+export function suchtextVerdeckt(regeln: Tokenizer['rules']['inline'], verweise: readonly string[], text: string): string {
+  const bekannt = new Set(verweise);
+  if (bekannt.size) text = verdecken(text, regeln.reflinkSearch, (t) => (bekannt.has(t[0].slice(t[0].lastIndexOf('[') + 1, -1)) ? klammerMaske(t[0]) : t[0]));
   // Der Inhalt jedes Codes verdeckt; die Zäune bleiben, für die Begrenzer daneben Satzzeichen wie bei marked die Klammern.
-  for (const { inhaltAnfang: von, inhaltEnde: bis } of codeBereiche(text)) text = text.slice(0, von) + 'a'.repeat(bis - von) + text.slice(bis);
-  text = verdecken(text, regeln.anyPunctuation, () => '++');
+  const teile: string[] = [];
+  let bis = 0;
+  for (const code of codeBereiche(text)) {
+    teile.push(text.slice(bis, code.inhaltAnfang), 'a'.repeat(code.inhaltEnde - code.inhaltAnfang));
+    bis = code.inhaltEnde;
+  }
+  teile.push(text.slice(bis));
+  text = verdecken(teile.join(''), regeln.anyPunctuation, () => '++');
   return linksUndHtmlVerdecken(text, regeln.blockSkip);
 }
 
@@ -147,22 +182,43 @@ function begrenzerSuchtext(this: Tokenizer, src: string, maskiert: string): stri
  * Verdeckt Links und HTML wie marked (`blockSkip`), Code nicht mehr: Er ist schon verdeckt, und jeder Backtick außerhalb
  * ist Text. marked fände dort sonst Code, wo keiner ist: Steht ein maskierter Backtick vor weiteren, wird er zu `++`,
  * die übrigen ergeben einen kürzeren Zaun. Ein Treffer, der mit einem Backtick beginnt, ist Code; nach dessen Zaun geht
- * die Suche weiter.
+ * die Suche weiter. Gesucht wird im unveränderten Text: Ein Ersatz endet nie mit einem Backtick, auf den allein die
+ * Regel davor schaut.
  */
 function linksUndHtmlVerdecken(text: string, regel: RegExp): string {
   const suche = new RegExp(regel.source, regel.flags);
+  const teile: string[] = [];
+  let bis = 0;
   for (let treffer = suche.exec(text); treffer; treffer = suche.exec(text)) {
-    if (treffer[0].startsWith('`')) suche.lastIndex = treffer.index + backticksAb(text, treffer.index);
-    else text = text.slice(0, treffer.index) + klammerMaske(treffer[0]) + text.slice(suche.lastIndex);
+    if (treffer[0].startsWith('`')) {
+      suche.lastIndex = treffer.index + backticksAb(text, treffer.index);
+    } else {
+      teile.push(text.slice(bis, treffer.index), klammerMaske(treffer[0]));
+      bis = suche.lastIndex;
+    }
   }
-  return text;
+  teile.push(text.slice(bis));
+  return teile.join('');
 }
 
-/** Ersetzt jeden Treffer von `regel` in `text`, von vorn im schon ersetzten Text wie bei marked; gleich lang. */
+/**
+ * Ersetzt jeden Treffer von `regel` in `text` gleich lang. marked sucht im schon ersetzten Text weiter; das ergibt
+ * dasselbe, denn diese Regeln lesen nur ab der Fundstelle vorwärts.
+ */
 function verdecken(text: string, regel: RegExp, ersatz: (treffer: RegExpExecArray) => string): string {
   const suche = new RegExp(regel.source, regel.flags);
-  for (let treffer = suche.exec(text); treffer; treffer = suche.exec(text)) text = text.slice(0, treffer.index) + ersatz(treffer) + text.slice(suche.lastIndex);
-  return text;
+  const teile: string[] = [];
+  let bis = 0;
+  for (let treffer = suche.exec(text); treffer; treffer = suche.exec(text)) {
+    if (!treffer[0]) {
+      suche.lastIndex++;
+      continue;
+    }
+    teile.push(text.slice(bis, treffer.index), ersatz(treffer));
+    bis = suche.lastIndex;
+  }
+  teile.push(text.slice(bis));
+  return teile.join('');
 }
 
 const klammerMaske = (treffer: string) => `[${'a'.repeat(treffer.length - 2)}]`;

@@ -27,15 +27,23 @@ import { handschriftAusDatei, HANDSCHRIFT_ENDUNG, SONDER } from './logik/adresse
 import { vorschauText } from './logik/text';
 import { anzeige, beiSchemaWechsel } from './zustand/anzeige.svelte';
 import { melden } from './zustand/meldungen.svelte';
-import { dienstkarteWaehlen } from './zustand/dialoge.svelte';
-import { abschnittZeigen, begriffAnlegen, elternVon, handschriftOeffnen, knotenOeffnen, linkZielOeffnen, seiteOeffnen } from './dienste/aktionen';
+import { dienstkarteWaehlen, textstellenWaehlen } from './zustand/dialoge.svelte';
+import { abschnittZeigen, begriffAnlegen, begriffZeigen, elternVon, handschriftOeffnen, tonnotizenOeffnen, knotenOeffnen, linkZielOeffnen, seiteOeffnen } from './dienste/aktionen';
+import { mappeAnzeige, weiterleitungsZiel, zielArt } from './logik/begriffe';
+import { gleicherBegriff } from '../kern/begriffe/tabelle';
+import type { BegriffVorschau } from '../editor/vertrag';
+import type { BegriffKennung } from '../kern/vertrag';
 import { begriffeDienst, zielAufloesen as wikiZielAufloesen } from './dienste/begriffe.svelte';
 import { abschnitteSofort, seitenText } from './dienste/seitentexte';
 import { mitgelieferteZeichnung } from './tauri/zeichnung';
 import { vorschauAblage } from './dienste/vorschauen';
 import { handschriftAnbindung } from './dienste/handschrift-block';
+import { tonnotizAnbindung } from './tonnotizen/editor';
+import { tonnotizKennung } from '../tonnotizen/modell';
 import { formelStift } from './dienste/formel-stift.svelte';
 import { netzbildAnbindung } from './dienste/netzbild.svelte';
+import { dienstbildAnbindung } from './dienste/dienstbild';
+import { SPRACHDIENSTE_MOEGLICH, sprachAnbindung } from './dienste/sprachdienst.svelte';
 import { istTelefon } from './schreibseite/geraet';
 import { AUSGABE } from '$ausgabe';
 import { inNeuemTab, tabsAn } from './dienste/tabs.svelte';
@@ -77,9 +85,11 @@ function linkOeffnen(href: string, optionen: LinkOeffnen = {}): void {
   const seiteZeigen = (pfad: RelPfad, anker?: string) => (optionen.neuerTab ? inNeuemTab(pfad, anker) : seiteOeffnen(pfad, anker));
   if (href.startsWith('#')) return abschnittZeigen(entschluesselt(href.slice(1)));
   if (href.startsWith(`${SONDER.handschrift}/`)) {
-    linkZielOeffnen(wikiZielAufloesen(entschluesselt(href)), seiteZeigen);
+    linkZielOeffnen(wikiZielAufloesen(entschluesselt(href), seitenPfad()), seiteZeigen);
     return;
   }
+  const tonnotiz = tonnotizKennung(href);
+  if (tonnotiz) return void tonnotizenOeffnen({ id: tonnotiz });
   if (istExtern(href)) return void externOeffnen(href);
   const seite = seitenPfad() ?? '';
   const direkt = zielAufloesen(seite, href);
@@ -92,14 +102,30 @@ function linkOeffnen(href: string, optionen: LinkOeffnen = {}): void {
   if (direkt && istHandschrift(direkt.pfad)) return void handschriftOeffnen(handschriftAusDatei(direkt.pfad));
   // Kein Pfad im Bereich: als Wiki-Ziel nach FORMAT.md (Begriffe, Titel, Pfad), zuletzt nach Dateiname.
   const text = entschluesselt(href);
-  if (linkZielOeffnen(wikiZielAufloesen(text), seiteZeigen)) return;
+  if (linkZielOeffnen(wikiZielAufloesen(text, seitenPfad()), seiteZeigen)) return;
   const ziel = wikiAufloesen(text, seitenPfade());
   if (ziel && arbeitsbereich.knoten(ziel.pfad)) void seiteZeigen(ziel.pfad, ziel.anker);
   else melden(T.meldung.linkFehlt(entschluesselt(href.split('#')[0])), 'fehler');
 }
 
+/** Angaben zu einem Begriff für die Karte eines Links, der über ihn auflöst (Entwurf Begriffe 01). */
+function begriffVorschau(k: BegriffKennung): BegriffVorschau | null {
+  const b = begriffeDienst.liste().find((x) => gleicherBegriff(x, k));
+  if (!b) return null;
+  const mappe = b.mappe ? mappeAnzeige(b.mappe, (pfad) => arbeitsbereich.knoten(pfad)?.titel) : '';
+  const ziel = zielArt(b.ziel) === 'weiterleitung' ? T.begriffe.zielWeiterleitung(weiterleitungsZiel(b.ziel)) : b.ziel;
+  return {
+    name: b.name,
+    herkunft: mappe ? T.begriffe.herkunftMappe(mappe) : T.begriffe.herkunftBereich,
+    inMappe: !!mappe,
+    beschreibung: b.beschreibung,
+    ziel,
+    kennung: { name: b.name, mappe: b.mappe },
+  };
+}
+
 async function seitenVorschau(ziel: string): Promise<{ titel: string; ort: string; text: string; bild?: string } | null> {
-  const z = wikiZielAufloesen(ziel);
+  const z = wikiZielAufloesen(ziel, seitenPfad());
   // Eine Handschrift-Notiz löst wie eine Seite auf (Titel, Pfad); ihre Vorschau ist das Bild, nie der SVG-Text.
   if (z.art === 'seite' && istHandschrift(z.pfad)) {
     return handschriftVorschau(z.pfad, arbeitsbereich.knoten(z.pfad)?.titel, ortVon(z.pfad));
@@ -177,11 +203,12 @@ const dienstkarten: DienstkartenAnbindung = {
     return anbindung && vorschauen.kannHolen('seite', adresse) ? { dienst: anbindung.id, name: anbindung.name } : null;
   },
   waehlen: dienstkarteWaehlen,
+  bilder: dienstbildAnbindung,
 };
 
 /** Begriffe beim Schreiben erkennen (Einstellung "Links vorschlagen"). */
 function begriffeErkennen(text: string): { start: number; ende: number; ziel: string }[] {
-  return einstellungen.linkVorschlaege ? begriffeDienst.erkennen(text) : [];
+  return einstellungen.linkVorschlaege ? begriffeDienst.erkennen(text, seitenPfad()) : [];
 }
 
 export const editorKontext: EditorKontext = {
@@ -246,9 +273,13 @@ export const editorKontext: EditorKontext = {
   zeichnungMitgeliefert: () => mitgelieferteZeichnung(),
   svgBlockBisBytes: () => einstellungen.svgBlockBisBytes,
 
-  linkAufloesen: wikiZielAufloesen,
+  linkAufloesen: (ziel: string) => wikiZielAufloesen(ziel, seitenPfad()),
 
   seitenVorschau,
+
+  begriffVorschau,
+
+  begriffZeigen: (b: BegriffKennung) => void begriffZeigen(b),
 
   abschnitte: abschnitteSofort,
 
@@ -261,6 +292,9 @@ export const editorKontext: EditorKontext = {
   vorschauen,
 
   handschrift: handschriftAnbindung,
+
+  /** Tonnotizen aus der Vertonung; ob sie gerade erreichbar sind, sagt die Anbindung selbst. */
+  tonnotizen: AUSGABE.faehigkeiten.anbindungen ? tonnotizAnbindung : undefined,
 
   /**
    * Stift in der Formel-Werkstatt; ein Telefon hat keinen Stift. Was eine Anbindung braucht (Stift, Bilder
@@ -277,6 +311,12 @@ export const editorKontext: EditorKontext = {
   netzbild: AUSGABE.faehigkeiten.anbindungen ? netzbildAnbindung : undefined,
 
   dienstkarten: AUSGABE.faehigkeiten.anbindungen ? dienstkarten : undefined,
+
+  /** Textstellen aus BücherFreunde; ob sie gerade erreichbar sind, sagt die Anbindung selbst. */
+  textstellen: AUSGABE.faehigkeiten.anbindungen ? { bereit: () => anbindungen.kannTextstellen(), waehlen: textstellenWaehlen } : undefined,
+
+  /** Übersetzen und Vorlesen; ob es gerade geht, sagt die Anbindung selbst. */
+  sprache: SPRACHDIENSTE_MOEGLICH ? sprachAnbindung : undefined,
 
   /**
    * Klappzustand der offenen Seite in diesem Browser bzw. dieser App; Entwürfe ohne Ort nur für die Sitzung.

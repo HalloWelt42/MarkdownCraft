@@ -12,6 +12,7 @@
  * `verlauf.ts`). Inhalt, der auf einer späteren Seite beginnt (von einem anderen Gerät, aus einem Import), lässt die
  * Seitenzahl so weit steigen, dass er zu sehen ist (`noetigeHoehe`).
  */
+import { blattHoehe } from './buchseite';
 import { formRahmen } from './formen/geometrie';
 import type { Form } from './formen/modell';
 import { halbeStrichbreite, neueKennung, rahmenVon, strichGestuft, type Blatt, type Punkt, type Rahmen, type Strich } from './modell';
@@ -76,7 +77,9 @@ function seiteVon(r: Rahmen, h: number): number {
  * geschrieben, rundet die Höhe auf volle Seiten; ein Strich, der unten über die letzte Seite rutscht, fügt keine an.
  * Eine Seite eines Hefts behält ihre Höhe.
  */
-export function noetigeHoehe(b: Pick<Blatt, 'fest' | 'hoehe'>, striche: readonly Strich[], formen: readonly Form[] = []): number {
+export function noetigeHoehe(b: Pick<Blatt, 'fest' | 'hoehe' | 'buch'>, striche: readonly Strich[], formen: readonly Form[] = []): number {
+  // Eine Buchseite ist so hoch wie die Seite, tiefer nur, wo ein Zettel unten hinausragt.
+  if (b.buch) return blattHoehe(b.buch);
   if (b.fest) return b.hoehe;
   const h = seitenHoehe(b);
   let unten = 0;

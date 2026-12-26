@@ -8,6 +8,7 @@ import { dokumente } from '../../kern/dokument.svelte';
 import { netz } from '../../kern/netz.svelte';
 import { ohneOrtVon } from '../../kern/ohne-ort.svelte';
 import { vorrat } from '../../vorrat/anschluss.svelte';
+import { speicherRegister } from '../dienste/ablage';
 import { speicherwahl } from '../dienste/speicherwahl.svelte';
 import { bereichsOrtName } from '../dienste/speicherorte';
 import { umbauStand } from '../dienste/umbauten.svelte';
@@ -25,7 +26,7 @@ export function aktuelleSpeicherAnzeige(jetzt: number = Date.now()): SpeicherAnz
     wahl: umbauStand.zuKlaeren > 0 && dok.pfad !== undefined && !!umbauVon(bereich)?.wartetAufWahl(dok.pfad),
     automatisch: dokumente.automatisch(),
     ohneOrt: ohneOrtVon(bereich),
-    ortName: bereich ? bereichsOrtName(bereich, speicherwahl.spalten.map((s) => s.eintrag)) : '',
+    ortName: bereich ? bereichsOrtName(bereich, [...speicherwahl.spalten.map((s) => s.eintrag), ...speicherRegister.liste()]) : '',
     jetzt,
   });
 }

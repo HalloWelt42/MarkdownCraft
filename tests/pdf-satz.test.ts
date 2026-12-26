@@ -13,12 +13,14 @@ import { SEITENBILD_VORGABE } from '../src/kern/seitenbild';
 import { pdfGestaltung, satzSeite } from '../src/pdf/gestaltung';
 import type { Block, Druckdokument } from '../src/pdf/modell';
 import { DOKUMENTDATEI, HAUPTDATEI, satzpaket } from '../src/pdf/satzpaket';
+import { handschriftAufbereiten } from '../src/pdf/handschrift';
+import { neuesBlatt, strichGestuft, type Blatt } from '../src/handschrift/modell';
 
 const VORLAGE = readFileSync('src/pdf/vorlage/markdowncraft.typ', 'utf-8');
 
 /** Alle Arten des Modells (Block und Inhalt); jede muss die Vorlage setzen. */
 const ARTEN = ['text', 'umbruch', 'link', 'fussnote', 'status', 'formel', 'bild', 'absatz', 'ueberschrift', 'liste', 'zitat', 'hinweis',
-  'aufklapper', 'spalten', 'code', 'tabelle', 'abbildung', 'verzeichnis', 'trennlinie', 'seitenumbruch', 'quelltext', 'platzhalter'];
+  'aufklapper', 'spalten', 'code', 'tabelle', 'abbildung', 'verzeichnis', 'trennlinie', 'seitenumbruch', 'vollseite', 'quelltext', 'platzhalter'];
 
 function absatz(text: string): Block {
   return { art: 'absatz', ausrichtung: null, inhalt: [{ art: 'text', text }] };
@@ -100,6 +102,32 @@ async function schriften(): Promise<Uint8Array[]> {
   ];
 }
 
+/** Der echte Satzkern mit den mitgelieferten Schriften, barrierefrei (PDF/UA-1 mit Struktur). */
+async function satzkern() {
+  const daten = await schriften();
+  const kern = createTypstCompiler();
+    const lader = Object.assign(async (_: unknown, k: { builder: { add_raw_font(d: Uint8Array): Promise<void> } }) => {
+      for (const d of daten) await k.builder.add_raw_font(d);
+    }, { _kind: 'fontLoader', _preloadRemoteFontOptions: { assets: false } });
+    const normen = async (_: unknown, k: { builder: { set_pdf_opts(o: object): void } }) => k.builder.set_pdf_opts({ pdf_standard: 'ua-1', pdf_tags: true });
+  await kern.init({
+    getModule: () => readFileSync('node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm'),
+    beforeBuild: [lader as never, normen as never],
+  });
+  return kern;
+}
+
+/** Setzt ein Satzpaket und liefert das PDF; Meldungen des Satzes lassen den Test scheitern. */
+async function setzen(kern: Awaited<ReturnType<typeof satzkern>>, dokument: Druckdokument, anhaenge: ReadonlyMap<string, Uint8Array>): Promise<Uint8Array> {
+  for (const [pfad, inhalt] of satzpaket(dokument, anhaenge)) {
+    if (pfad === HAUPTDATEI) kern.addSource(pfad, String(inhalt));
+    else kern.mapShadow(pfad, typeof inhalt === 'string' ? new TextEncoder().encode(inhalt) : inhalt);
+  }
+  const ergebnis = await kern.compile({ mainFilePath: HAUPTDATEI, format: 1, diagnostics: 'full' });
+  expect(ergebnis.diagnostics ?? []).toEqual([]);
+  return ergebnis.result as Uint8Array;
+}
+
 /** Text jeder Seite (pdf.js), Zeilen zusammengefügt. */
 async function seitenTexte(pdf: Uint8Array): Promise<string[]> {
   const dok = await getDocument({ data: pdf.slice(), useSystemFonts: false }).promise;
@@ -117,16 +145,7 @@ describe('Vorlage des PDF', () => {
   });
 
   it('setzt ein Dokument mit allen Arten barrierefrei (PDF/UA-1, Struktur), ohne Vorgaben aus dem Netz', async () => {
-    const daten = await schriften();
-    const kern = createTypstCompiler();
-    const lader = Object.assign(async (_: unknown, k: { builder: { add_raw_font(d: Uint8Array): Promise<void> } }) => {
-      for (const d of daten) await k.builder.add_raw_font(d);
-    }, { _kind: 'fontLoader', _preloadRemoteFontOptions: { assets: false } });
-    const normen = async (_: unknown, k: { builder: { set_pdf_opts(o: object): void } }) => k.builder.set_pdf_opts({ pdf_standard: 'ua-1', pdf_tags: true });
-    await kern.init({
-      getModule: () => readFileSync('node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm'),
-      beforeBuild: [lader as never, normen as never],
-    });
+    const kern = await satzkern();
     const anhaenge = new Map([
       ['/bilder/1.svg', SVG],
       ['/formeln/1.typ', new TextEncoder().encode('#set math.equation(alt: "Formel: x^2");$x^2$')],
@@ -159,5 +178,35 @@ describe('Vorlage des PDF', () => {
     expect(seiten[0]).toMatch(/Begriffe/);
     // Karte aus einem Dienst: Titel und Adresse unter dem Bild.
     expect(seiten.join('')).toMatch(/Vortrag\s*https:\/\/tube\.example\.org\/watch\/abc/);
+  }, 60_000);
+
+  it('setzt Handschrift je Blattseite als eigene Seite in ihrem Verhältnis, ohne Titelseite', async () => {
+    const kern = await satzkern();
+    const blatt = (hoehe: number): Blatt => ({ ...neuesBlatt(), hoehe, striche: [strichGestuft({
+      id: 's', werkzeug: 'fueller', farbe: 'farbe-blau', staerke: 3.5, beginn: 1_765_000_000_000, ohneDruck: false,
+      punkte: [{ x: 100, y: 100, t: 0, druck: 0.5, azimut: 0, hoehe: 1 }, { x: 300, y: 1500, t: 16, druck: 0.5, azimut: 0, hoehe: 1 }],
+    })] });
+    const heftseite: Blatt = { ...neuesBlatt(), breite: 1200, hoehe: 800, fest: true };
+    const { auftrag } = handschriftAufbereiten({
+      blaetter: [{ blatt: blatt(2400), titel: 'Skizze' }, { blatt: heftseite, titel: 'Quer' }],
+      meta: { titel: 'Stapel', autoren: [], schlagwoerter: [], beschreibung: null, sprache: 'de' },
+      seitenbild: SEITENBILD_VORGABE,
+      schriftart: 'sans',
+      zaehlung: 'je-blatt',
+    });
+    const pdf = await setzen(kern, auftrag.dokument, auftrag.anhaenge);
+    const text = new TextDecoder('latin1').decode(pdf);
+    expect(text).toMatch(/pdfuaid:part>1</);
+    expect(text).toContain('/Alt(Skizze, Seite 1 von 2)');
+    expect(text).toContain('/Alt(Quer, Seite 1 von 1)');
+    const dok = await getDocument({ data: pdf.slice(), useSystemFonts: false }).promise;
+    expect(dok.numPages).toBe(3);
+    const mm = async (i: number) => {
+      const v = (await dok.getPage(i)).getViewport({ scale: 1 });
+      return [Math.round((v.width * 25.4) / 72), Math.round((v.height * 25.4) / 72)];
+    };
+    expect(await mm(1)).toEqual([198, 297]);
+    expect(await mm(2)).toEqual([198, 297]);
+    expect(await mm(3)).toEqual([297, 198]);
   }, 60_000);
 });

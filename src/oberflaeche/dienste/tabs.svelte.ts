@@ -31,6 +31,7 @@ import { melden } from '../zustand/meldungen.svelte';
 import { einzelModus } from '../zustand/modus';
 import { istTelefon } from '../schreibseite/geraet';
 import { nachfolgerAnmelden, oeffnetAlsSeite, seiteOeffnen, sichtbareSeite } from './aktionen';
+import { sitzung } from '../zustand/sitzung.svelte';
 import { freigeben } from './verlassen';
 
 const schluessel = (bereichId: string) => `klartext.tabs.${bereichId}`;
@@ -111,7 +112,7 @@ function seitenWegMelden(pfade: RelPfad[]): void {
 
 /** Die offene Seite, wenn sie zum Bereich `bereichId` gehört (das Dokument gehört immer zum offenen Bereich). */
 function offeneSeiteIn(bereichId: string): RelPfad | undefined {
-  return arbeitsbereich.zustand.bereich?.id === bereichId ? dokumente.zustand.aktuell?.pfad : undefined;
+  return arbeitsbereich.zustand.bereich?.id === bereichId ? offenerPfad() : undefined;
 }
 
 /** Öffnet der Pfad eine Seite des Baums (und nicht etwa ein Heft)? */
@@ -158,6 +159,12 @@ export async function inNeuemTab(pfad: RelPfad, anker?: string): Promise<boolean
   return ok;
 }
 
+/** Pfad der offenen Seite, auch hinter einer Sonderansicht, oder der sehr großen Datei in Ausschnitten. */
+function offenerPfad(): RelPfad | undefined {
+  const sonder = sitzung.sonderansicht;
+  return sonder?.art === 'grosseDatei' ? sonder.pfad : dokumente.zustand.aktuell?.pfad;
+}
+
 export async function tabWaehlen(pfad: RelPfad): Promise<void> {
   const ok = await seiteOeffnen(pfad);
   // Die Seite gibt es nicht mehr (etwa außerhalb gelöscht): Ihr Tab geht.
@@ -172,6 +179,14 @@ export async function tabWaehlen(pfad: RelPfad): Promise<void> {
  * und damit ihren Tab um.
  */
 export async function tabSchliessen(pfad: RelPfad): Promise<void> {
+  // Eine sehr große Datei in Ausschnitten ist kein offenes Dokument: Es gibt nichts zu sichern.
+  if (sitzung.sonderansicht?.art === 'grosseDatei' && sitzung.sonderansicht.pfad === pfad) {
+    const { naechster, stand } = ohne(tabs.stand, pfad);
+    if (naechster && !(await seiteOeffnen(naechster))) return;
+    if (!naechster) sitzung.sonderansicht = null;
+    tabs.setzen(naechster ? ohne(tabs.stand, pfad).stand : { ...stand, aktiv: null });
+    return;
+  }
   if (dokumente.zustand.aktuell?.pfad !== pfad) {
     tabs.setzen(ohne(tabs.stand, pfad).stand);
     return;
@@ -224,7 +239,7 @@ export function tabsAnbinden(): () => void {
       untrack(() => tabs.binden(id));
     });
     $effect(() => {
-      const pfad = dokumente.zustand.aktuell?.pfad;
+      const pfad = offenerPfad();
       void tabs.bereichId;
       untrack(() => tabs.gezeigt(pfad));
     });
@@ -232,7 +247,7 @@ export function tabsAnbinden(): () => void {
     $effect(() => {
       const { bereich, baumGelesen } = arbeitsbereich.zustand;
       if (!bereich || !baumGelesen || tabs.bereichId !== bereich.id) return;
-      untrack(() => tabs.abgleichen(istSeite, dokumente.zustand.aktuell?.pfad));
+      untrack(() => tabs.abgleichen(istSeite, offenerPfad()));
     });
   });
   return () => {

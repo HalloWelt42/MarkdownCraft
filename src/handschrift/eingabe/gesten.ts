@@ -17,6 +17,7 @@
  *   (zoomen, rollen, Rückgängig auch auf der gewählten Form). Später bleiben weitere Finger ohne Wirkung.
  */
 import { VORGABEN } from '../vorgaben';
+import { Doppeltipp } from './doppeltipp';
 
 export type ZeigerArt = 'stift' | 'finger' | 'maus';
 
@@ -42,6 +43,11 @@ export interface Absichten {
   /** Ende des Strichs; ohne Zeiger, wenn er vor dem Abheben abgeschlossen wird (Seite verlassen). */
   strichEnde(z?: Zeiger): void;
   strichVerwerfen(): void;
+  /**
+   * Der Stift hat doppelt getippt: true, wenn das etwas bewirkt hat. Den laufenden Strich hat die Fläche dann
+   * selbst verworfen, `strichEnde` entfällt.
+   */
+  stiftDoppelt?(): boolean;
   /** Stift oder zeichnende Maus schwebt (für die Vorschau des Radierers); null = verlassen. */
   schweben(z: Zeiger | null): void;
   rollen(dx: number, dy: number): void;
@@ -132,6 +138,7 @@ export class Gesten {
   private geste: Geste | null = null;
   private letzterStift = Number.NEGATIVE_INFINITY;
   private letzterTipp = Number.NEGATIVE_INFINITY;
+  private readonly doppelt = new Doppeltipp();
 
   constructor(private readonly absicht: Absichten, readonly einstellung: GestenEinstellung) {}
 
@@ -160,6 +167,7 @@ export class Gesten {
       this.absicht.ausrollenAnhalten();
       this.stift = z.id;
       this.letzterStift = z.zeit;
+      if (z.art === 'stift') this.doppelt.runter(z);
       this.absicht.strichBeginn(z);
       return true;
     }
@@ -216,6 +224,7 @@ export class Gesten {
       return;
     }
     if (z.id === this.stift) {
+      this.doppelt.weiter(z);
       this.absicht.strichWeiter(zusammengefasst.length ? zusammengefasst : [z], vorhersage);
       return;
     }
@@ -244,6 +253,7 @@ export class Gesten {
     if (z.id === this.stift) {
       this.stift = null;
       this.letzterStift = z.zeit;
+      if (this.doppelt.hoch(z) && this.absicht.stiftDoppelt?.()) return;
       this.absicht.strichEnde(z);
       return;
     }
@@ -274,6 +284,7 @@ export class Gesten {
     }
     if (z.id === this.stift) {
       this.stift = null;
+      this.doppelt.vergessen();
       this.absicht.strichVerwerfen();
       return;
     }

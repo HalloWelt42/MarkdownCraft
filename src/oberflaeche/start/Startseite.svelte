@@ -22,6 +22,7 @@
   import { onMount } from 'svelte';
   import { AUSGABE } from '$ausgabe';
   import { T } from '../../texte/huelle';
+  import { M } from '../../texte/malerei';
   import { wannText } from '../logik/text';
   import Lampe from '../bausteine/Lampe.svelte';
   import { ablage, bereicheImBrowser, LOKAL, mitLampe } from '../dienste/ablage';
@@ -47,6 +48,7 @@
   import { UMSCHLAG_VORGABE } from '../../uebersicht/umschlag';
   import Umschlag from '../uebersicht/Umschlag.svelte';
   import { startbilder, uebersichtWunsch, type StartDokument } from '../uebersicht/startbild.svelte';
+  import { neuesBild } from '../malerei/bilder.svelte';
   import { neueScanmappe } from '../scan/mappe.svelte';
   import { version } from '../../../package.json';
 
@@ -100,10 +102,7 @@
   const uebersichtOeffnen = (): void => imLetzten(() => aktion.uebersichtOeffnen());
   const dokumentOeffnen = (d: StartDokument): void => imLetzten(() => aktion.seiteOeffnen(d.id));
   const scanmappeNeu = (): void => imLetzten(() => neueScanmappe());
-  const kalenderNeu = (): void => imLetzten(async () => {
-    dialogOeffnen({ art: 'kalender' });
-    return true;
-  });
+  const bildNeu = (): void => imLetzten(() => neuesBild());
   function mappeNeu(): void {
     uebersichtWunsch.neueMappe = true;
     imLetzten(() => aktion.uebersichtOeffnen());
@@ -342,11 +341,13 @@
                     {/each}
                   {/if}
                   {#if letzter}
+                    {#if !telefon}
+                      <button class="kt-wahltaste {artKlasse('malerei')}" disabled={beschaeftigt} title={letzter.zeile.name} onclick={bildNeu}>
+                        <i class={ART_SYMBOL.malerei} aria-hidden="true"></i>{M.bild}
+                      </button>
+                    {/if}
                     <button class="kt-wahltaste {artKlasse('scan')}" disabled={beschaeftigt} title={letzter.zeile.name} onclick={scanmappeNeu}>
                       <i class={ART_SYMBOL.scan} aria-hidden="true"></i>{T.uebersicht.scanmappe}
-                    </button>
-                    <button class="kt-wahltaste {artKlasse('kalender')}" disabled={beschaeftigt} title={letzter.zeile.name} onclick={kalenderNeu}>
-                      <i class={ART_SYMBOL.kalender} aria-hidden="true"></i>{T.kalender.name}
                     </button>
                     <button class="kt-wahltaste {artKlasse('bereich')}" disabled={beschaeftigt} title={letzter.zeile.name} onclick={mappeNeu}>
                       <i class="fa-regular fa-folder" aria-hidden="true"></i>{T.uebersicht.mappe}

@@ -1,0 +1,388 @@
+{
+ "datei": [
+  {
+   "name": "Ziel ersetzen, Rest byte-genau",
+   "text": "# Begriffe\n\n|Begriff|Ziel|Varianten|Beschreibung|\n|:--|---|---|---|\n|  Materie |Astrax/Wirtschaft#Materie| Stoff,  Masse | roh  |\n| Erz | Astrax/Erz | | |\n\nNachtext\n",
+   "ops": [
+    {
+     "art": "ersetzen",
+     "k": {
+      "name": "materie"
+     },
+     "b": {
+      "name": "Materie",
+      "ziel": "Archiv/Wirtschaft#Materie",
+      "varianten": [
+       "Stoff",
+       "Masse"
+      ],
+      "beschreibung": "roh"
+     }
+    }
+   ],
+   "erwartet": "# Begriffe\n\n|Begriff|Ziel|Varianten|Beschreibung|\n|:--|---|---|---|\n| Materie | Archiv/Wirtschaft#Materie | Stoff, Masse | roh |\n| Erz | Astrax/Erz | | |\n\nNachtext\n",
+   "liste": [
+    {
+     "name": "Materie",
+     "ziel": "Archiv/Wirtschaft#Materie",
+     "varianten": [
+      "Stoff",
+      "Masse"
+     ],
+     "beschreibung": "roh",
+     "mappe": ""
+    },
+    {
+     "name": "Erz",
+     "ziel": "Astrax/Erz",
+     "varianten": [],
+     "beschreibung": "",
+     "mappe": ""
+    }
+   ]
+  },
+  {
+   "name": "Mappe macht neue Spalte",
+   "text": "| Begriff | Ziel |\n|---|---|\n| A | x |\n",
+   "ops": [
+    {
+     "art": "ersetzen",
+     "k": {
+      "name": "A"
+     },
+     "b": {
+      "name": "A",
+      "ziel": "x",
+      "mappe": "Astrax"
+     }
+    }
+   ],
+   "erwartet": "| Begriff | Ziel | Mappe |\n|---|---|---|\n| A | x | Astrax |\n",
+   "liste": [
+    {
+     "name": "A",
+     "ziel": "x",
+     "varianten": [],
+     "beschreibung": "",
+     "mappe": "Astrax"
+    }
+   ]
+  },
+  {
+   "name": "Anlegen ohne Tabelle",
+   "text": "Einleitung ohne Tabelle",
+   "ops": [
+    {
+     "art": "anlegen",
+     "b": {
+      "name": "Alt",
+      "ziel": "Neu/Seite",
+      "beschreibung": "Früherer Titel, nach Umbenennen"
+     }
+    }
+   ],
+   "erwartet": "Einleitung ohne Tabelle\n\n| Begriff | Ziel | Varianten | Beschreibung |\n|---|---|---|---|\n| Alt | Neu/Seite | | Früherer Titel, nach Umbenennen |\n",
+   "liste": [
+    {
+     "name": "Alt",
+     "ziel": "Neu/Seite",
+     "varianten": [],
+     "beschreibung": "Früherer Titel, nach Umbenennen",
+     "mappe": ""
+    }
+   ]
+  },
+  {
+   "name": "Anlegen in leere Datei",
+   "text": "",
+   "ops": [
+    {
+     "art": "anlegen",
+     "b": {
+      "name": "A|B",
+      "ziel": "Z"
+     }
+    }
+   ],
+   "erwartet": "| Begriff | Ziel | Varianten | Beschreibung |\n|---|---|---|---|\n| A\\|B | Z | | |\n",
+   "liste": [
+    {
+     "name": "A|B",
+     "ziel": "Z",
+     "varianten": [],
+     "beschreibung": "",
+     "mappe": ""
+    }
+   ]
+  },
+  {
+   "name": "Entfernen mit CRLF",
+   "text": "| Begriff | Ziel | Mappe |\r\n|---|---|---|\r\n| A | x | Astrax |\r\n| A | y | |\r\n",
+   "ops": [
+    {
+     "art": "entfernen",
+     "k": {
+      "name": "a",
+      "mappe": "/Astrax/"
+     }
+    }
+   ],
+   "erwartet": "| Begriff | Ziel | Mappe |\r\n|---|---|---|\r\n| A | y | |\r\n",
+   "liste": [
+    {
+     "name": "A",
+     "ziel": "y",
+     "varianten": [],
+     "beschreibung": "",
+     "mappe": ""
+    }
+   ]
+  },
+  {
+   "name": "Spalten in anderer Reihenfolge",
+   "text": "| Ziel | Begriff | Notiz |\n|---|---|---|\n| x | A | bleibt |\n",
+   "ops": [
+    {
+     "art": "ersetzen",
+     "k": {
+      "name": "A"
+     },
+     "b": {
+      "name": "A",
+      "ziel": "y"
+     }
+    },
+    {
+     "art": "anlegen",
+     "b": {
+      "name": "B",
+      "ziel": "z"
+     }
+    }
+   ],
+   "erwartet": "| Ziel | Begriff | Notiz |\n|---|---|---|\n| y | A | bleibt |\n| z | B | |\n",
+   "liste": [
+    {
+     "name": "A",
+     "ziel": "y",
+     "varianten": [],
+     "beschreibung": "",
+     "mappe": ""
+    },
+    {
+     "name": "B",
+     "ziel": "z",
+     "varianten": [],
+     "beschreibung": "",
+     "mappe": ""
+    }
+   ]
+  },
+  {
+   "name": "Unverändert ersetzt",
+   "text": "| Begriff | Ziel |\n|---|---|\n|A|x|",
+   "ops": [
+    {
+     "art": "ersetzen",
+     "k": {
+      "name": "A"
+     },
+     "b": {
+      "name": "A",
+      "ziel": "x"
+     }
+    }
+   ],
+   "erwartet": "| Begriff | Ziel |\n|---|---|\n|A|x|",
+   "liste": [
+    {
+     "name": "A",
+     "ziel": "x",
+     "varianten": [],
+     "beschreibung": "",
+     "mappe": ""
+    }
+   ]
+  }
+ ],
+ "ziele": [
+  {
+   "ziel": "Astrax/Wirtschaft",
+   "schritte": [
+    {
+     "alt": "Astrax/Wirtschaft.md",
+     "neu": "Archiv/Wirtschaft.md"
+    }
+   ],
+   "erwartet": "Archiv/Wirtschaft"
+  },
+  {
+   "ziel": "Astrax/Wirtschaft#Materie",
+   "schritte": [
+    {
+     "alt": "Astrax",
+     "neu": "Spiele/Astrax"
+    }
+   ],
+   "erwartet": "Spiele/Astrax/Wirtschaft#Materie"
+  },
+  {
+   "ziel": "Astrax",
+   "schritte": [
+    {
+     "alt": "Astrax",
+     "neu": "Spiele/Astrax"
+    }
+   ],
+   "erwartet": "Spiele/Astrax"
+  },
+  {
+   "ziel": "Astrax",
+   "schritte": [
+    {
+     "alt": "Astrax/index.md",
+     "neu": "Sonst/index.md"
+    }
+   ],
+   "erwartet": null
+  },
+  {
+   "ziel": "Notizen.txt",
+   "schritte": [
+    {
+     "alt": "Notizen.txt",
+     "neu": "Ordner/Notizen.txt"
+    }
+   ],
+   "erwartet": "Ordner/Notizen.txt"
+  },
+  {
+   "ziel": "Rezepte",
+   "schritte": [
+    {
+     "alt": "Rezepte",
+     "neu": "Küche/Rezepte"
+    }
+   ],
+   "erwartet": "Küche/Rezepte"
+  },
+  {
+   "ziel": "-> Materie",
+   "schritte": [
+    {
+     "alt": "Materie.md",
+     "neu": "X/Materie.md"
+    }
+   ],
+   "erwartet": null
+  },
+  {
+   "ziel": "https://beispiel.de/x",
+   "schritte": [
+    {
+     "alt": "https:",
+     "neu": "y"
+    }
+   ],
+   "erwartet": null
+  },
+  {
+   "ziel": "~handschrift/Stapel/Blatt#2",
+   "schritte": [
+    {
+     "alt": "Handschrift/Stapel",
+     "neu": "Handschrift/Mappe"
+    }
+   ],
+   "erwartet": "~handschrift/Mappe/Blatt#2"
+  },
+  {
+   "ziel": "Andere",
+   "schritte": [
+    {
+     "alt": "Astrax",
+     "neu": "Spiele/Astrax"
+    }
+   ],
+   "erwartet": null
+  },
+  {
+   "ziel": " Astrax/Erz # ",
+   "schritte": [
+    {
+     "alt": "Astrax/Erz.md",
+     "neu": "Erz.md"
+    }
+   ],
+   "erwartet": "Erz"
+  },
+  {
+   "ziel": "Skizze",
+   "schritte": [
+    {
+     "alt": "Skizze.handschrift.svg",
+     "neu": "Ordner/Skizze.handschrift.svg"
+    }
+   ],
+   "erwartet": null
+  }
+ ],
+ "mappen": [
+  {
+   "mappe": "Astrax",
+   "schritte": [
+    {
+     "alt": "Astrax",
+     "neu": "Spiele/Astrax"
+    }
+   ],
+   "erwartet": "Spiele/Astrax"
+  },
+  {
+   "mappe": "Astrax/Regeln",
+   "schritte": [
+    {
+     "alt": "Astrax",
+     "neu": "Spiele/Astrax"
+    }
+   ],
+   "erwartet": "Spiele/Astrax/Regeln"
+  },
+  {
+   "mappe": "",
+   "schritte": [
+    {
+     "alt": "Astrax",
+     "neu": "Spiele/Astrax"
+    }
+   ],
+   "erwartet": null
+  },
+  {
+   "mappe": "Nebelreich",
+   "schritte": [
+    {
+     "alt": "Astrax",
+     "neu": "Spiele/Astrax"
+    }
+   ],
+   "erwartet": null
+  },
+  {
+   "mappe": "Astrax",
+   "schritte": [
+    {
+     "alt": "Astrax.md",
+     "neu": "Spiele/Astrax.md"
+    },
+    {
+     "alt": "Astrax",
+     "neu": "Spiele/Astrax",
+     "seite_mit_datei": true
+    }
+   ],
+   "erwartet": "Spiele/Astrax"
+  }
+ ],
+ "_zweck": "Begriffsdatei schreiben, Ziele und Mappen nach einem Umzug, in App und Sync-Dienst gleich. Gelesen von dienst/tests/test_begriffe_datei.py und tests/gleich-begriffe-datei.test.ts."
+}

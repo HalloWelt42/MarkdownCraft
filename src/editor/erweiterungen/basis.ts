@@ -4,7 +4,6 @@
  * Ziehen und Ablegen im Editor, der Absatz im Fokus, der Vorspann als Attribut des Dokuments und die Halte für Tab an
  * allen Bedienelementen im Editor.
  */
-import { TaskList } from '@tiptap/extension-list';
 import type { EditorKontext, ErweiterungsPaket } from '../vertrag';
 import { AufklapperTeile } from './basis/aufklapper';
 import { Hinweisbox, ZitatMitHinweisbox } from './basis/hinweisbox';
@@ -24,12 +23,13 @@ import { Klappen } from './basis/klappen';
 import { TabHalt } from './basis/tabhalt';
 import { ModusFolgen } from './basis/modus';
 import { Kommentare } from './basis/kommentare';
-import { Aufgabe, Listenpunkt, Listentrenner, NummerierteListe } from './basis/listen';
+import { Aufgabe, Aufgabenliste, Listenpunkt, Listentrenner, NummerierteListe } from './basis/listen';
 import { Ueberschriften } from './basis/ueberschriften';
 import { TEXTE_EDITOR_BASIS as T } from '../../texte/editor-basis';
 import { Inhaltsverzeichnis, Seitenumbruch, unterseitenListe } from './basis/verzeichnisse';
 import { Ablegen } from '../ziehen';
 import { Vorspann } from './basis/vorspann';
+import { Mitlesen } from './basis/mitlesen';
 import './basis/links.css';
 import './basis/linkvorschau.css';
 
@@ -59,7 +59,7 @@ export function basisPaket(kontext: EditorKontext): ErweiterungsPaket {
       SchutzLeser,
       Listenpunkt,
       NummerierteListe,
-      TaskList,
+      Aufgabenliste,
       Aufgabe.configure({ nested: true, a11y: { checkboxLabel: (knoten) => T.aufgabe(knoten.textContent) } }),
       Listentrenner,
       ...AufklapperTeile,
@@ -77,6 +77,7 @@ export function basisPaket(kontext: EditorKontext): ErweiterungsPaket {
       Kommentare.configure({ kontext }),
       Platzhalter,
       FokusAbsatz,
+      Mitlesen,
       UngenutzteTasten,
     ],
     slash: basisSlash(),

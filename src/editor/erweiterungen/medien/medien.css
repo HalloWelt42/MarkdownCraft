@@ -40,10 +40,11 @@
 :is(.kt-medium, .kt-bild-im-text).ProseMirror-selectednode > .kt-medien-leiste { display: flex; }
 .kt-medien-leiste > [hidden] { display: none; }
 /* Leiste, Griffe und Spaltenleiste nur, solange der Text den Fokus hat: Wer woanders hinklickt, sieht keine
-   Leiste mehr über dem noch gewählten Medium. Ein offenes Menü der Leiste (MENUE_OFFEN in leiste.ts) hält sie stehen. */
-.kt-inhalt:not(:focus-within) :is(.kt-medium, .kt-bild-im-text) > .kt-medien-leiste:not([data-menue-offen]),
-.kt-inhalt:not(:focus-within) :is(.kt-medium, .kt-bild-im-text) .kt-medien-griff,
-.kt-inhalt:not(:focus-within) .kt-spalten-block > .kt-spalten-leiste-ort:not(:has([data-menue-offen])) { display: none; }
+   Leiste mehr über dem noch gewählten Medium. Ein offenes Menü der Leiste (MENUE_OFFEN in leiste.ts) hält sie stehen.
+   Ein Tipp mit dem Finger zählt wie der Fokus (ANGETIPPT in auswahl.ts): Er holt ihn nicht. */
+.kt-inhalt:not(:focus-within, [data-angetippt]) :is(.kt-medium, .kt-bild-im-text) > .kt-medien-leiste:not([data-menue-offen]),
+.kt-inhalt:not(:focus-within, [data-angetippt]) :is(.kt-medium, .kt-bild-im-text) .kt-medien-griff,
+.kt-inhalt:not(:focus-within, [data-angetippt]) .kt-spalten-block > .kt-spalten-leiste-ort:not(:has([data-menue-offen])) { display: none; }
 .kt-medien-leiste .kt-symbolknopf.kt-medien-gefahr:hover { color: var(--kt-gefahr); background: var(--kt-gefahr-flaeche); }
 
 /* Beim Ziehen (Klasse ZIEHT_KLASSE aus editor/ziehen) lassen Leiste und Griffe den Zeiger durch: Ablegen auch dort, wo
@@ -227,6 +228,22 @@
 .kt-anhang-aktionen { display: flex; gap: 2px; flex: none; }
 .kt-anhang-aktionen .kt-medien-gefahr:hover { color: var(--kt-gefahr); background: var(--kt-gefahr-flaeche); }
 .kt-anhang-aktionen [hidden] { display: none; }
+
+/* ---------- Tonnotiz ---------- */
+
+.kt-tonnotiz-block { align-items: stretch; }
+.kt-tonnotiz { padding: var(--kt-abstand-2); border-radius: 6px; background: var(--kt-flaeche-code); }
+.kt-tonnotiz-block.ProseMirror-selectednode > .kt-tonnotiz { background: var(--kt-auswahl); }
+.kt-tonnotiz-zeile { display: flex; align-items: center; gap: var(--kt-abstand-1); }
+.kt-tonnotiz-zeile > .kt-tonspieler { flex: 1; }
+.kt-tonnotiz-kopf {
+  display: flex; align-items: center; gap: var(--kt-abstand-2); min-height: max(1.75rem, var(--kt-tippziel));
+  padding-left: var(--kt-abstand-1); color: var(--kt-text-gedimmt); font-size: 0.85rem;
+}
+.kt-tonnotiz-kopf > i { color: var(--kt-art-scan); }
+.kt-tonnotiz-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kt-tonnotiz-lage { flex: none; margin-left: auto; padding-right: var(--kt-abstand-1); }
+.kt-tonnotiz-feld { flex: 1; min-width: 0; height: 1.75rem; }
 
 /* ---------- Status ---------- */
 

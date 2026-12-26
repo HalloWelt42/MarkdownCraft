@@ -44,7 +44,7 @@ from .speicher import (
     BereichInfo,
     Eintrag,
     Gelesen,
-    GelesenerAnfang,
+    GelesenesStueck,
     Mitnahme,
     Speicher,
     SpeicherInfo,
@@ -460,8 +460,8 @@ class CloudSpeicher(Speicher):
         baum.setzen(KnotenStand.aus(k))
         return Gelesen(daten=daten, fassung=k.etag or "")
 
-    async def lesen_anfang(self, bereich: str, pfad: str, laenge: int) -> GelesenerAnfang | None:
-        """Nur der Anfang geht durchs Netz: Die Cloud liefert einen Bereich der Datei."""
+    async def lesen_stueck(self, bereich: str, pfad: str, laenge: int, start: int = 0) -> GelesenesStueck | None:
+        """Nur das Stück geht durchs Netz: Die Cloud liefert einen Bereich der Datei."""
         baum = await self._baum(bereich)
         with self._uebersetzt(pfad):
             knoten_id = await self._id(baum, pfad)
@@ -469,8 +469,8 @@ class CloudSpeicher(Speicher):
                 return None
             try:
                 k = await self._kw.knoten(knoten_id)
-                lesen = not k.ist_ordner and laenge > 0 and k.groesse != 0
-                teile = [d async for d in self._kw.lesen(knoten_id, start=0, ende=laenge - 1)] if lesen else []
+                lesen = not k.ist_ordner and laenge > 0 and (k.groesse is None or start < k.groesse)
+                teile = [d async for d in self._kw.lesen(knoten_id, start=start, ende=start + laenge - 1)] if lesen else []
             except NichtGefunden:
                 baum.entfernen(knoten_id)
                 return None
@@ -478,7 +478,7 @@ class CloudSpeicher(Speicher):
             raise MarkdownCraftFehler("existiert_schon", f"Unter '{pfad}' liegt ein Ordner, keine Datei.", pfad)
         baum.setzen(KnotenStand.aus(k))
         daten = b"".join(teile)[:laenge]
-        return GelesenerAnfang(daten=daten, fassung=k.etag or "", groesse=k.groesse if k.groesse is not None else len(daten))
+        return GelesenesStueck(daten=daten, fassung=k.etag or "", groesse=k.groesse if k.groesse is not None else len(daten))
 
     async def schreiben(self, bereich: str, pfad: str, daten: bytes, erwartet: str | None) -> str:
         baum = await self._baum(bereich)

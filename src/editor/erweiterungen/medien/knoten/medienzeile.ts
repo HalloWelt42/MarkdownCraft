@@ -1,6 +1,6 @@
 /**
  * Medien als eigene Zeile: ein Absatz, der nur aus einem Bild (`![..](..)`), einem `<img>`-Tag (gelesen) oder einem Link
- * mit Titel `anhang` bzw. `embed` besteht. Lesen (Tokenizer und Umwandlung in Knoten) und Schreiben stehen hier
+ * mit Titel `anhang`, `tonnotiz` bzw. `embed` besteht. Lesen (Tokenizer und Umwandlung in Knoten) und Schreiben stehen hier
  * gemeinsam, damit die Schreibweise aus FORMAT.md genau eine Stelle hat.
  */
 import { Extension, type JSONContent, type MarkdownLexerConfiguration, type MarkdownToken, type MarkdownTokenizer } from '@tiptap/core';
@@ -9,6 +9,7 @@ import { artAusPfad } from '../dateiarten';
 import {
   SCHLUESSEL_ANHANG,
   SCHLUESSEL_EINBETTUNG,
+  SCHLUESSEL_TONNOTIZ,
   titelLesen,
   titelMitSchluessel,
   titelNachSchluessel,
@@ -16,6 +17,7 @@ import {
   titelSchreiben,
   type MedienTitel,
 } from '../medientitel';
+import { tonnotizKennung } from '../../../../tonnotizen/modell';
 import { attributeAusTitel, titelAusAttributen } from './attribute';
 import { bildSchreiben, linkSchreiben, tagAttributeLesen } from '../schreibweise';
 
@@ -76,7 +78,10 @@ function zeileErkennen(kandidat: string, lexer: MarkdownLexerConfiguration): Zei
   const titel = String(token.title ?? '');
   const text = String(token.text ?? '');
   if (token.type === 'image') return { form: 'bild', ziel, titel, text };
-  if (token.type === 'link' && titelSchluessel(titel)) return { form: 'link', ziel, titel, text };
+  const schluessel = token.type === 'link' ? titelSchluessel(titel) : null;
+  // Ohne Kennung ist es keine Tonnotiz, sondern ein Link wie jeder andere.
+  if (schluessel === SCHLUESSEL_TONNOTIZ && !tonnotizKennung(ziel)) return null;
+  if (schluessel) return { form: 'link', ziel, titel, text };
   return null;
 }
 
@@ -126,6 +131,9 @@ export function zeileZuKnoten(zeile: Zeile): JSONContent {
   if (titelSchluessel(zeile.titel) === SCHLUESSEL_ANHANG) {
     return { type: KNOTEN.anhang, attrs: { href: zeile.ziel, name: zeile.text, weitere: rest.weitere } };
   }
+  if (titelSchluessel(zeile.titel) === SCHLUESSEL_TONNOTIZ) {
+    return { type: KNOTEN.tonnotiz, attrs: { ziel: zeile.ziel, name: zeile.text, weitere: rest.weitere } };
+  }
   return { type: KNOTEN.einbettung, attrs: { url: zeile.ziel, titel: zeile.text, ...attributeAusTitel(rest) } };
 }
 
@@ -163,6 +171,12 @@ export function anhangSchreiben(knoten: JSONContent): string {
   const attrs = knoten.attrs ?? {};
   const weitere = Array.isArray(attrs.weitere) ? (attrs.weitere as string[]) : [];
   return linkSchreiben(text(attrs.name), text(attrs.href), titelMitSchluessel(SCHLUESSEL_ANHANG, { weitere }));
+}
+
+export function tonnotizSchreiben(knoten: JSONContent): string {
+  const attrs = knoten.attrs ?? {};
+  const weitere = Array.isArray(attrs.weitere) ? (attrs.weitere as string[]) : [];
+  return linkSchreiben(text(attrs.name), text(attrs.ziel), titelMitSchluessel(SCHLUESSEL_TONNOTIZ, { weitere }));
 }
 
 export function einbettungSchreiben(knoten: JSONContent): string {

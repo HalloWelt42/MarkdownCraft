@@ -18,7 +18,8 @@ In the Source view, this sentence has **two asterisks** around the bold word.
 
 - In the Read view you can't change anything by accident. A click on a link opens it right away.
 - The source shows the Markdown with the front matter. What you change there is picked up by MarkdownCraft when you switch back to Edit.
-- Very large files open in Source right away so nothing lags.
+- Large files open in Source right away so nothing lags.
+- With very large files, such as logs of hundreds of MB, MarkdownCraft only loads the part you are reading. The slider at the top takes you to any position. To change something, tap "Load all" at the top right. In search, files over 5 MB only appear by title.
 - Which view pages open in, you set in Settings under the "Editor" tab in "View on open".
 
 ## Appearance
@@ -139,7 +140,7 @@ In the page menu (three dots at the top right), choose "Custom" under "Width". I
 ## Sidebar
 <!-- deckt: befehl:ansicht.leiste -->
 
-The sidebar on the left holds search, terms, handwriting, new page, favorites, and the page tree; at the bottom are Appearance, Settings, and Help. If you only want to write, you can hide it.
+The sidebar on the left holds search, terms, handwriting, favorites, and the page tree; at the bottom are Appearance, Settings, and Help. If you only want to write, you can hide it.
 
 Press `Mod+Shift+B` or click the icon at the top left in the bar or in the page header. In Commands, the entry is called "Toggle sidebar".
 

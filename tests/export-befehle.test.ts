@@ -56,7 +56,7 @@ describe('Befehle für PNG und Ordner als ZIP', () => {
     expect(befehlsPunkte(ablage.punkte).find((p) => p.id === 'datei.exportZip')?.titel).toBe('Ordner als ZIP exportieren');
   });
 
-  it('PNG nur mit offener Textseite und wenn PDF geht; öffnet den Exportdialog mit Dateityp PNG', async () => {
+  it('PNG mit offener Textseite oder Handschrift und wenn PDF geht; öffnet den Exportdialog mit Dateityp PNG', async () => {
     expect(verfuegbar('datei.exportPng')).toBe(false);
     dokumente.zustand.aktuell = { pfad: 'Seite.md', titel: 'Seite', text: '# Seite\n', zustand: 'gespeichert', nurQuelltext: false, art: 'markdown' };
     expect(verfuegbar('datei.exportPng')).toBe(true);
@@ -64,12 +64,12 @@ describe('Befehle für PNG und Ordner als ZIP', () => {
     expect(dialoge.offen).toEqual({ art: 'pdf', dateityp: 'png' });
     await befehlMit('datei.exportPdf').ausfuehren();
     expect(dialoge.offen).toEqual({ art: 'pdf', dateityp: 'pdf' });
-    // Gegenprobe: ohne Netz und ohne Satz im Gerät gibt es weder PDF noch PNG; Handschrift hat keins von beiden.
+    // Gegenprobe: ohne Netz und ohne Satz im Gerät gibt es weder PDF noch PNG. Handschrift hat beides.
     netz.online = false;
     expect([verfuegbar('datei.exportPdf'), verfuegbar('datei.exportPng')]).toEqual([false, false]);
     netz.online = true;
     dokumente.zustand.aktuell = { pfad: 'Notiz.handschrift.svg', titel: 'Notiz', text: '', zustand: 'gespeichert', nurQuelltext: false, art: 'handschrift' };
-    expect(verfuegbar('datei.exportPng')).toBe(false);
+    expect([verfuegbar('datei.exportPdf'), verfuegbar('datei.exportPng')]).toEqual([true, true]);
   });
 
   it('ZIP nur in einem Bereich mit Ordnern: ohne Ziel der ganze Bereich, mit Ziel der Ordner', async () => {

@@ -212,6 +212,7 @@ On the Terms page, open the menu of a row using the three dots. Whatever you cha
 - With **Rename**, everywhere the old name appears as a link, the new one shows up afterward. A link with its own text keeps that text and only gets the new target.
 - With **Redirect**, you only change the target. The text in the pages stays as it is.
 - With **Merge**, the term is absorbed into another one. Its variants and links come along too. This entry appears as soon as there are at least two terms.
+- With **Other folder ...**, the term applies from then on in a different folder or in the whole workspace. More on this under "Terms per folder".
 
 Before each change, the window shows you all the places that will change, sorted by page.
 
@@ -246,4 +247,29 @@ If you rename a page and links point to it under the old title, MarkdownCraft cr
 | Begriff | Ziel | Varianten | Beschreibung |
 |---|---|---|---|
 | Old project | -> Project Alpha | | Redirect after the move |
+```
+
+## Terms per folder
+<!-- deckt: -->
+
+A folder is a page with subpages, such as "Astrax" with all the pages for one game. A term applies either in the whole workspace or only in one folder. That way "Matter" can mean something different in Astrax than in Nebelreich, and the two don't get in each other's way.
+
+When you create a term, choose under "Applies to" the whole workspace, the folder of the page you're writing on, or any folder with "Other folder". MarkdownCraft preselects the folder of the page. If the same name already exists in another folder, a note below says so.
+
+A link searches outward from its page: first in its own folder, then in every folder above it, and last in the whole workspace. A term from Nebelreich never applies in Astrax. The card of a link shows which folder its term comes from. The book at the bottom right takes you to the term on the Terms page.
+
+On the Terms page, narrow the list at the top with "All", "Whole workspace" or a folder. The terms are grouped by folder. If the same name also exists in another folder, you see it under "also in".
+
+If you move a page to another folder and its links find different terms there, MarkdownCraft shows you this first, link by link with the old and the new target. Then you choose:
+
+- **Terms from the new folder:** The links follow the terms in the new place.
+- **Keep target:** The links keep pointing to their previous target and become a link with a path and its own text for that.
+
+If you rename or move a folder, its terms move along. In the file, the folder has a column of its own:
+
+```beispiel
+| Begriff | Ziel | Varianten | Beschreibung | Mappe |
+|---|---|---|---|---|
+| Matter | Astrax/Economy#Matter | Matters | Raw material for ships | Astrax |
+| Matter | Nebelreich/Resources#Matter | | Collected nebula dust | Nebelreich |
 ```

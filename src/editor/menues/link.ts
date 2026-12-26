@@ -190,6 +190,9 @@ export class LinkVorschauSteuerung {
         bearbeiten,
         entfernen,
         vorschau: schalter,
+        begriffZeigen: vorschau.inhalt.begriff && this.kontext.begriffZeigen
+          ? () => this.mitSchliessen(() => this.kontext.begriffZeigen?.(vorschau.inhalt.begriff!.kennung))
+          : undefined,
       }, lage);
       return;
     }

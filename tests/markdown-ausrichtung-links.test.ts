@@ -171,7 +171,7 @@ describe('Wiki-Links', () => {
 
 describe('Link-Darstellung', () => {
   const aufloesen = (ziel: string): LinkZiel =>
-    ziel === 'Fehlt' ? { art: 'fehlt', ziel } : ziel === 'Handbuch' ? { art: 'extern', adresse: 'https://hilfe.beispiel.de/a', ueber: 'Handbuch' } : { art: 'seite', pfad: `${ziel}.md` };
+    ziel === 'Fehlt' ? { art: 'fehlt', ziel } : ziel === 'Handbuch' ? { art: 'extern', adresse: 'https://hilfe.beispiel.de/a', ueber: { name: 'Handbuch', mappe: '' } } : { art: 'seite', pfad: `${ziel}.md` };
 
   it('intern, extern mit Pfeil und Domain, fehlend gestrichelt', () => {
     const { ziel } = editor('[[Da]] [[Fehlt]] [x](https://www.beispiel.de/p) [[Handbuch]] [t](https://y.de "Eigener")\n', testKontext(aufloesen));

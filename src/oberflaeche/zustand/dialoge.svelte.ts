@@ -5,9 +5,11 @@
 import type { Folgen, Fundstelle } from '../../kern/vertrag';
 import type { AdressTab } from '../logik/adresse';
 import type { DienstkartenArt } from '../../kern/dienstkarten';
+import type { Textstelle } from '../../kern/textstellen';
 import type { DienstkartenWahl } from '../../editor/vertrag';
 import type { SeitenDateityp } from '../../export/png';
 import type { GeleseneSicherung } from '../../sicherung/einspielen';
+import type { ZielWechsel } from '../../kern/begriffe/dienst.svelte';
 
 /** Tabs der Einstellungen; dieselbe Liste bildet die Adresse `/~einstellungen/<tab>`. */
 export type EinstellungsTab = AdressTab;
@@ -62,7 +64,7 @@ export type UebernahmeQuelle =
   | { art: 'bereich'; id: string; name: string };
 
 /** Begriff anlegen oder ändern; `antwort` meldet, ob etwas geändert wurde. */
-export type BegriffModus = 'anlegen' | 'umbenennen' | 'umlenken' | 'zusammenlegen';
+export type BegriffModus = 'anlegen' | 'umbenennen' | 'umlenken' | 'zusammenlegen' | 'mappe';
 
 export type Dialog =
   | { art: 'einstellungen'; tab: EinstellungsTab }
@@ -77,17 +79,39 @@ export type Dialog =
   | { art: 'pdf'; dateityp: SeitenDateityp }
   /** Ordner als ZIP: Knoten mit Unterseiten oder, mit null, der ganze Bereich. */
   | { art: 'zip'; id: string | null }
-  | { art: 'begriff'; modus: BegriffModus; name: string; antwort?: (geaendert: boolean) => void }
+  /**
+   * Begriff anlegen oder ändern. `mappe`: beim Ändern die Mappe des Begriffs, beim Anlegen die Vorwahl für
+   * "Gilt für"; `vonSeite`: die Vorwahl kommt von der offenen Seite.
+   */
+  | { art: 'begriff'; modus: BegriffModus; name: string; mappe: string; vonSeite?: boolean; antwort?: (geaendert: boolean) => void }
   /** Handschrift-Notiz für einen Block wählen (Stufe 6); `antwort` mit der Datei oder null bei Abbruch. */
   | { art: 'handschrift'; antwort: (datei: string | null) => void }
+  /** Gemaltes Bild benennen; `antwort` mit dem Namen oder null bei Abbruch. */
+  | { art: 'bildname'; bild: Blob; titel: string; antwort: (name: string | null) => void }
+  /** Ordner der Tonnotizen; mit `antwort` zum Umziehen einer Notiz. */
+  | { art: 'tonordner'; aktuell?: string; antwort?: (ordner: string) => void }
+  /** Tonnotiz zum Einfügen wählen. */
+  | { art: 'tonnotiz'; antwort: (wahl: { id: string; name: string } | null) => void }
   /** Karte aus einem eigenen Dienst suchen; `antwort` mit Adresse und Titel oder null bei Abbruch. */
   | { art: 'dienstkarte'; dienst: DienstkartenArt; antwort: (wahl: DienstkartenWahl | null) => void }
+  /** Textstellen aus BücherFreunde ankreuzen; null bei Abbruch. */
+  | { art: 'textstellen'; antwort: (wahl: Textstelle[] | null) => void }
   /** Notizkalender anlegen; mit `ordner` einen vorhandenen gestalten. */
-  | { art: 'kalender'; ordner?: string }
+  | { art: 'kalender'; ordner: string }
   /** Gesamtsicherung einspielen: Vorschau der gelesenen Sicherung, dann die gewählten Einträge. */
   | { art: 'sicherung'; gelesen: GeleseneSicherung; dateiname: string }
   /** Importieren: Dateien, Ordner oder ZIP in den offenen Bereich, unter `eltern` oder oben (null). */
-  | { art: 'importieren'; eltern: string | null };
+  | { art: 'importieren'; eltern: string | null }
+  /** Die offene Seite übersetzen: Vergleich, dann als neue Seite oder an ihrer Stelle. */
+  | { art: 'uebersetzen' }
+  /**
+   * Seite verschieben, wenn Links danach andere Begriffe finden: `ziel` ist die Mappe (leer: ganz oben).
+   * `antwort` mit der Wahl für diese Links oder null bei Abbruch.
+   */
+  | { art: 'begriffUmzug'; seite: string; ziel: string; wechsel: ZielWechsel[]; antwort: (wahl: BegriffUmzugWahl | null) => void };
+
+/** Was mit Links passiert, die nach dem Verschieben andere Begriffe finden. */
+export type BegriffUmzugWahl = 'folgen' | 'festhalten';
 
 /** Rückfrage über dem offenen Dialog; `antwort` mit ja oder nein, nein auch beim Schließen. */
 export interface Rueckfrage {
@@ -109,7 +133,7 @@ function offeneAntwortVerneinen(): void {
   const offen = dialoge.offen;
   if (offen?.art === 'bestaetigen' || offen?.art === 'begriff' || offen?.art === 'uebernehmen') offen.antwort?.(false);
   else if (offen?.art === 'ungesichert') offen.antwort('abbrechen');
-  else if (offen?.art === 'handschrift' || offen?.art === 'dienstkarte') offen.antwort(null);
+  else if (offen?.art === 'handschrift' || offen?.art === 'dienstkarte' || offen?.art === 'textstellen' || offen?.art === 'begriffUmzug') offen.antwort(null);
 }
 
 export function dialogOeffnen(dialog: Dialog): void {
@@ -180,6 +204,22 @@ export function rueckfrageBisErledigt<T, D>(fragen: () => Promise<T>, erledigt: 
 }
 
 /** Fragt vor dem Verlassen nach: Speichern, Nicht speichern oder Abbrechen (Abbrechen auch beim Schließen). */
+/** Fragt vor dem Verschieben, was mit Links passiert, die danach andere Begriffe finden. */
+export function begriffUmzugFragen(seite: string, ziel: string, wechsel: ZielWechsel[]): Promise<BegriffUmzugWahl | null> {
+  return new Promise((aufloesen) => {
+    dialogOeffnen({
+      art: 'begriffUmzug',
+      seite,
+      ziel,
+      wechsel,
+      antwort: (wahl) => {
+        dialoge.offen = null;
+        aufloesen(wahl);
+      },
+    });
+  });
+}
+
 export function ungesichertFragen(anfrage: UngesichertAnfrage): Promise<UngesichertWahl> {
   return new Promise((aufloesen) => {
     dialogOeffnen({
@@ -193,6 +233,19 @@ export function ungesichertFragen(anfrage: UngesichertAnfrage): Promise<Ungesich
   });
 }
 
+/** Fragt nach dem Namen eines gemalten Bilds, mit Vorschlägen; null bei Abbruch. */
+export function bildnameErfragen(bild: Blob, titel: string): Promise<string | null> {
+  return new Promise((aufloesen) => {
+    dialogOeffnen({
+      art: 'bildname', bild, titel,
+      antwort: (name) => {
+        dialoge.offen = null;
+        aufloesen(name);
+      },
+    });
+  });
+}
+
 /** Fragt nach einer Handschrift-Notiz (Datei im Bereich); null bei Abbruch. */
 export function handschriftWaehlen(): Promise<string | null> {
   return new Promise((aufloesen) => {
@@ -201,6 +254,32 @@ export function handschriftWaehlen(): Promise<string | null> {
       antwort: (datei) => {
         dialoge.offen = null;
         aufloesen(datei);
+      },
+    });
+  });
+}
+
+/** Fragt nach einer Tonnotiz; null bei Abbruch. */
+export function tonnotizWaehlen(): Promise<{ id: string; name: string } | null> {
+  return new Promise((aufloesen) => {
+    dialogOeffnen({
+      art: 'tonnotiz',
+      antwort: (wahl) => {
+        dialoge.offen = null;
+        aufloesen(wahl);
+      },
+    });
+  });
+}
+
+/** Lässt Textstellen aus BücherFreunde ankreuzen; null bei Abbruch. */
+export function textstellenWaehlen(): Promise<Textstelle[] | null> {
+  return new Promise((aufloesen) => {
+    dialogOeffnen({
+      art: 'textstellen',
+      antwort: (wahl) => {
+        dialoge.offen = null;
+        aufloesen(wahl);
       },
     });
   });

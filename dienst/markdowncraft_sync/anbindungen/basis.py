@@ -24,6 +24,8 @@ class KartenAngebot(BaseModel):
     """Ursprung der Oberfläche des Dienstes, etwa https://tube.example.org."""
     pfade: list[str]
     """Pfadanfänge, die zu einem Eintrag führen, etwa /watch/."""
+    bilder: bool = False
+    """Die Einträge sind Bilder, und der Dienst liefert das Original (`POST .../original`)."""
 
 
 class AnbindungInfo(BaseModel):

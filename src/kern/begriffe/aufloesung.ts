@@ -2,16 +2,18 @@
  * Auflösung eines Wiki-Ziels `[[...]]` nach FORMAT.md, als reine Logik ohne Ablage:
  *
  * 1. `~handschrift/...` zeigt auf Blätter und Hefte im Ordner `Handschrift/`, externe Adressen bleiben extern.
- * 2. Begriffe samt Varianten (Groß/Klein egal). Ziel eines Begriffs: Pfad (mit `#Anker`), Adresse oder `-> Begriff`;
- *    Ketten werden verfolgt, Kreise erkannt. Zeigt ein Begriff ins Leere, geht die Suche mit Titel und Pfad weiter.
+ * 2. Begriffe samt Varianten (Groß/Klein egal), zuerst die der Mappen der Seite von innen nach außen, dann die des
+ *    ganzen Bereichs (`mappenKette`). Ziel eines Begriffs: Pfad (mit `#Anker`), Adresse oder `-> Begriff`;
+ *    Ketten werden verfolgt (eine Weiterleitung sucht von der Mappe ihres Begriffs aus), Kreise erkannt. Zeigt ein
+ *    Begriff ins Leere, geht die Suche mit Titel und Pfad weiter.
  * 3. Seitentitel (bei gleichen Titeln gewinnt der kürzeste Pfad, bei gleichem Namen mit anderer Endung `.md` vor
  *    `.markdown` vor `.txt`), 4. Pfad ohne Endung, bei wörtlichem Text auch mit Endung (`probe.txt` neben `probe.md`),
  * 5. bei einem Pfad, der nicht mehr stimmt (Seite verschoben oder umbenannt), sein letzter Teil wie ein Titel.
  */
 import type { RelPfad } from '../../ablage/schnittstelle';
-import type { Begriff, LinkZiel } from '../vertrag';
+import type { Begriff, BegriffKennung, LinkZiel } from '../vertrag';
 import { dateiName, dokumentArt, elternPfad, endung, istOrdnerSeitenName, natuerlich, SEITEN_ENDUNGEN } from '../pfade';
-import { begriffSchluessel, weiterleitungAuf } from './tabelle';
+import { begriffSchluessel, mappeNormal, mappeSchluessel, weiterleitungAuf } from './tabelle';
 
 import { HANDSCHRIFT_VORSILBE, seiteAusAnker } from '../links';
 export { HANDSCHRIFT_VORSILBE };
@@ -37,8 +39,36 @@ export interface AufloesungsQuelle {
  */
 export interface Aufloesung {
   ziel: LinkZiel;
-  kette: string[];
+  kette: Begriff[];
   stufe: 'name' | 'variante' | 'rest' | 'direkt' | 'fehlt';
+}
+
+/**
+ * Mappen, deren Begriffe ein Link auf der Seite `von` findet, innerste zuerst, zuletzt `''` für den ganzen Bereich
+ *: der Pfad der Seite ohne Endung (eine Seite mit Unterseiten ist selbst eine Mappe) und alle Ordner
+ * darüber. `Astrax/Wirtschaft.md` -> `Astrax/Wirtschaft`, `Astrax`, `''`. Ohne Seite nur der ganze Bereich.
+ */
+export function mappenKette(von?: RelPfad): string[] {
+  if (!von) return [''];
+  const stamm = istOrdnerSeitenName(dateiName(von)) && elternPfad(von) ? elternPfad(von) : ohneEndungPfad(von);
+  return mappenKetteAb(stamm);
+}
+
+/** Die Mappe selbst und alle darüber bis zum ganzen Bereich (`''`). */
+export function mappenKetteAb(mappe: string): string[] {
+  const kette: string[] = [];
+  let m = mappeNormal(mappe);
+  while (m) {
+    kette.push(m);
+    m = m.includes('/') ? m.slice(0, m.lastIndexOf('/')) : '';
+  }
+  kette.push('');
+  return kette;
+}
+
+/** Die Kennung eines Begriffs (Name und Mappe), etwa für `LinkZiel.ueber`. */
+export function kennungVon(b: Begriff): BegriffKennung {
+  return { name: b.name, mappe: b.mappe };
 }
 
 interface BegriffTreffer {
@@ -76,20 +106,31 @@ function pfadSchluessel(pfad: RelPfad): string[] {
 }
 
 export class Aufloeser {
-  private readonly begriffe = new Map<string, BegriffTreffer>();
+  /** Je Mappe (Schlüssel) die Namen und Varianten ihrer Begriffe. */
+  private readonly begriffe = new Map<string, Map<string, BegriffTreffer>>();
   private readonly titel = new Map<string, RelPfad>();
   private readonly pfade = new Map<string, RelPfad>();
   private readonly eintraege = new Map<string, { pfad: RelPfad; art: 'datei' | 'ordner' }>();
 
   constructor(q: AufloesungsQuelle) {
+    const ebene = (b: Begriff) => {
+      const m = mappeSchluessel(b.mappe);
+      const vorhanden = this.begriffe.get(m);
+      if (vorhanden) return vorhanden;
+      const neu = new Map<string, BegriffTreffer>();
+      this.begriffe.set(m, neu);
+      return neu;
+    };
     for (const b of q.begriffe) {
+      const e = ebene(b);
       const s = begriffSchluessel(b.name);
-      if (!this.begriffe.has(s) || this.begriffe.get(s)?.variante) this.begriffe.set(s, { begriff: b, variante: false });
+      if (!e.has(s) || e.get(s)?.variante) e.set(s, { begriff: b, variante: false });
     }
     for (const b of q.begriffe) {
+      const e = ebene(b);
       for (const v of b.varianten) {
         const s = begriffSchluessel(v);
-        if (!this.begriffe.has(s)) this.begriffe.set(s, { begriff: b, variante: true });
+        if (!e.has(s)) e.set(s, { begriff: b, variante: true });
       }
     }
     const seiten = [...q.seiten].sort(seitenVorrang);
@@ -101,9 +142,18 @@ export class Aufloeser {
     for (const e of q.eintraege) this.eintraege.set(begriffSchluessel(e.pfad), e);
   }
 
-  /** Begriff zu einem Namen oder einer Variante. */
-  begriff(name: string): Begriff | undefined {
-    return this.begriffe.get(begriffSchluessel(name))?.begriff;
+  /** Begriff zu einem Namen oder einer Variante, gesucht in den Mappen von `kette` (innerste zuerst). */
+  begriff(name: string, kette: readonly string[] = ['']): Begriff | undefined {
+    return this.treffer(name, kette)?.begriff;
+  }
+
+  private treffer(name: string, kette: readonly string[]): BegriffTreffer | undefined {
+    const s = begriffSchluessel(name);
+    for (const m of kette) {
+      const t = this.begriffe.get(mappeSchluessel(m))?.get(s);
+      if (t) return t;
+    }
+    return undefined;
   }
 
   /** Seite zu einem Titel. */
@@ -111,38 +161,40 @@ export class Aufloeser {
     return this.titel.get(begriffSchluessel(titel));
   }
 
-  aufloesen(roh: string): Aufloesung {
+  /** `mappen`: die Mappen, deren Begriffe gelten, innerste zuerst (`mappenKette` der Seite des Links). */
+  aufloesen(roh: string, mappen: readonly string[] = ['']): Aufloesung {
     const { seite, anker } = zerlegen(roh.trim());
     if (!seite) return { ziel: { art: 'seite', pfad: '', anker }, kette: [], stufe: 'direkt' };
-    const erster = this.begriffe.get(begriffSchluessel(seite));
-    const kette: string[] = [];
+    const erster = this.treffer(seite, mappen);
+    const kette: Begriff[] = [];
     const mitKette = (ziel: LinkZiel, stufe: Aufloesung['stufe']): Aufloesung => {
-      if (ziel.art !== 'fehlt') ziel.ueber = kette[0];
+      if (ziel.art !== 'fehlt' && kette[0]) ziel.ueber = kennungVon(kette[0]);
       return { ziel, kette, stufe };
     };
-    const ueber = this.ueberBegriffe(seite, anker, kette, new Set());
+    const ueber = this.ueberBegriffe(seite, anker, mappen, kette, new Set());
     if (ueber && erster) return mitKette(ueber, erster.variante ? 'variante' : 'name');
     kette.length = 0;
     const direkt = this.direkt(seite, anker);
     if (direkt) return { ziel: direkt, kette: [], stufe: 'direkt' };
-    const rest = this.ueberRest(seite, anker, kette, new Set());
+    const rest = this.ueberRest(seite, anker, mappen, kette, new Set());
     if (rest) return kette.length ? mitKette(rest, 'rest') : { ziel: rest, kette: [], stufe: 'rest' };
     return { ziel: { art: 'fehlt', ziel: seite }, kette: [], stufe: 'fehlt' };
   }
 
   /** Begriff (mit Kette) zu `name`; null, wenn es keinen gibt oder er ins Leere zeigt. */
-  private ueberBegriffe(name: string, anker: string | undefined, kette: string[], besucht: Set<string>): LinkZiel | null {
-    const treffer = this.begriffe.get(begriffSchluessel(name));
+  private ueberBegriffe(name: string, anker: string | undefined, mappen: readonly string[], kette: Begriff[], besucht: Set<string>): LinkZiel | null {
+    const treffer = this.treffer(name, mappen);
     if (!treffer) return null;
     const b = treffer.begriff;
-    const schluessel = begriffSchluessel(b.name);
+    const schluessel = `${mappeSchluessel(b.mappe)}\u0000${begriffSchluessel(b.name)}`;
     if (besucht.has(schluessel) || besucht.size >= HOECHSTE_KETTE) return null;
     besucht.add(schluessel);
-    kette.push(b.name);
+    kette.push(b);
     const weiter = weiterleitungAuf(b.ziel);
     if (weiter !== null) {
       const { seite, anker: zielAnker } = zerlegen(weiter);
-      return this.ueberBegriffe(seite, anker ?? zielAnker, kette, besucht) ?? this.direkt(seite, anker ?? zielAnker);
+      // Eine Weiterleitung sucht von der Mappe ihres Begriffs aus, nicht von der Seite des Links.
+      return this.ueberBegriffe(seite, anker ?? zielAnker, mappenKetteAb(b.mappe), kette, besucht) ?? this.direkt(seite, anker ?? zielAnker);
     }
     const { seite, anker: zielAnker } = zerlegen(b.ziel.trim());
     if (!seite) return null;
@@ -162,11 +214,11 @@ export class Aufloeser {
   }
 
   /** Ein Pfad, den es nicht mehr gibt: sein letzter Teil als Begriff oder Titel. */
-  private ueberRest(seite: string, anker: string | undefined, kette: string[], besucht: Set<string>): LinkZiel | null {
+  private ueberRest(seite: string, anker: string | undefined, mappen: readonly string[], kette: Begriff[], besucht: Set<string>): LinkZiel | null {
     if (!seite.includes('/') || seite.toLowerCase().startsWith(HANDSCHRIFT_VORSILBE) || istAdresse(seite)) return null;
     const rest = seite.slice(seite.lastIndexOf('/') + 1);
     if (!rest) return null;
-    const ueber = this.ueberBegriffe(rest, anker, kette, besucht);
+    const ueber = this.ueberBegriffe(rest, anker, mappen, kette, besucht);
     if (ueber) return ueber;
     kette.length = 0;
     return this.direkt(rest, anker);

@@ -60,6 +60,9 @@ class Aufbau:
             f"/api/v1/anbindungen/{kennung}/holen", json={"bereich": self.bereich, "adresse": adresse}, headers={"X-Klartext-Geraet": "Mac"}
         )
 
+    async def original(self, adresse: str) -> httpx.Response:
+        return await self.client.post("/api/v1/anbindungen/bildarchiv/original", json={"adresse": adresse})
+
 
 @asynccontextmanager
 async def _aufbau(tmp_path: Path, dienste: DiensteAttrappe | None = None, **einstellungen: object) -> AsyncIterator[Aufbau]:
@@ -342,6 +345,46 @@ async def test_holen_bildarchiv(aufbau: Aufbau) -> None:
     assert daten["angaben"]["breite"] == 4032 and daten["angaben"]["format"] == "JPG"
     assert (daten["bild_breite"], daten["bild_hoehe"]) == (480, 360)
     assert daten["adresse"] == adresse
+
+
+async def test_original_bildarchiv_in_voller_groesse(aufbau: Aufbau) -> None:
+    antwort = await aufbau.original(f"{BILDARCHIV}/suche/{BILD_ID.upper()}")
+    assert antwort.status_code == 200
+    assert antwort.headers["content-type"] == "image/jpeg"
+    assert antwort.headers["x-content-type-options"] == "nosniff"
+    with Image.open(io.BytesIO(antwort.content)) as b:
+        assert b.size == (4032, 3024)
+    # Der Dienst legt nichts ab: Das macht das Gerät wie bei jeder Datei.
+    assert not (aufbau.ordner / ".klartext/vorschau").exists()
+    zustand = {a["id"]: a for a in (await aufbau.client.get("/api/v1/anbindungen")).json()}
+    assert zustand["bildarchiv"]["karten"]["bilder"] is True
+    assert zustand["videoarchiv"]["karten"]["bilder"] is False
+
+
+async def test_original_svg_kommt_als_datei(aufbau: Aufbau) -> None:
+    aufbau.dienste.originale[BILD_ID] = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path d="M0 0h8v8z"/></svg>'
+    antwort = await aufbau.original(f"{BILDARCHIV}/suche/{BILD_ID}")
+    assert antwort.status_code == 200
+    assert antwort.headers["content-type"].startswith("image/svg+xml")
+    assert antwort.headers["content-disposition"] == "attachment"
+
+
+async def test_original_abgelehnt_mit_grund(aufbau: Aufbau, tmp_path: Path) -> None:
+    fremd = await aufbau.original(f"{BILDARCHIV}/zeitleiste/")
+    assert fremd.status_code == 422
+    weg = await aufbau.original(f"{BILDARCHIV}/suche/{'0' * 8}-0000-4000-8000-{'0' * 12}")
+    assert weg.status_code == 404 and weg.json()["meldung"].startswith("Dieses Bild gibt es in Bildarchiv nicht mehr")
+    aufbau.dienste.originale[BILD_ID] = b"kein Bild"
+    kaputt = await aufbau.original(f"{BILDARCHIV}/suche/{BILD_ID}")
+    assert kaputt.status_code == 502 and "Format" in kaputt.json()["meldung"]
+    aufbau.dienste.fehlende_wege.add(("bilder.attrappe", "/api/v1/inhalt/bild/"))
+    alt = await aufbau.original(f"{BILDARCHIV}/suche/{BILD_ID}")
+    assert alt.status_code == 502 and "der Weg für das Bild in voller Größe" in alt.json()["meldung"]
+    # Andere Dienste kennen den Weg gar nicht
+    assert (await aufbau.client.post("/api/v1/anbindungen/videoarchiv/original", json={"adresse": f"{VIDEOARCHIV}/watch/x"})).status_code in (404, 405)
+    async with _aufbau(tmp_path / "klein", karten_original_hoechstens_mb=0.01) as a:
+        gross = await a.original(f"{BILDARCHIV}/suche/{BILD_ID}")
+        assert gross.status_code == 413 and "größer als 0,01 MB" in gross.json()["meldung"]
 
 
 async def test_holen_cloud_datei_und_ordner(aufbau: Aufbau) -> None:

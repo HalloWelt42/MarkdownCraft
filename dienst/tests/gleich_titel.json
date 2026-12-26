@@ -1,0 +1,180 @@
+{
+ "_zweck": "Titel im Vorspann beim Umbenennen über den Programmweg. 'erwartet' rechnet die App (titelImVorspannSetzen); der Dienst liefert dasselbe oder lehnt ab, wo die App geduldete Zeilen neu schreibt. Gelesen von dienst/tests/test_titel.py und tests/gleich-titel.test.ts.",
+ "faelle": [
+  {
+   "name": "schlicht",
+   "titel": "Routen",
+   "text": "---\ntitle: Handelsrouten\n---\nText\n",
+   "erwartet": "---\ntitle: Routen\n---\nText\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Feld titel",
+   "titel": "Neu",
+   "text": "---\ntitel: Alt\ntags: [a, b]\n---\n",
+   "erwartet": "---\ntitel: Neu\ntags: [a, b]\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "doppelte Anführung bleibt",
+   "titel": "Neu",
+   "text": "---\ntitle: \"Alt\"\n---\n",
+   "erwartet": "---\ntitle: \"Neu\"\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "einfache Anführung bleibt",
+   "titel": "Peter's Plan",
+   "text": "---\ntitle: 'Alt'\n---\n",
+   "erwartet": "---\ntitle: 'Peter''s Plan'\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Kommentar bleibt",
+   "titel": "Neu",
+   "text": "---\ntitle: Alt   # wichtig\nicon: x\n---\n",
+   "erwartet": "---\ntitle: Neu   # wichtig\nicon: x\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Doppelpunkt braucht Anführung",
+   "titel": "Teil 1: Anfang",
+   "text": "---\ntitle: Alt\n---\n",
+   "erwartet": "---\ntitle: \"Teil 1: Anfang\"\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Zahl bleibt Text",
+   "titel": "2026",
+   "text": "---\ntitle: Alt\n---\n",
+   "erwartet": "---\ntitle: \"2026\"\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Ja bleibt Text",
+   "titel": "yes",
+   "text": "---\ntitle: Alt\n---\n",
+   "erwartet": "---\ntitle: \"yes\"\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Datum bleibt Text",
+   "titel": "2026-12-15 Treffen",
+   "text": "---\ntitle: Alt\n---\n",
+   "erwartet": "---\ntitle: \"2026-12-15 Treffen\"\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Raute im Titel",
+   "titel": "C# Notizen",
+   "text": "---\ntitle: Alt\n---\n",
+   "erwartet": "---\ntitle: C# Notizen\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Anführung vorn",
+   "titel": "\"Zitat\" am Anfang",
+   "text": "---\ntitle: Alt\n---\n",
+   "erwartet": "---\ntitle: \"\\\"Zitat\\\" am Anfang\"\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Umlaute",
+   "titel": "Größe und Maße",
+   "text": "---\ntitle: Alt\n---\n",
+   "erwartet": "---\ntitle: Größe und Maße\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "CRLF und BOM",
+   "titel": "Neu",
+   "text": "﻿---\r\ntitle: Alt\r\nicon: 🎲\r\n---\r\nText\r\n",
+   "erwartet": "﻿---\r\ntitle: Neu\r\nicon: 🎲\r\n---\r\nText\r\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Kommentarzeile darunter",
+   "titel": "Neu",
+   "text": "---\ntitle: Alt\n# Notiz\n\nicon: x\n---\n",
+   "erwartet": "---\ntitle: Neu\n# Notiz\n\nicon: x\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "ohne Titelfeld",
+   "titel": "Neu",
+   "text": "---\nicon: x\n---\n",
+   "erwartet": "---\nicon: x\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "ohne Vorspann",
+   "titel": "Neu",
+   "text": "# Überschrift\n",
+   "erwartet": "# Überschrift\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "gleicher Titel",
+   "titel": "Alt",
+   "text": "---\ntitle: Alt\n---\n",
+   "erwartet": "---\ntitle: Alt\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Titel als Liste",
+   "titel": "Neu",
+   "text": "---\ntitle:\n  - a\n---\n",
+   "erwartet": "---\ntitle:\n  - a\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "kein gültiges YAML",
+   "titel": "Neu",
+   "text": "---\ntitle: Alt\n  falsch: x\n---\n",
+   "erwartet": "---\ntitle: Alt\n  falsch: x\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "geduldete Zeile im Titel",
+   "titel": "Neu",
+   "text": "---\ntitle: A: B\n---\n",
+   "erwartet": "---\ntitle: \"Neu\"\n---\n",
+   "dienst_lehnt_ab": true
+  },
+  {
+   "name": "geduldete Zeile anderswo",
+   "titel": "Neu",
+   "text": "---\ntitle: Alt\nicon: \"x\" y\n---\n",
+   "erwartet": "---\ntitle: Neu\nicon: \"\\\"x\\\" y\"\n---\n",
+   "dienst_lehnt_ab": true
+  },
+  {
+   "name": "Titel über zwei Zeilen",
+   "titel": "Neu",
+   "text": "---\ntitle: \"Alt\n  weiter\"\n---\n",
+   "erwartet": "---\ntitle: \"Alt\n  weiter\"\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Steuerzeichen",
+   "titel": "Tab\tdrin",
+   "text": "---\ntitle: Alt\n---\n",
+   "erwartet": "---\ntitle: \"Tab\\tdrin\"\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "Rückstrich in doppelter",
+   "titel": "a\\b \"c\"",
+   "text": "---\ntitle: \"Alt\"\n---\n",
+   "erwartet": "---\ntitle: \"a\\\\b \\\"c\\\"\"\n---\n",
+   "dienst_lehnt_ab": false
+  },
+  {
+   "name": "leerer Abstand",
+   "titel": "Neu",
+   "text": "---\ntitle:Alt\n---\n",
+   "erwartet": "---\ntitle:Alt\n---\n",
+   "dienst_lehnt_ab": false
+  }
+ ]
+}

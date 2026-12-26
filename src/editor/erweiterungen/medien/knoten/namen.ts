@@ -6,6 +6,7 @@ export const KNOTEN = {
   audio: 'audio',
   pdf: 'pdf',
   anhang: 'anhang',
+  tonnotiz: 'tonnotiz',
   einbettung: 'einbettung',
   status: 'status',
   spalten: 'spalten',

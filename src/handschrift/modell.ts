@@ -6,6 +6,7 @@
  * Beginn des Strichs), F (Druck 0 bis 1), OA (Azimut) und OE (Höhenwinkel) in Radiant. Werte werden beim Abschließen
  * eines Strichs auf die Stufen des Formats gerundet (`KANAL_STUFEN`), damit Lesen und Schreiben dieselben Striche ergibt.
  */
+import type { Buchangabe } from './buchseite';
 import type { Form } from './formen/modell';
 import { PAPIER_VORGABE, type Papier } from './papier/papier';
 import { VORGABEN } from './vorgaben';
@@ -87,6 +88,8 @@ export interface Strich {
   /** Druck geschätzt statt gemessen (mit der Maus gezeichnet). */
   ohneDruck: boolean;
   punkte: Punkt[];
+  /** Kennung der Kachel, auf deren Zettel der Strich steht (`buchseite.ts`); fehlt auf der Seite selbst. */
+  zettel?: string;
   /** Stand der letzten Änderung (`stand.ts`); fehlt, solange der Strich nicht geändert wurde. */
   stand?: number;
 }
@@ -118,6 +121,8 @@ export interface Blatt {
   aussen: { vor: string[]; nach: string[] };
   /** Symbol vor dem Titel, etwa ein Emoji; ohne Symbol fehlt die Angabe. */
   symbol?: string;
+  /** Seite eines Buchs, die unter der Tinte liegt (`buchseite.ts`); das Papier ist dann ihr Bild. */
+  buch?: Buchangabe;
 }
 
 export interface Rahmen {

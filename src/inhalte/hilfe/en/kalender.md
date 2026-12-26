@@ -8,21 +8,18 @@ The calendar is an A5 annual calendar, the kind you buy in a store. You write in
 
 ## Create a calendar
 
-1. On the start page, in the overview, or in the sidebar, tap "Calendar".
-2. Choose the year and whether it starts in January or, for a school year, in August.
-3. Choose the layout: week across two pages, one day per page, month across two pages, or just year and notes.
-4. Set holidays, note pages at the end, the paper for the notes, and the cover. The toggles add a year overview, month pages, habits, and the weekly review.
-5. Tap "Create".
+You never have to create a calendar, MarkdownCraft does that on its own. There is one calendar for all workspaces, and every overview shows it as a row of books, older years first. The current year is always there, and from October 1 the next one too. The first time you tap a year, its calendar is created with the settings of the year before, the birthdays, and everything that repeats every year. That is the only place you find the calendar; it is not listed under "Pages" in the sidebar.
 
-There is exactly one calendar per year. The new one can carry over birthdays and annual events from the last calendar if you want. From October 1, MarkdownCraft creates the calendar for the next year on its own, or from May 1 for a school year. A message tells you.
+There is exactly one calendar per year. The calendars live in a workspace of their own called "Kalender", which is not listed with your workspaces. You always get in through the overview.
 
-Use "Design" in the menu at the top right to change the layout and the look later. What you have written stays as it is.
+Use "Design" in the menu at the top right to set the layout, holidays, note pages, habits, the weekly review, and the cover. As long as a calendar is still empty, you can also choose there whether it starts in January or, for a school year, in August. What you have written stays as it is.
+
+If an older calendar still sits in one of your workspaces, the overview there shows a note with "Move ...". You see beforehand which files move. Only once all of them have arrived in the shared calendar do the old ones go into that workspace's Trash, where you can restore them.
 
 ## Open and close the calendar
 
-- The sidebar shows "Calendar" as soon as there is one. It opens the current year's calendar at today.
-- In the overview, all calendars appear as books in their own row; on the left under "Types" you also find them under "Calendar".
-- Top left shows where you are: "Overview" and next to it the name of the calendar. Tapping "Overview" takes you back to the overview of your workspace. The house takes you to the start page, and the button at the far left opens the sidebar. In portrait, only the icons remain.
+- Every overview shows the calendars as books in their own row. A tap opens the calendar at today.
+- Top left shows where you are: "Overview" and next to it the name of the calendar. Tapping "Overview" takes you back to the overview of the workspace you came from. The house takes you to the start page, and the button at the far left opens the sidebar. In portrait, only the icons remain.
 - On the phone, you turn pages by swiping. You find year, month, and week under "More"; the house is missing, and you go back via the stack. The text on the paper is one step larger and bold there.
 
 ## Turning pages and views
@@ -49,10 +46,10 @@ Tap the plus in a day or tap "Entry" at the bottom; on a keyboard, you can also 
 - Appointments have a start and an end. All-day ones can span several days.
 - "Repeat" repeats every week, every month, or every year. Birthdays come back on their own every year.
 - You check off tasks right in the calendar.
-- Under "Fixed writing line", you add a fixed writing line to an appointment, for example for a parent-teacher evening. It lives in the folder you pick and opens from the entry.
-- Under "Folder for this day", you attach a folder from the overview to the entry, for a bigger plan like a move or a project week. The calendar then shows a folder in the folder's color on the right side of the entry; a tap on it opens the folder with all the notes. "Resolve" detaches the folder from the entry again; the folder itself stays. It does not travel into the new year.
+- Under "Notes", you create notes for an appointment, for example for a parent-teacher evening. They live in the folder you pick and open from the entry. Notes and folder belong to the workspace you came into the calendar from. When you open them, MarkdownCraft takes you there.
+- Under "Folder for this day", you attach a folder from the overview to the entry, for a bigger plan like a move or a project week. The calendar then shows a folder in the folder's color on the right side of the entry; a tap on it opens the folder with all the notes. "Unlink" detaches the folder from the entry again; the folder itself stays. It does not travel into the new year.
 
-A tap on an entry opens it again. "Remove" takes it out, and the message that follows offers "Undo".
+A tap on an entry opens it again. "Remove" takes it out, and the message that follows offers "Undo". The Undo key in the bar also takes back typed entries, whether new, changed, checked off or removed, in the right order with what you wrote by hand. If another device has changed the same entry in the meantime, its version stays.
 
 <!-- ausgabe: pro -->
 ## Handwriting as an appointment

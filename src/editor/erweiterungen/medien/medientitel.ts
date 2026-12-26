@@ -97,14 +97,15 @@ export function titelSchreiben(titel: Partial<MedienTitel>): string {
 
 export const SCHLUESSEL_EINBETTUNG = 'embed';
 export const SCHLUESSEL_ANHANG = 'anhang';
+export const SCHLUESSEL_TONNOTIZ = 'tonnotiz';
 
-/** Erstes Wort eines Linktitels, wenn es ein Schlüsselwort ist (`embed`, `anhang`), sonst null. */
-export function titelSchluessel(roh: string | null | undefined): typeof SCHLUESSEL_EINBETTUNG | typeof SCHLUESSEL_ANHANG | null {
+const SCHLUESSEL = [SCHLUESSEL_EINBETTUNG, SCHLUESSEL_ANHANG, SCHLUESSEL_TONNOTIZ] as const;
+
+/** Erstes Wort eines Linktitels, wenn es ein Schlüsselwort ist (`embed`, `anhang`, `tonnotiz`), sonst null. */
+export function titelSchluessel(roh: string | null | undefined): (typeof SCHLUESSEL)[number] | null {
   if (!roh) return null;
   const erstes = roh.split(';')[0].trim().toLowerCase();
-  if (erstes === SCHLUESSEL_EINBETTUNG) return SCHLUESSEL_EINBETTUNG;
-  if (erstes === SCHLUESSEL_ANHANG) return SCHLUESSEL_ANHANG;
-  return null;
+  return SCHLUESSEL.find((s) => s === erstes) ?? null;
 }
 
 /** Rest eines Linktitels hinter dem Schlüsselwort als Medientitel. */

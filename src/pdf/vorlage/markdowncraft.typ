@@ -294,6 +294,10 @@
     block(above: 1em, below: 1em, line(length: 100%, stroke: 0.5pt + farbe("linie-stark")))
   } else if art == "seitenumbruch" {
     pagebreak(weak: true)
+  } else if art == "vollseite" {
+    // Eine Blattseite der Handschrift: eigene Seite in den Maßen des Bilds, ohne Rand, Kopf und Fuß.
+    page(width: mm(k.breite), height: mm(k.hoehe), margin: 0pt, header: none, footer: none,
+      image(k.datei, width: 100%, height: 100%, fit: "contain", alt: k.alt))
   } else if art == "quelltext" {
     block(width: 100%, inset: 0.6em, stroke: 0.5pt + farbe("linie"), radius: 2pt, raw(k.text, block: true))
   } else if art == "platzhalter" {
@@ -337,6 +341,6 @@
 
 // Inhalt --------------------------------------------------------------------------------------------------------
 
-#title()
+#if not dok.at("ohneTitel", default: false) { title() }
 #for k in dok.bloecke { setze(k) }
 #if dok.glossar.len() > 0 { glossar(dok.glossar) }

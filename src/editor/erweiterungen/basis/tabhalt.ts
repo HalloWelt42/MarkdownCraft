@@ -140,6 +140,10 @@ const modusVon = (stand: string | null) => stand?.split('|', 1)[0] ?? null;
  * Bedienelemente des innersten Blocks mit eigenen Bedienelementen um die Auswahl. Ein Element gehört zum innersten
  * Knoten, dessen Ansicht es enthält: Gesucht wird nur in den Ansichten der Knoten der Kette, ein Element in einem Kind
  * außerhalb der Kette (etwa in einem Bild im Absatz) gehört keinem von ihnen.
+ *
+ * Die Ansichten der Kinder werden erst gesucht, wenn ein Element danach fragt, und nur für Kinder, die Elemente tragen
+ * können: Text kann es nicht. ProseMirror sucht jede Ansicht vom Anfang des Elternteils an; für jedes Kind eines langen
+ * Absatzes kostete das quadratisch.
  */
 function tastenDesBlocks(view: EditorView, ausgenommen: ReadonlySet<HTMLElement>, zugeordnete: Iterable<HTMLElement>): HTMLElement[] {
   const kette = auswahlKette(view.state);
@@ -147,13 +151,20 @@ function tastenDesBlocks(view: EditorView, ausgenommen: ReadonlySet<HTMLElement>
   for (const pos of kette) {
     const dom = view.nodeDOM(pos);
     if (dom && !stelleVon.has(dom)) stelleVon.set(dom, pos);
-    const knoten = view.state.doc.nodeAt(pos);
-    knoten?.forEach((_kind, versatz) => {
-      const kindDom = view.nodeDOM(pos + 1 + versatz);
-      if (kindDom && !stelleVon.has(kindDom)) stelleVon.set(kindDom, -1);
-    });
   }
+  let kinderErfasst = false;
+  const kinderErfassen = () => {
+    kinderErfasst = true;
+    for (const pos of kette) {
+      view.state.doc.nodeAt(pos)?.forEach((kind, versatz) => {
+        if (kind.isText) return;
+        const kindDom = view.nodeDOM(pos + 1 + versatz);
+        if (kindDom && !stelleVon.has(kindDom)) stelleVon.set(kindDom, -1);
+      });
+    }
+  };
   const besitzer = (el: HTMLElement): number | null => {
+    if (!kinderErfasst) kinderErfassen();
     for (let k: Node | null = el; k && k !== view.dom; k = k.parentNode) {
       const zugeordnet = k instanceof Element ? zuordnungen.get(k) : undefined;
       if (zugeordnet) return zugeordnet();

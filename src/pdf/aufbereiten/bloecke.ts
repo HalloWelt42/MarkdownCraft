@@ -227,6 +227,7 @@ const AUFBEREITER: Record<string, BlockAufbereiter> = {
   audio: async (k, a) => [mediumAufbereiten(k, 'audio', a)],
   pdf: async (k, a) => [mediumAufbereiten(k, 'pdf', a)],
   anhang: async (k, a) => [mediumAufbereiten(k, 'anhang', a)],
+  tonnotiz: async (k, a) => [mediumAufbereiten(k, 'tonnotiz', a)],
   einbettung: async (k, a) => [mediumAufbereiten(k, 'einbettung', a)],
   inhaltsverzeichnis: async () => [{ art: 'verzeichnis' }],
   unterseiten: async (_k, a) => {

@@ -29,6 +29,7 @@
   "TEXTE_EDITOR_BASIS.link.zielFehlt": "Ziel fehlt",
   "TEXTE_EDITOR_BASIS.vorschau.aktualisieren": "Aktualisieren",
   "TEXTE_EDITOR_BASIS.vorschau.ausschalten": "Vorschau ausschalten",
+  "TEXTE_EDITOR_BASIS.vorschau.alsBild": "Als Bild einbetten",
   "TEXTE_EDITOR_BASIS.vorschau.wirdGeholt": "Vorschau wird geholt",
   "TEXTE_EDITOR_BASIS.vorschau.nochNichtGeholt": "Noch keine Vorschau. Klick auf \"Aktualisieren\", um sie zu holen.",
   "TEXTE_EDITOR_BASIS.vorschau.keineAbgelegt": "Für diesen Link ist keine Vorschau gespeichert.",

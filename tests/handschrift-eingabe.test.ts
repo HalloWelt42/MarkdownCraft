@@ -13,10 +13,10 @@ type Aufruf = [keyof Absichten, ...unknown[]];
 
 function aufbau(einstellung = { lesen: false, mausZeichnet: false }) {
   const aufrufe: Aufruf[] = [];
-  // `greifen` und `hilfeGreifen` fragen nur (greift der Finger eine gewählte Form, ein Lineal?): hier nie, damit Finger rollen.
+  // `greifen`, `hilfeGreifen` und `stiftDoppelt` fragen nur (greift der Finger eine gewählte Form, ein Lineal?): hier nie.
   const absicht = new Proxy({} as Absichten, {
     get: (_z, name: string) =>
-      name === 'greifen' || name === 'hilfeGreifen' ? () => false : (...args: unknown[]) => aufrufe.push([name as keyof Absichten, ...args]),
+      name === 'greifen' || name === 'hilfeGreifen' || name === 'stiftDoppelt' ? () => false : (...args: unknown[]) => aufrufe.push([name as keyof Absichten, ...args]),
   });
   const gesten = new Gesten(absicht, einstellung);
   const namen = () => aufrufe.map((a) => a[0]);

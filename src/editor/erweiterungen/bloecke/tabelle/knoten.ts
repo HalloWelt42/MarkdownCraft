@@ -15,6 +15,7 @@ import { TabellenSortierung } from './sortieren';
 import { TabellenGriffe } from './griffe';
 import { zeileDarueber, zeileDarunter } from './zeilen';
 import { zellinhaltWaehlen } from './zellauswahl';
+import { startVorwaerts } from '../../../../markdown/startsuche';
 import {
   farbeAusKlasse,
   notizFolgtVielleicht,
@@ -65,6 +66,16 @@ const Kopfzelle = TableHeader.extend({
 
 const gfmLeser = Table.config.markdownTokenizer as MarkdownTokenizer;
 const gfmZuDokument = Table.config.parseMarkdown!;
+/** Die ersten `anzahl` Zeilen von `src`. */
+function ersteZeilen(src: string, anzahl: number): string {
+  let ende = -1;
+  for (let i = 0; i < anzahl; i++) {
+    ende = src.indexOf('\n', ende + 1);
+    if (ende < 0) return src;
+  }
+  return src.slice(0, ende);
+}
+
 /** Liest der Tokenizer gerade selbst die Tabelle (über `blockTokens`), greift er dort nicht noch einmal. */
 let imLesen = false;
 
@@ -73,6 +84,8 @@ const Tabelle = Table.extend({
   // Die GFM-Tabelle liest Tiptap oder marked; gehört eine Notiz darunter, liest dieser Tokenizer beides zusammen.
   markdownTokenizer: {
     ...gfmLeser,
+    // Tiptap teilt dafür den ganzen Rest der Datei in Zeilen, sieht aber nur die ersten zwei an.
+    start: (src) => (gfmLeser.start as (src: string) => number)(ersteZeilen(src, 2)),
     tokenize: (src, tokens, lexer) => {
       const eigen = gfmLeser.tokenize(src, tokens, lexer) ?? undefined;
       if (imLesen || !notizFolgtVielleicht(src)) return eigen;
@@ -115,10 +128,10 @@ const HtmlTabelle = Extension.create({
   markdownTokenizer: {
     name: 'ktHtmlTabelle',
     level: 'block',
-    start: (src: string) => {
+    start: startVorwaerts((src: string) => {
       const stelle = src.search(/\n {0,3}<table[\s>]/i);
       return stelle < 0 ? -1 : stelle + 1;
-    },
+    }),
     tokenize: (src, _tokens, lexer) => htmlTabelleTokenisieren(src, lexer),
   },
   parseMarkdown: (token, h) => htmlTabelleZuDokument(token as HtmlTabellenToken, h),

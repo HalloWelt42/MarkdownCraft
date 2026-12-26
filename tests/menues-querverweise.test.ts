@@ -39,8 +39,8 @@ const BEGRIFFE: Record<string, { name: string; pfad: string }> = {
 function aufloesen(ziel: string): LinkZiel {
   const [seite, anker] = ziel.split('#');
   const begriff = BEGRIFFE[seite.toLowerCase()];
-  if (begriff) return { art: 'seite', pfad: begriff.pfad, anker, ueber: begriff.name };
-  if (seite === 'Handbuch') return { art: 'extern', adresse: 'https://beispiel.de/handbuch', ueber: 'Handbuch' };
+  if (begriff) return { art: 'seite', pfad: begriff.pfad, anker, ueber: { name: begriff.name, mappe: '' } };
+  if (seite === 'Handbuch') return { art: 'extern', adresse: 'https://beispiel.de/handbuch', ueber: { name: 'Handbuch', mappe: '' } };
   const treffer = SEITEN.find((s) => s.titel.toLowerCase() === seite.toLowerCase());
   return treffer ? { art: 'seite', pfad: treffer.pfad, anker } : { art: 'fehlt', ziel };
 }
@@ -429,9 +429,11 @@ describe('Begriff, Einfügen, Blockmenü, Ausrichtung', () => {
 
   it('Blockmenü kopiert über blockAlsMarkdown wörtlich aus der Datei', () => {
     const e = editor('_so_ geschrieben\n');
-    expect(alsMarkdown(e.tiptap, blockAn(e.tiptap, 0)!)).toBe('*so* geschrieben');
-    e.tiptap.storage.ktGriff.blockAlsMarkdown = (pos) => e.blockAlsMarkdown?.(pos) ?? '_so_ geschrieben';
+    // Die Editor-Fabrik gibt dem Griff das Markdown wie in der Datei ...
     expect(alsMarkdown(e.tiptap, blockAn(e.tiptap, 0)!)).toBe('_so_ geschrieben');
+    // ... ohne sie schreibt das Blockmenü den Block neu.
+    e.tiptap.storage.ktGriff.blockAlsMarkdown = null;
+    expect(alsMarkdown(e.tiptap, blockAn(e.tiptap, 0)!)).toBe('*so* geschrieben');
   });
 
   it('Ausrichtung nur, wenn die Erweiterung sie anbietet', () => {

@@ -43,6 +43,8 @@ MarkdownCraft turns the page into a book-quality PDF on its own, with hyphenatio
 
 If you change the format or margins afterward, the preview still shows the old version. With "Create again", MarkdownCraft creates the PDF anew.
 
+You export a handwritten note from its own menu. There each page of the sheet becomes a page of its own, see [[Handwriting#as-pdf-or-images|As PDF or images]].
+
 ### The export report
 
 The export report lists everything MarkdownCraft couldn't set exactly as in the page, each with the number of occurrences. With "Show all" (for example, "Show all 5") you see every single spot. These include formulas that appear as LaTeX text, images, graphics, and diagrams without a description, missing images, characters that don't exist in any font, and diagrams that had to be shrunk so much that their font is smaller than 7 pt. So nothing is ever missing without you finding out.

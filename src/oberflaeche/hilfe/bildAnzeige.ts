@@ -7,7 +7,7 @@
 import type { Node as PMKnoten } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { aktiveArt, bildAusMarke, bildListeLaden, bildWaehlen, type BildListe, type BildVermerk } from './bilder';
+import { aktiveArt, bildAusMarke, bildListeLaden, bildOrdner, bildWaehlen, type BildListe, type BildVermerk } from './bilder';
 
 export const KLASSE_BILD = 'kt-hilfe-bild';
 export const KLASSE_BILD_MARKE = 'kt-hilfe-bild-marke';
@@ -32,10 +32,10 @@ function abbildung(v: BildVermerk): HTMLElement {
 }
 
 /** Setzt in jeder Abbildung unter `wurzel` das Bild zur aktuellen Art; ohne passendes Bild bleibt sie verborgen. */
-export function abbildungenAktualisieren(wurzel: HTMLElement, liste: BildListe, art = aktiveArt()): void {
+export function abbildungenAktualisieren(wurzel: HTMLElement, liste: BildListe, art = aktiveArt(), ordner = bildOrdner()): void {
   for (const figur of wurzel.querySelectorAll<HTMLElement>(`figure.${KLASSE_BILD}`)) {
     const bild = figur.querySelector('img');
-    const gewaehlt = bild ? bildWaehlen(liste, figur.dataset.kennung ?? '', art) : null;
+    const gewaehlt = bild ? bildWaehlen(liste, figur.dataset.kennung ?? '', art, ordner) : null;
     if (!bild || !gewaehlt) {
       figur.hidden = true;
       bild?.removeAttribute('src');
@@ -61,7 +61,7 @@ function kennzeichnen(doc: PMKnoten): DecorationSet {
   return DecorationSet.create(doc, liste);
 }
 
-export function bildPlugin(laden: () => Promise<BildListe> = () => bildListeLaden()): Plugin {
+export function bildPlugin(laden: () => Promise<BildListe> = () => bildListeLaden(), ordner?: string): Plugin {
   return new Plugin<DecorationSet>({
     key: schluessel,
     state: {
@@ -72,8 +72,8 @@ export function bildPlugin(laden: () => Promise<BildListe> = () => bildListeLade
     view(ansicht) {
       let liste: BildListe | null = null;
       let aus = false;
-      const aktualisieren = () => { if (liste && !aus) abbildungenAktualisieren(ansicht.dom, liste); };
-      void laden().then((l) => { liste = l; aktualisieren(); });
+      const aktualisieren = () => { if (liste && !aus) abbildungenAktualisieren(ansicht.dom, liste, aktiveArt(), ordner); };
+      void laden().then((l) => { liste = l; aktualisieren(); }).catch(() => {});
       const beobachter = new MutationObserver(aktualisieren);
       beobachter.observe(document.documentElement, { attributes: true, attributeFilter: ['data-art'] });
       return {

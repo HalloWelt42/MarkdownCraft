@@ -14,14 +14,16 @@ import { anwenden } from '../../themen/darstellung';
 import { formelSprechen } from '../../integration/formel/sprache';
 import { verweisImDruck } from '../druck/verweise';
 import { begriffeDienst, zielAufloesen } from '../dienste/begriffe.svelte';
+import { gleicherBegriff } from '../../kern/begriffe/tabelle';
+import { dokumente } from '../../kern/dokument.svelte';
 import { satzBild } from '../../handschrift/satzbild';
 
 /** Begriff, über den ein Wiki-Link führt, mit seiner Beschreibung; null für Links direkt auf eine Seite. */
 function begriffVon(href: string): { name: string; beschreibung: string } | null {
-  const ziel = zielAufloesen(href);
-  const name = ziel.art === 'fehlt' ? undefined : ziel.ueber;
-  if (!name) return null;
-  const begriff = begriffeDienst.liste().find((b) => b.name === name);
+  const ziel = zielAufloesen(href, dokumente.zustand.aktuell?.pfad);
+  const ueber = ziel.art === 'fehlt' ? undefined : ziel.ueber;
+  if (!ueber) return null;
+  const begriff = begriffeDienst.liste().find((b) => gleicherBegriff(b, ueber));
   return begriff ? { name: begriff.name, beschreibung: begriff.beschreibung } : null;
 }
 

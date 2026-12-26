@@ -20,6 +20,14 @@ Adressen wie `https://...`, Wiki-Links wie `[[Seite#Abschnitt]]` und Kennungen v
 Adressen wie `https://...` und Wiki-Links wie `[[Seite#Abschnitt]]` werden im Kommentar zu Links. Ein Klick öffnet das Ziel.
 <!-- /ausgabe -->
 
+## Blöcke und die ganze Seite
+
+Ein Diagramm, eine Formel, ein Bild oder einen anderen Block kommentierst du als Ganzes. Tipp auf den Griff links neben dem Block und wähl im Menü "Kommentieren". Ist der Block gewählt, geht das auch mit `Mod+Alt+M`. Ein kommentierter Block ist leicht farbig hinterlegt, und oben rechts steht eine Marke mit der Zahl seiner Fäden. Ein Tipp auf die Marke zeigt den Faden in der Spalte.
+
+In der Spalte steht über dem Kommentar, welcher Block gemeint ist, etwa "Diagramm" mit dem Anfang seines Inhalts. Kommentieren geht bei Diagrammen, SVG, Code, Formeln, Tabellen, Hinweisboxen, Bildern, Tönen, Videos, PDF, Zeichnungen, Handschrift und Einbettungen. Wählst du "Kommentieren" am Griff eines Absatzes, nimmt MarkdownCraft seinen ganzen Text als Stelle.
+
+Eine Anmerkung zur ganzen Seite schreibst du mit "Zur Seite" oben in der Spalte oder mit "Seite kommentieren" im Menü der Seite mit den drei Punkten. Solche Fäden stehen in der Spalte ganz oben, mit "Ganze Seite" und dem Titel. Sie gehen auch in den Ansichten Lesen und Quelltext.
+
 ## Kommentare ansehen
 <!-- deckt: befehl:ansicht.kommentare -->
 
@@ -27,7 +35,7 @@ Die Sprechblase oben im Kopf der Seite öffnet und schließt die Spalte. Die Zah
 
 - Klick auf eine hinterlegte Stelle im Text, dann siehst du ihren Kommentar in der Spalte.
 - Klick auf einen Kommentar in der Spalte, dann springt der Text zu seiner Stelle.
-- Die Fäden stehen in der Reihenfolge ihrer Stellen im Text.
+- Die Fäden stehen in der Reihenfolge ihrer Stellen im Text, Fäden zur ganzen Seite stehen oben.
 - Auf einem breiten Bildschirm steht die Spalte neben dem Text. Wenn der Platz nicht reicht, liegt sie über dem Text, und am Telefon steht sie unten als Leiste.
 - Ob die Spalte neben dem Text gleich offen ist, stellst du unter Einstellungen bei Darstellung ein.
 
@@ -53,6 +61,8 @@ Vor dem Löschen zeigt dir MarkdownCraft, was wegkommt, mit Seite und Datei. Lö
 Ein Kommentar bleibt an seiner Stelle, auch wenn du davor etwas schreibst oder Absätze verschiebst. Dafür merkt sich MarkdownCraft den markierten Text und ein kurzes Stück davor und danach. Änderst du den markierten Text selbst, findet MarkdownCraft die Stelle über dieses Stück davor und danach.
 
 Findet MarkdownCraft die Stelle nicht mehr, etwa weil du den Absatz gelöscht hast, steht am Kommentar "Stelle nicht mehr gefunden". Der Kommentar bleibt erhalten, bis du ihn selbst löschst. Holst du den Text zurück, etwa mit Rückgängig, ist auch die Stelle wieder da.
+
+Einen Block erkennt MarkdownCraft an seinem Inhalt wieder, auch wenn du ihn verschiebst. Änderst du seinen Inhalt, findet MarkdownCraft ihn über seine Art und seinen Platz unter den Blöcken dieser Art, also etwa das zweite Diagramm der Seite. Ist der Block weg, steht am Kommentar etwa "Diagramm nicht mehr gefunden", und der Kommentar bleibt.
 
 ## Wo Kommentare liegen
 

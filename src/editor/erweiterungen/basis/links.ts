@@ -23,6 +23,7 @@ import { handschriftWikiZiel } from '../../../kern/links';
 import { findeWikiLink, wikiLinkSchreiben } from '../../../markdown/dialekt';
 import { linkZielSchreiben, titelTeil } from '../medien/schreibweise';
 import { TEXTE_EDITOR_BASIS as T } from '../../../texte/editor-basis';
+import { dekorationenNachfuehren, geaenderteBloecke, knotenInBloecken } from './dekorationsfolge';
 import { element, schliessenBeiAussenklick, symbol } from './dom';
 import { menueEintragElement } from '../bloecke/gemeinsam/schwebend';
 import { ebeneOeffnen } from '../../menues/ebene';
@@ -377,10 +378,10 @@ interface LinkBereich {
   marke: PMMarke;
 }
 
-/** Zusammenhängende Bereiche je Link (ein Link kann aus mehreren Textknoten bestehen). */
-function linkBereiche(doc: PMKnoten): LinkBereich[] {
+/** Zusammenhängende Bereiche je Link in den Blöcken [von, bis) der obersten Ebene (ein Link kann aus mehreren Textknoten bestehen). */
+function linkBereiche(doc: PMKnoten, von: number, bis: number): LinkBereich[] {
   const bereiche: LinkBereich[] = [];
-  doc.descendants((knoten, pos) => {
+  knotenInBloecken(doc, von, bis, (knoten, pos) => {
     if (!knoten.isText) return;
     const marke = knoten.marks.find((m) => m.type.name === 'link');
     if (!marke) return;
@@ -410,9 +411,9 @@ function artVon(kontext: EditorKontext, marke: PMMarke): { art: LinkArt; adresse
   return ziel.art === 'extern' ? { art: 'extern', adresse: ziel.adresse } : { art: 'intern' };
 }
 
-function dekorationen(kontext: EditorKontext, doc: PMKnoten): DecorationSet {
+function dekorationen(kontext: EditorKontext, doc: PMKnoten, von: number, bis: number): Decoration[] {
   const liste: Decoration[] = [];
-  for (const b of linkBereiche(doc)) {
+  for (const b of linkBereiche(doc, von, bis)) {
     const { art, adresse } = artVon(kontext, b.marke);
     if (art === 'fehlt') liste.push(Decoration.inline(b.von, b.bis, { class: 'kt-link-fehlt', title: T.link.zielFehlt }));
     if (art !== 'extern' || !adresse) continue;
@@ -425,15 +426,18 @@ function dekorationen(kontext: EditorKontext, doc: PMKnoten): DecorationSet {
       }),
     );
   }
-  return DecorationSet.create(doc, liste);
+  return liste;
 }
+
+const alleDekorationen = (kontext: EditorKontext, doc: PMKnoten): DecorationSet =>
+  DecorationSet.create(doc, dekorationen(kontext, doc, 0, doc.content.size));
 
 /** Darstellung neu bestimmen (etwa nachdem Seiten oder Begriffe sich geändert haben). */
 export function linkDarstellungErneuern(view: EditorView): void {
   view.dispatch(view.state.tr.setMeta(DARSTELLUNG, true).setMeta('addToHistory', false));
 }
 
-/** Kennzeichnet fehlende Ziele und externe Links; neu bei jeder Änderung, bei Fokus und auf Zuruf. */
+/** Kennzeichnet fehlende Ziele und externe Links; geänderte Blöcke bei jeder Änderung neu, alle bei Fokus und auf Zuruf. */
 export function linkDarstellung(kontext: EditorKontext) {
   return Extension.create({
     name: 'linkDarstellung',
@@ -442,8 +446,12 @@ export function linkDarstellung(kontext: EditorKontext) {
         new Plugin<DecorationSet>({
           key: DARSTELLUNG,
           state: {
-            init: (_konfig, state: EditorState) => dekorationen(kontext, state.doc),
-            apply: (tr, alt) => (tr.docChanged || tr.getMeta(DARSTELLUNG) ? dekorationen(kontext, tr.doc) : alt),
+            init: (_konfig, state: EditorState) => alleDekorationen(kontext, state.doc),
+            apply: (tr, alt) => {
+              if (tr.getMeta(DARSTELLUNG)) return alleDekorationen(kontext, tr.doc);
+              if (!tr.docChanged) return alt;
+              return dekorationenNachfuehren(alt, tr.doc, geaenderteBloecke(tr.before, tr.doc), (von, bis) => dekorationen(kontext, tr.doc, von, bis));
+            },
           },
           props: {
             decorations: (state) => DARSTELLUNG.getState(state),

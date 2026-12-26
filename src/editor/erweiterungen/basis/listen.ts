@@ -13,7 +13,7 @@ import {
 import type { ResolvedPos } from '@tiptap/pm/model';
 import type { Transaction } from '@tiptap/pm/state';
 import type { NodeView } from '@tiptap/pm/view';
-import { getListMarker, ListItem, OrderedList, TaskItem } from '@tiptap/extension-list';
+import { getListMarker, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list';
 import { blockFuge } from '../../../markdown/blockfolge';
 import { findeListenTrenner, istListenTrenner, LISTEN_TRENNER_TOKEN } from '../../../markdown/dialekt';
 import { modusFolgen } from './modus';
@@ -222,6 +222,39 @@ export const NummerierteListe = OrderedList.extend({
   },
 });
 
+/** Erste nicht leere Zeile eine Aufgabe `- [ ] x`? (Großzügig: Genau prüft der Leser von Tiptap.) */
+const AUFGABE_VORN = /^\s*[-+*]\s+\[[ xX]\]\s/;
+
+/**
+ * Das Stück von `src`, das der Leser der Aufgabenliste höchstens braucht, oder null ohne Aufgabe am Anfang. Die Liste
+ * endet spätestens an der ersten Zeile ohne Einzug, die keine Aufgabe ist; diese Zeile gehört noch dazu, denn der Leser
+ * schaut hinter Leerzeilen auf sie.
+ */
+export function aufgabenAusschnitt(src: string): string | null {
+  if (!AUFGABE_VORN.test(src)) return null;
+  const danach = /\n(?=\S)(?![-+*][^\S\n]+\[[ xX]\][^\S\n])/g;
+  danach.lastIndex = src.search(/\S/);
+  const treffer = danach.exec(src);
+  const ende = treffer ? src.indexOf('\n', treffer.index + 1) : -1;
+  return ende < 0 ? src : src.slice(0, ende + 1);
+}
+
+const aufgabenLeser = TaskList.config.markdownTokenizer!;
+
+/**
+ * Aufgabenliste von Tiptap. Ihr Leser teilt jedes Mal den ganzen Rest der Datei in Zeilen, auch wenn dort keine Aufgabe
+ * steht; er bekommt nur noch das Stück, das er braucht, mit demselben Ergebnis.
+ */
+export const Aufgabenliste = TaskList.extend({
+  markdownTokenizer: {
+    ...aufgabenLeser,
+    tokenize(src, tokens, lexer) {
+      const ausschnitt = aufgabenAusschnitt(src);
+      return ausschnitt === null ? undefined : aufgabenLeser.tokenize(ausschnitt, tokens, lexer);
+    },
+  },
+});
+
 /** Tokenarten einer Liste: marked (`list`) und die Aufgabenliste von Tiptap (`taskList`). */
 const LISTEN_TOKENS = new Set(['list', 'taskList']);
 
@@ -250,9 +283,9 @@ export const Listentrenner = Extension.create({
     level: 'block',
     start: () => -1,
     tokenize(src, tokens) {
-      if (!istListe([...tokens].reverse().find((t) => t.type !== 'space'))) return undefined;
+      // Zuerst der Text: Er entscheidet fast immer, ohne die Tokens davor durchzugehen.
       const raw = findeListenTrenner(src);
-      return raw ? { type: LISTEN_TRENNER_TOKEN, raw } : undefined;
+      return raw && istListe([...tokens].reverse().find((t) => t.type !== 'space')) ? { type: LISTEN_TRENNER_TOKEN, raw } : undefined;
     },
   },
   parseMarkdown: () => [],

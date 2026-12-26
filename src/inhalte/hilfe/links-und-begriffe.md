@@ -212,6 +212,7 @@ Auf der Seite Begriffe legst du mit "Neuer Begriff" einen Begriff an, ohne vorhe
 - Mit **Umbenennen** steht überall, wo der alte Name als Link steht, danach der neue. Ein Link mit eigenem Text behält seinen Text und bekommt nur das neue Ziel.
 - Mit **Umlenken** änderst du nur das Ziel. Der Text in den Seiten bleibt, wie er ist.
 - Mit **Zusammenlegen** geht der Begriff in einem anderen auf. Seine Varianten und Links kommen mit. Diesen Eintrag gibt es, sobald es mindestens zwei Begriffe gibt.
+- Mit **Andere Mappe ...** gilt der Begriff künftig in einer anderen Mappe oder im ganzen Bereich. Mehr dazu unter "Begriffe je Mappe".
 
 Vor jeder Änderung zeigt dir das Fenster alle Stellen, die sich ändern, nach Seiten sortiert.
 
@@ -246,4 +247,29 @@ Wenn du eine Seite umbenennst und Links über den alten Titel auf sie zeigen, le
 | Begriff | Ziel | Varianten | Beschreibung |
 |---|---|---|---|
 | Altes Projekt | -> Projekt Alpha | | Weiterleitung nach dem Umzug |
+```
+
+## Begriffe je Mappe
+<!-- deckt: -->
+
+Eine Mappe ist eine Seite mit Unterseiten, etwa "Astrax" mit allen Seiten zu einem Spiel. Ein Begriff gilt entweder im ganzen Bereich oder nur in einer Mappe. So darf "Materie" in Astrax etwas anderes bedeuten als in Nebelreich, und beide stören sich nicht.
+
+Beim Anlegen wählst du unter "Gilt für" den ganzen Bereich, die Mappe der Seite, auf der du gerade schreibst, oder mit "Andere Mappe" eine beliebige. MarkdownCraft wählt die Mappe der Seite vor. Gibt es denselben Namen schon in einer anderen Mappe, steht das als Hinweis darunter.
+
+Ein Link sucht von seiner Seite aus nach außen: zuerst in der eigenen Mappe, dann in jeder Mappe darüber, zuletzt im ganzen Bereich. Ein Begriff aus Nebelreich gilt in Astrax nie. Die Karte eines Links zeigt, aus welcher Mappe sein Begriff kommt. Mit dem Buch unten rechts springst du zum Begriff auf der Seite Begriffe.
+
+Auf der Seite Begriffe grenzt du die Liste oben mit "Alle", "Ganzer Bereich" oder einer Mappe ein. Die Begriffe stehen nach Mappen gegliedert. Steht derselbe Name auch in einer anderen Mappe, siehst du das unter "auch in".
+
+Verschiebst du eine Seite in eine andere Mappe und finden ihre Links dort andere Begriffe, zeigt MarkdownCraft dir das vorher, Link für Link mit altem und neuem Ziel. Dann wählst du:
+
+- **Begriffe der neuen Mappe:** Die Links folgen den Begriffen am neuen Ort.
+- **Ziel festhalten:** Die Links zeigen weiter auf ihr bisheriges Ziel und werden dafür zu einem Link mit Pfad und eigenem Text.
+
+Benennst du eine Mappe um oder verschiebst sie, ziehen ihre Begriffe mit. In der Datei steht die Mappe in einer eigenen Spalte:
+
+```beispiel
+| Begriff | Ziel | Varianten | Beschreibung | Mappe |
+|---|---|---|---|---|
+| Materie | Astrax/Wirtschaft#Materie | Materien | Rohstoff für Schiffe | Astrax |
+| Materie | Nebelreich/Rohstoffe#Materie | | Gesammelter Nebelstaub | Nebelreich |
 ```

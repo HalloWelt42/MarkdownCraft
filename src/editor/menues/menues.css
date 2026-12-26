@@ -29,6 +29,18 @@
   background: color-mix(in srgb, var(--kt-farbe-gelb) 45%, var(--kt-mark-gelb));
 }
 
+/* Vorlesen: der gesprochene Satz hinterlegt, das schon Gelesene leise */
+.kt-mitlesen {
+  /* Nur die Fläche: kein Rand, kein Schatten über die Nachbarzeilen, die Zeilen bleiben, wo sie sind. */
+  background: var(--kt-mark-gelb);
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.kt-gelesen {
+  color: var(--kt-text-gedimmt);
+}
+
 /* Kommentierte Stellen: dezent hinterlegt, die gewählte kräftiger; ohne Rahmen */
 .kt-kommentar {
   background: var(--kt-kommentar);
@@ -36,6 +48,44 @@
 }
 .kt-kommentar.aktiv {
   background: var(--kt-kommentar-aktiv);
+}
+
+/* Kommentierte Blöcke: der ganze Block hinterlegt, oben rechts eine Marke mit der Zahl der Fäden */
+.kt-kommentar-block {
+  position: relative;
+  background: var(--kt-kommentar);
+  border-radius: 2px;
+  box-shadow: 0 0 0 4px var(--kt-kommentar);
+}
+.kt-kommentar-block.aktiv {
+  background: var(--kt-kommentar-aktiv);
+  box-shadow: 0 0 0 4px var(--kt-kommentar-aktiv);
+}
+.kt-kommentar-marke-halter {
+  position: relative;
+  height: 0;
+  z-index: 2;
+}
+.kt-kommentar-marke {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 2rem;
+  min-height: 1.6rem;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--kt-kommentar-aktiv);
+  color: var(--kt-text);
+  font: 600 0.75rem/1 var(--kt-schrift, inherit);
+  cursor: pointer;
+}
+.kt-kommentar-marke:hover {
+  background: var(--kt-akzent);
+  color: var(--kt-akzent-text);
 }
 
 /* Bereich, für den das Link-Fenster offen ist (der Fokus liegt dann im Adressfeld) */

@@ -24,6 +24,8 @@ const BOM = '﻿';
 export function zerlegeText(text: string): ZerlegterText {
   const bom = text.startsWith(BOM);
   const original = bom ? text.slice(1) : text;
+  // Der Regelfall: Ohne `\r` ist der Text schon einheitlich, Hunderttausende Zeichen müssen nicht einzeln wandern.
+  if (!original.includes('\r')) return { bom, zeilenende: '\n', original, einheitlich: original, originalStelle: (stelle) => stelle };
   /** Stellen (im einheitlichen Text) der `\n`, vor denen ein `\r` entfernt wurde. */
   const entfernt: number[] = [];
   let einheitlich = '';

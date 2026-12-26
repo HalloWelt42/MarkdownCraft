@@ -45,15 +45,15 @@ table.kt-tabelle td > *:first-child, table.kt-tabelle th > *:first-child { margi
 table.kt-tabelle td > *:last-child, table.kt-tabelle th > *:last-child { margin-bottom: 0; }
 table.kt-tabelle p { margin: 0; }
 
-table.kt-tabelle .kt-zelle-grau { background: var(--kt-mark-grau); }
-table.kt-tabelle .kt-zelle-braun { background: var(--kt-mark-braun); }
-table.kt-tabelle .kt-zelle-orange { background: var(--kt-mark-orange); }
-table.kt-tabelle .kt-zelle-gelb { background: var(--kt-mark-gelb); }
-table.kt-tabelle .kt-zelle-gruen { background: var(--kt-mark-gruen); }
-table.kt-tabelle .kt-zelle-blau { background: var(--kt-mark-blau); }
-table.kt-tabelle .kt-zelle-lila { background: var(--kt-mark-lila); }
-table.kt-tabelle .kt-zelle-pink { background: var(--kt-mark-pink); }
-table.kt-tabelle .kt-zelle-rot { background: var(--kt-mark-rot); }
+table.kt-tabelle .kt-zelle-grau { --kt-zellfarbe: var(--kt-mark-grau); background: var(--kt-zellfarbe); }
+table.kt-tabelle .kt-zelle-braun { --kt-zellfarbe: var(--kt-mark-braun); background: var(--kt-zellfarbe); }
+table.kt-tabelle .kt-zelle-orange { --kt-zellfarbe: var(--kt-mark-orange); background: var(--kt-zellfarbe); }
+table.kt-tabelle .kt-zelle-gelb { --kt-zellfarbe: var(--kt-mark-gelb); background: var(--kt-zellfarbe); }
+table.kt-tabelle .kt-zelle-gruen { --kt-zellfarbe: var(--kt-mark-gruen); background: var(--kt-zellfarbe); }
+table.kt-tabelle .kt-zelle-blau { --kt-zellfarbe: var(--kt-mark-blau); background: var(--kt-zellfarbe); }
+table.kt-tabelle .kt-zelle-lila { --kt-zellfarbe: var(--kt-mark-lila); background: var(--kt-zellfarbe); }
+table.kt-tabelle .kt-zelle-pink { --kt-zellfarbe: var(--kt-mark-pink); background: var(--kt-zellfarbe); }
+table.kt-tabelle .kt-zelle-rot { --kt-zellfarbe: var(--kt-mark-rot); background: var(--kt-zellfarbe); }
 
 table.kt-tabelle .selectedCell::after {
   content: ''; position: absolute; inset: 0; background: var(--kt-auswahl); pointer-events: none;
@@ -63,7 +63,23 @@ table.kt-tabelle .column-resize-handle {
 }
 .ProseMirror.resize-cursor { cursor: col-resize; }
 
-table.kt-kopf-haftet > tbody > tr:first-child { position: relative; z-index: 2; transform: translateY(var(--kt-kopf-versatz, 0)); }
+/* Haftender Kopf: Verschoben und gestapelt werden die Kopfzellen selbst. Eine Zeile bildet in WebKit keine
+   eigene Ebene, die Zeilen darunter malten sonst über den Kopf. Durchscheinende Zellfarben (dunkle Schemata) liegen auf
+   der deckenden Fläche des Inhalts, damit nichts durchscheint.
+   Zusammengelegte Linien malt die Tabelle an der alten Stelle der Zeile: Die verschobene Kopfzelle zieht ihre untere
+   Linie daher selbst, und ihre Fläche reicht nach oben über den Rand hinaus (dort schneidet der Rollbereich ab). So
+   bleibt weder die halbe Linie noch der Versatz eines Bildes beim Rollen als Spalt mit durchscheinenden Zeilen. */
+table.kt-kopf-haftet > tbody > tr:first-child > th {
+  z-index: 3; transform: translateY(var(--kt-kopf-versatz, 0));
+  background: linear-gradient(var(--kt-zellfarbe, var(--kt-flaeche-leiste)), var(--kt-zellfarbe, var(--kt-flaeche-leiste))),
+    var(--kt-flaeche-inhalt);
+  box-shadow: inset 0 -1px 0 var(--kt-linie-stark);
+}
+table.kt-kopf-haftet > tbody > tr:first-child > th::before {
+  content: ''; position: absolute; left: -1px; right: -1px; bottom: 100%; height: var(--kt-kopf-ueberstand, 3rem);
+  background: inherit; box-shadow: inset 1px 0 0 var(--kt-linie-stark), inset -1px 0 0 var(--kt-linie-stark);
+  pointer-events: none;
+}
 
 .kt-tabelle-griff, .kt-tabelle-rand {
   position: fixed; z-index: 30; display: inline-flex; align-items: center; justify-content: center;
@@ -311,7 +327,12 @@ body.kt-tabelle-zieht-ecke, body.kt-tabelle-zieht-ecke * { cursor: nwse-resize; 
 .ProseMirror[contenteditable='true'] .kt-formel { cursor: pointer; }
 .ProseMirror[contenteditable='true'] .kt-formel:hover, .kt-formel.bearbeitet { background: var(--kt-flaeche-hover); }
 .kt-formel.ausgewaehlt { background: var(--kt-auswahl); }
-.kt-formel-text { padding: 0 0.0625rem; }
+/*
+ * Jede Formel im Text ein eigener, eingeschlossener Kasten: Ohne ihn setzte der Browser einen Absatz mit
+ * Tausenden Formeln überproportional langsam (1 MB in einer Zeile: über eine Minute, so unter zwei Sekunden). Grundlinie
+ * und Zeilenabstand bleiben gleich, das Formelfeld hängt außerhalb und wird nicht abgeschnitten.
+ */
+.kt-formel-text { display: inline-block; contain: paint; padding: 0 0.0625rem; }
 .kt-formel-block { display: block; margin: var(--kt-block-abstand) 0; padding: var(--kt-abstand-2); text-align: center; overflow-x: auto; }
 .kt-formel.leer { color: var(--kt-platzhalter); font-size: 0.9em; }
 .kt-formel-feld { width: min(28rem, calc(100vw - 2rem)); padding: var(--kt-abstand-2); display: flex; flex-direction: column; gap: var(--kt-abstand-2); }

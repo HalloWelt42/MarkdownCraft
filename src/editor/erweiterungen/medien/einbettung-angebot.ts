@@ -2,7 +2,8 @@
  * Angebot beim Einfügen einer Adresse in einen leeren Absatz: Sie bleibt ein Link, daneben erscheint ein kleiner
  * Knopf. Eine erkannte Adresse (Video, Karte, Tabelle ...) bietet "Einbetten" an. Eine Adresse eines eigenen Dienstes
  * (Videoarchiv, Cloud, Bildarchiv) bietet "Als Karte" an: Der Knopf lässt den Sync-Dienst Titel, Angaben
- * und Bild holen und macht aus dem Absatz den Link mit Titel und Vorschau.
+ * und Bild holen und macht aus dem Absatz den Link mit Titel und Vorschau. Führt die Adresse zu einem Bild, das der
+ * Dienst in voller Größe liefert (Bildarchiv), heißt er "Einbetten" und legt das Bild selbst in die Seite.
  * Das Angebot verschwindet bei der nächsten Eingabe, Auswahländerung, beim Rollen oder mit Escape. Es steht im
  * sichtbaren Bereich und meldet sich als Ebene an, so liegt keine Meldung auf ihm.
  */
@@ -10,11 +11,13 @@ import { Extension, type Editor } from '@tiptap/core';
 import type { Node as PMKnoten } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
+import type { DienstbildAnbindung } from '../../vertrag';
 import { TEXTE_MEDIEN } from '../../../texte/editor-medien';
 import { anbieterErkennen } from '../../../integration/einbettung/anbieter';
 import { dienstSymbol } from '../../../kern/dienstkarten';
 import { BEDIENUNG, element, symbol } from './bedienung/dom';
 import type { MedienDienst } from './dienst';
+import { dienstbildEinsetzen } from './dienstbild';
 import { KNOTEN } from './knoten/namen';
 import { abgeleitet, beimAbbau, editorSignal } from '../../abbau';
 import { ebeneOeffnen } from '../../menues/ebene';
@@ -36,6 +39,8 @@ interface AngebotsKnopf {
   symbol: string;
   text: string;
   titel?: string;
+  /** Text am Knopf, solange die Aktion läuft; ohne Angabe "Karte wird geholt". */
+  laeuft?: string;
   aktion(pos: number, url: string): void | Promise<void>;
 }
 
@@ -94,7 +99,7 @@ class AngebotsAnzeige {
       // Dauert es (Abruf im Sync-Dienst), bleibt das Angebot mit Drehsymbol stehen, bis es fertig ist.
       knopf.disabled = true;
       zeichen.className = 'fa-solid fa-circle-notch fa-spin';
-      beschriftung.textContent = T.karteWirdGeholt;
+      beschriftung.textContent = angebot.laeuft ?? T.karteWirdGeholt;
       void laeuft.finally(() => {
         if (this.angebot?.element === huelle) this.schliessen();
       });
@@ -169,6 +174,17 @@ async function alsDienstkarte(editor: Editor, dienst: MedienDienst, pos: number,
   kette.run();
 }
 
+/** Holt das Bild zur Adresse und setzt es an die Stelle des Absatzes; der Titel kommt aus den Angaben des Dienstes. */
+async function alsDienstbild(editor: Editor, dienst: MedienDienst, bilder: DienstbildAnbindung, pos: number, url: string, anbindung: string): Promise<void> {
+  // Ohne Titel hieße die Datei wie die Kennung in der Adresse; fehlt er, bekommt sie den Ersatznamen.
+  const titel = await dienst.vorschauen()?.holen('seite', url, anbindung).then((v) => v.titel, () => '') ?? '';
+  if (editor.isDestroyed) return;
+  const absatz = absatzMitAdresse(editor.state.doc, pos, url);
+  if (!absatz) return;
+  const umgebung = { bilder, melden: (text: string, art: 'fehler') => dienst.melden(text, art) };
+  await dienstbildEinsetzen(editor, umgebung, { adresse: url, titel }, { art: 'absatz', pos: absatz.pos, passt: (k) => k.textContent.trim() === url });
+}
+
 /** Was eine eingefügte Adresse anbietet: Einbetten oder eine Karte aus einem eigenen Dienst; sonst nichts. */
 function angebotFuer(editor: Editor, dienst: MedienDienst, url: string): AngebotsKnopf | null {
   if (anbieterErkennen(url)) {
@@ -176,6 +192,16 @@ function angebotFuer(editor: Editor, dienst: MedienDienst, url: string): Angebot
   }
   const erkannt = /^https?:\/\//i.test(url) && dienst.vorschauen() ? dienst.dienstkarten()?.erkennen(url) : null;
   if (!erkannt) return null;
+  const bilder = dienst.dienstkarten()?.bilder;
+  if (bilder?.liefert(url)) {
+    return {
+      symbol: 'fa-regular fa-image',
+      text: T.angebot,
+      titel: T.bildTitel(erkannt.name),
+      laeuft: T.bildWirdGeholt,
+      aktion: (pos, adresse) => alsDienstbild(editor, dienst, bilder, pos, adresse, erkannt.dienst),
+    };
+  }
   return {
     symbol: dienstSymbol(erkannt.dienst) ?? 'fa-regular fa-newspaper',
     text: T.alsKarte,

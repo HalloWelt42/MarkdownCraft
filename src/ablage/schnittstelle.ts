@@ -178,6 +178,12 @@ export interface GelesenerText {
   bestaetigt?: string;
 }
 
+/** Ein Stück einer Datei; `fassung.groesse` nennt die Größe der ganzen. */
+export interface Stueck {
+  daten: Uint8Array;
+  fassung: Fassung;
+}
+
 /** Anfang einer Datei als Text: Ein am Ende angeschnittenes Zeichen fällt weg, statt als Ersatzzeichen zu erscheinen. */
 export function anfangAlsText(daten: Uint8Array, bytes: number): string {
   return new TextDecoder('utf-8', { ignoreBOM: true }).decode(daten.subarray(0, bytes), { stream: true });
@@ -230,6 +236,11 @@ export interface Arbeitsbereich {
    * nichts für die Zeit ohne Netz ab; ohne Verbindung hilft nur, was ohnehin im Gerät liegt.
    */
   leseAnfang(pfad: RelPfad, bytes: number): Promise<Ergebnis<{ text: string; fassung: Fassung }>>;
+  /**
+   * Höchstens `bytes` Bytes ab der Stelle `von` und die Fassung der ganzen Datei (sehr große Dateien). Hinter
+   * dem Ende kommt nichts. Wie `leseAnfang` geht nur das Stück durchs Netz, und nichts davon bleibt im Gerät liegen.
+   */
+  leseStueck(pfad: RelPfad, von: number, bytes: number): Promise<Ergebnis<Stueck>>;
   /** Adresse zum Anzeigen (Bild, Video, PDF). Gilt bis `freigeben` oder Schließen des Bereichs. */
   anzeigeUrl(pfad: RelPfad): Promise<Ergebnis<string>>;
 
@@ -344,6 +355,8 @@ export interface SpeicherEintrag {
   ablage: Ablage;
   /** Erreichbar (für die Zustandslampe); lokale Speicher sind immer erreichbar. */
   erreichbar: boolean;
+  /** Gehört einer anderen App: keine Auswahl bietet ihn an, geöffnet wird er nur über eine Adresse von dort. */
+  fremd?: boolean;
 }
 
 export interface SpeicherRegister {

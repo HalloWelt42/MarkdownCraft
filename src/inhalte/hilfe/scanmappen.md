@@ -9,7 +9,7 @@ In einer Scanmappe sammelst du Buchseiten und Dokumente als Bilder. Jede Seite b
 ## Scanmappe anlegen
 <!-- deckt: -->
 
-1. Tippe in der Seitenleiste auf "Neue Scanmappe".
+1. Tippe in der Seitenleiste auf das Plus neben "Seiten" und wähl "Neue Scanmappe".
 2. Die Mappe liegt im Ordner "Scans" und öffnet gleich. Im Baum steht sie mit einem aufgeschlagenen Buch.
 
 Umbenennen und verschieben kannst du sie im Baum wie jeden Ordner.

@@ -1,0 +1,141 @@
+{
+ "_zweck": "Links nach einem Umzug anpassen, in App und Sync-Dienst gleich. Gelesen von dienst/tests/test_links.py und tests/gleich-links.test.ts.",
+ "faelle": [
+  {
+   "name": "Seite zieht in Unterordner, Ziele bleiben",
+   "alt": "Seite.md",
+   "neu": "Unter/Seite.md",
+   "schritte": [
+    {
+     "alt": "Seite.md",
+     "neu": "Unter/Seite.md"
+    }
+   ],
+   "text": "[A](A.md) [B](./Ordner/B.md#Teil) [C](/C.md) ![Bild](bilder/x%20y.png) [D](<Ordner/D E.md>) [E](https://beispiel.de/a.md) [F](#oben) [G](mailto:a@example.org) [H](A.md?x=1)\n",
+   "erwartet": "[A](../A.md) [B](../Ordner/B.md#Teil) [C](/C.md) ![Bild](../bilder/x%20y.png) [D](<../Ordner/D E.md>) [E](https://beispiel.de/a.md) [F](#oben) [G](mailto:a@example.org) [H](../A.md)\n",
+   "anzahl": 5
+  },
+  {
+   "name": "Ziel zieht um, Seite bleibt",
+   "alt": "Notizen/Plan.md",
+   "neu": "Notizen/Plan.md",
+   "schritte": [
+    {
+     "alt": "Projekte/Alpha.md",
+     "neu": "Archiv/Alpha.md"
+    },
+    {
+     "alt": "Projekte/Alpha",
+     "neu": "Archiv/Alpha",
+     "seite_mit_datei": true
+    }
+   ],
+   "text": "Siehe [Alpha](../Projekte/Alpha.md#Ziele) und [Kind](../Projekte/Alpha/Kind.md), [Andere](../Projekte/Beta.md).\n[ref]: ../Projekte/Alpha.md\n<a href=\"../Projekte/Alpha.md\">a</a> <img src='../Projekte/Alpha/bild.png'>\n",
+   "erwartet": "Siehe [Alpha](../Archiv/Alpha.md#Ziele) und [Kind](../Archiv/Alpha/Kind.md), [Andere](../Projekte/Beta.md).\n[ref]: ../Archiv/Alpha.md\n<a href=\"../Archiv/Alpha.md\">a</a> <img src='../Archiv/Alpha/bild.png'>\n",
+   "anzahl": 5
+  },
+  {
+   "name": "Code, Vorspann und Maskierung bleiben",
+   "alt": "A.md",
+   "neu": "X/A.md",
+   "schritte": [
+    {
+     "alt": "A.md",
+     "neu": "X/A.md"
+    }
+   ],
+   "text": "---\ntitle: \"[V](B.md)\"\n---\n`[C](B.md)` und ``[D](B.md)``\n\n```\n[E](B.md)\n```\n\n~~~md\n[F](B.md)\n~~~\n\\[G](B.md) [H](B.md)\n",
+   "erwartet": "---\ntitle: \"[V](B.md)\"\n---\n`[C](B.md)` und ``[D](B.md)``\n\n```\n[E](B.md)\n```\n\n~~~md\n[F](B.md)\n~~~\n\\[G](B.md) [H](../B.md)\n",
+   "anzahl": 1
+  },
+  {
+   "name": "Klammern und Umlaute im Ziel",
+   "alt": "Übersicht.md",
+   "neu": "Ordner (alt)/Übersicht.md",
+   "schritte": [
+    {
+     "alt": "Übersicht.md",
+     "neu": "Ordner (alt)/Übersicht.md"
+    }
+   ],
+   "text": "[Größe](Maße/Größe%20(neu).md) [x](a\\)b.md) [Klammer [innen]](Z.md) [[Wiki]](W.md) [leer]() [Ä](%C3%84rger.md) [kaputt](%E0%A4%A.md)\n",
+   "erwartet": "[Größe](../Maße/Größe%20%28neu%29.md) [x](../a%29b.md) [Klammer [innen]](../Z.md) [[Wiki]](../W.md) [leer]() [Ä](../Ärger.md) [kaputt](../%25E0%25A4%25A.md)\n",
+   "anzahl": 6
+  },
+  {
+   "name": "Wiki-Links auf Handschrift",
+   "alt": "Seite.md",
+   "neu": "Seite.md",
+   "schritte": [
+    {
+     "alt": "Handschrift/Stapel",
+     "neu": "Handschrift/Mappe"
+    },
+    {
+     "alt": "Handschrift/Lose.handschrift.svg",
+     "neu": "Projekte/Lose.handschrift.svg"
+    }
+   ],
+   "text": "[[~handschrift/Stapel/Blatt#Seite 2]] [[~handschrift/Stapel|Stapel]] [[ ~handschrift/Lose ]] [[~handschrift/Andere]] [[Normale Seite]] [[Stapel/Blatt]]\n| a | b |\n|---|---|\n| [[~handschrift/Stapel\\|S]] | x |\n",
+   "erwartet": "[[~handschrift/Mappe/Blatt#Seite 2]] [[~handschrift/Mappe|Stapel]] [[ Projekte/Lose ]] [[~handschrift/Andere]] [[Normale Seite]] [[Stapel/Blatt]]\n| a | b |\n|---|---|\n| [[~handschrift/Mappe\\|S]] | x |\n",
+   "anzahl": 4
+  },
+  {
+   "name": "Seite ohne Text zieht mit dem Ordner",
+   "alt": "Start.md",
+   "neu": "Start.md",
+   "schritte": [
+    {
+     "alt": "Rezepte",
+     "neu": "Küche/Rezepte"
+    }
+   ],
+   "text": "[Rezepte](Rezepte.md) [Brot](Rezepte/Brot.md) [Nicht](Rezepte.txt)\n",
+   "erwartet": "[Rezepte](Küche/Rezepte.md) [Brot](Küche/Rezepte/Brot.md) [Nicht](Rezepte.txt)\n",
+   "anzahl": 2
+  },
+  {
+   "name": "Seite mit eigener Datei bleibt beim Ordner",
+   "alt": "Start.md",
+   "neu": "Start.md",
+   "schritte": [
+    {
+     "alt": "Rezepte",
+     "neu": "Küche/Rezepte",
+     "seite_mit_datei": true
+    }
+   ],
+   "text": "[Rezepte](Rezepte.md) [Brot](Rezepte/Brot.md)\n",
+   "erwartet": "[Rezepte](Rezepte.md) [Brot](Küche/Rezepte/Brot.md)\n",
+   "anzahl": 1
+  },
+  {
+   "name": "Zeilenenden CRLF mit BOM und Vorspann",
+   "alt": "A.md",
+   "neu": "B/A.md",
+   "schritte": [
+    {
+     "alt": "A.md",
+     "neu": "B/A.md"
+    }
+   ],
+   "text": "﻿---\r\ntitle: \"[V](C.md)\"\r\n---\r\n[L](C.md) 😀 [M](C.md)\r\n",
+   "erwartet": "﻿---\r\ntitle: \"[V](C.md)\"\r\n---\r\n[L](../C.md) 😀 [M](../C.md)\r\n",
+   "anzahl": 2
+  },
+  {
+   "name": "Ziel ganz oben und Absatzgrenze",
+   "alt": "a/b/c.md",
+   "neu": "c.md",
+   "schritte": [
+    {
+     "alt": "a/b/c.md",
+     "neu": "c.md"
+    }
+   ],
+   "text": "[ohne\n\nAnfang](x.md) [hoch](../../y.md) [zu weit](../../../z.md) [same](d.md)\n[Def]: <d.md#a b>\n",
+   "erwartet": "[ohne\n\nAnfang](x.md) [hoch](y.md) [zu weit](../../../z.md) [same](a/b/d.md)\n[Def]: <a/b/d.md#a b>\n",
+   "anzahl": 3
+  }
+ ]
+}

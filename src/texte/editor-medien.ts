@@ -29,6 +29,7 @@ export const TEXTE_MEDIEN = {
     videoarchiv: { titel: m('TEXTE_MEDIEN.slash.videoarchiv.titel'), beschreibung: m('TEXTE_MEDIEN.slash.videoarchiv.beschreibung'), suchwoerter: ml('TEXTE_MEDIEN.slash.videoarchiv.suchwoerter') },
     'cloud-dateien': { titel: m('TEXTE_MEDIEN.slash.cloud-dateien.titel'), beschreibung: m('TEXTE_MEDIEN.slash.cloud-dateien.beschreibung'), suchwoerter: ml('TEXTE_MEDIEN.slash.cloud-dateien.suchwoerter') },
     bildarchiv: { titel: m('TEXTE_MEDIEN.slash.bildarchiv.titel'), beschreibung: m('TEXTE_MEDIEN.slash.bildarchiv.beschreibung'), suchwoerter: ml('TEXTE_MEDIEN.slash.bildarchiv.suchwoerter') },
+    textstelle: { titel: m('TEXTE_MEDIEN.slash.textstelle.titel'), beschreibung: m('TEXTE_MEDIEN.slash.textstelle.beschreibung'), suchwoerter: ml('TEXTE_MEDIEN.slash.textstelle.suchwoerter') },
     skizze: { titel: m('TEXTE_MEDIEN.slash.skizze.titel'), beschreibung: m('TEXTE_MEDIEN.slash.skizze.beschreibung'), suchwoerter: ml('TEXTE_MEDIEN.slash.skizze.suchwoerter') },
     zeichnung: { titel: m('TEXTE_MEDIEN.slash.zeichnung.titel'), beschreibung: m('TEXTE_MEDIEN.slash.zeichnung.beschreibung'), suchwoerter: ml('TEXTE_MEDIEN.slash.zeichnung.suchwoerter') },
     handschrift: { titel: m('TEXTE_MEDIEN.slash.handschrift.titel'), beschreibung: m('TEXTE_MEDIEN.slash.handschrift.beschreibung'), suchwoerter: ml('TEXTE_MEDIEN.slash.handschrift.suchwoerter') },
@@ -99,6 +100,7 @@ export const TEXTE_MEDIEN = {
     pdf: m('TEXTE_MEDIEN.kontext.pdf'),
     anhang: m('TEXTE_MEDIEN.kontext.anhang'),
     einbettung: m('TEXTE_MEDIEN.kontext.einbettung'),
+    tonnotiz: m('TEXTE_MEDIEN.kontext.tonnotiz'),
     status: m('TEXTE_MEDIEN.kontext.status'),
     spalten: m('TEXTE_MEDIEN.kontext.spalten'),
     spalte: m('TEXTE_MEDIEN.kontext.spalte'),
@@ -113,6 +115,9 @@ export const TEXTE_MEDIEN = {
     /** Angebot an einer eingefügten Adresse eines eigenen Dienstes. */
     alsKarte: m('TEXTE_MEDIEN.einbettung.alsKarte'),
     alsKarteTitel: (dienst: string) => m('TEXTE_MEDIEN.einbettung.alsKarteTitel', { dienst }),
+    /** Dieselbe Stelle, wenn der Dienst das Bild in voller Größe liefert. */
+    bildTitel: (dienst: string) => m('TEXTE_MEDIEN.einbettung.bildTitel', { dienst }),
+    bildWirdGeholt: m('TEXTE_MEDIEN.einbettung.bildWirdGeholt'),
     karteWirdGeholt: m('TEXTE_MEDIEN.einbettung.karteWirdGeholt'),
     karteFehler: m('TEXTE_MEDIEN.einbettung.karteFehler'),
     arten: {

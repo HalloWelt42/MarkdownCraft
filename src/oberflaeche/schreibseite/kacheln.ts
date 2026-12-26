@@ -13,6 +13,7 @@
  * - Höchstens `hoechstens` Kacheln bleiben im Speicher (iOS begrenzt den Speicher aller Leinwände); die am längsten
  *   nicht gesehenen gehen zuerst.
  */
+import type { TintenSchema } from '../../handschrift/papier/zeichnung';
 import type { LaufenderStrich } from '../../handschrift/eingabe/zeiger';
 import type { Form } from '../../handschrift/formen/modell';
 import { bleistiftTeile, stilPfad, umrissVon } from '../../handschrift/geometrie';
@@ -45,10 +46,11 @@ function workerMoeglich(): boolean {
 
 /**
  * Farben des Schemas, das gerade gilt (`themen/darstellung.ts` setzt `data-schema`); auf dunklem Papier (Tafel,
- * Blaupause, Schwarz) die des Schemas Dunkel, damit die Schrift lesbar bleibt.
+ * Blaupause, Schwarz) die des Schemas Dunkel, auf einer Buchseite immer die des Schemas Hell, damit
+ * die Schrift lesbar bleibt.
  */
-export function aktuelleMalfarben(dunklesPapier = false): Malfarben {
-  return malfarben(schemaNach(dunklesPapier ? 'dunkel' : (document.documentElement.dataset.schema ?? 'hell')).farben);
+export function aktuelleMalfarben(papier: TintenSchema | null = null): Malfarben {
+  return malfarben(schemaNach(papier ?? document.documentElement.dataset.schema ?? 'hell').farben);
 }
 
 function dokumentLeinwand(b: number, h: number): HTMLCanvasElement {
@@ -427,8 +429,8 @@ export class KachelTinte implements Tinte {
     }
   }
 
-  farbenNeu(dunklesPapier: boolean): void {
-    this.farben = aktuelleMalfarben(dunklesPapier);
+  farbenNeu(papier: TintenSchema | null): void {
+    this.farben = aktuelleMalfarben(papier);
     this.vorne.farben(this.farben);
     this.quelle.senden({ art: 'farben', farben: this.farben });
     this.stand++;

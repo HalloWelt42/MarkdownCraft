@@ -29,6 +29,8 @@ export interface Knoten {
    * Unterseiten im Baum (FORMAT.md, Abschnitt Notizkalender).
    */
   kalender?: true;
+  /** Ordner mit `malerei.json` (gemaltes Bild): öffnet als Malfläche (FORMAT.md, Abschnitt Malerei). */
+  malerei?: true;
   /**
    * Steht so erst im Gerät: angelegt, verschoben, umbenannt oder kopiert ohne Netz und noch nicht beim
    * Speicher. Der Baum zeigt es ruhig an.
@@ -85,8 +87,16 @@ export interface ArbeitsbereichDienst {
   folgenUmbenennen(id: string, neuerTitel: string): Folgen;
   umbenennen(id: string, neuerTitel: string): Promise<Ergebnis<RelPfad>>;
   folgenVerschieben(id: string, zielEltern: string | null): Folgen;
-  /** In anderen Ordner oder an andere Stelle (`index` in der Geschwisterreihe). */
-  verschieben(id: string, zielEltern: string | null, index?: number): Promise<Ergebnis<RelPfad>>;
+  /**
+   * Links auf den verschobenen Seiten, die danach über die Begriffe ein anderes Ziel finden, weil dort andere Mappen
+   * gelten. Leer: Kein Ziel ändert sich.
+   */
+  begriffWechselVerschieben(id: string, zielEltern: string | null): ZielWechsel[];
+  /**
+   * In anderen Ordner oder an andere Stelle (`index` in der Geschwisterreihe). `festhalten`: Links aus
+   * `begriffWechselVerschieben`, die ihr bisheriges Ziel als Pfad behalten ("Ziel festhalten").
+   */
+  verschieben(id: string, zielEltern: string | null, index?: number, festhalten?: readonly ZielWechsel[]): Promise<Ergebnis<RelPfad>>;
   duplizieren(id: string): Promise<Ergebnis<RelPfad>>;
   folgenPapierkorb(id: string): Folgen;
   inPapierkorb(id: string): Promise<Ergebnis<void>>;
@@ -151,13 +161,35 @@ export interface Begriff {
   ziel: string;
   varianten: string[];
   beschreibung: string;
+  /**
+   * Mappe, in der der Begriff gilt: Ordnerpfad einer Seite mit Unterseiten, etwa `Astrax`; leer heißt
+   * ganzer Bereich. Ein Link sucht von seiner Seite aus nach außen (`mappenKette` in `begriffe/aufloesung.ts`).
+   */
+  mappe: string;
 }
 
-/** Ergebnis der Auflösung eines Wiki-Ziels `[[...]]`. */
+/** Was einen Begriff ausmacht: derselbe Name darf in verschiedenen Mappen stehen. */
+export type BegriffKennung = Pick<Begriff, 'name' | 'mappe'>;
+
+/**
+ * Ein Wiki-Link auf einer verschobenen Seite, der danach über die Begriffe ein anderes Ziel findet.
+ * `pfad` ist die Seite vor dem Umzug, `ziel` steht so im Link, `vorher` ist das bisherige Ziel mit den Pfaden nach
+ * dem Umzug, `nachher` das neue.
+ */
+export interface ZielWechsel {
+  pfad: RelPfad;
+  titel: string;
+  ziel: string;
+  anzahl: number;
+  vorher: LinkZiel;
+  nachher: LinkZiel;
+}
+
+/** Ergebnis der Auflösung eines Wiki-Ziels `[[...]]`; `ueber` ist der Begriff, über den der Link ging. */
 export type LinkZiel =
-  | { art: 'seite'; pfad: RelPfad; anker?: string; ueber?: string }
-  | { art: 'handschrift'; pfad: RelPfad; seite?: number; ueber?: string }
-  | { art: 'extern'; adresse: string; ueber?: string }
+  | { art: 'seite'; pfad: RelPfad; anker?: string; ueber?: BegriffKennung }
+  | { art: 'handschrift'; pfad: RelPfad; seite?: number; ueber?: BegriffKennung }
+  | { art: 'extern'; adresse: string; ueber?: BegriffKennung }
   | { art: 'fehlt'; ziel: string };
 
 export interface Fundstelle {
@@ -170,19 +202,36 @@ export interface Fundstelle {
 
 export interface BegriffeDienst {
   liste(): Begriff[];
-  /** Wiki-Ziel auflösen: Begriffe samt Varianten (Groß/Klein egal), dann Seitentitel, dann Pfad; Ketten und Kreise. */
-  aufloesen(ziel: string): LinkZiel;
+  /**
+   * Wiki-Ziel auflösen: Begriffe samt Varianten (Groß/Klein egal), dann Seitentitel, dann Pfad; Ketten und Kreise.
+   * `von` ist die Seite, auf der der Link steht: Ihre Mappen gelten zuerst. Ohne `von` nur die Begriffe
+   * des ganzen Bereichs.
+   */
+  aufloesen(ziel: string, von?: RelPfad): LinkZiel;
+  /** Ziel eines Begriffs, aufgelöst von seiner Mappe aus (für Liste und Vorschau). */
+  begriffZiel(b: BegriffKennung): LinkZiel;
+  /** Mappen, in denen Begriffe gelten können: Ordner von Seiten mit Unterseiten, nach Pfad sortiert. */
+  mappen(): string[];
+  /** Innerste Mappe einer Seite (leer: keine), etwa als Vorwahl für einen neuen Begriff. */
+  mappeVon(pfad: RelPfad): string;
   anlegen(begriff: Begriff): Promise<Ergebnis<void>>;
   /** Vorschau: welche Seiten wie oft betroffen sind. */
-  folgenUmbenennen(alt: string, neu: string): Fundstelle[];
-  umbenennen(alt: string, neu: string): Promise<Ergebnis<void>>;
-  umlenken(name: string, ziel: string): Promise<Ergebnis<void>>;
-  zusammenlegen(von: string, nach: string): Promise<Ergebnis<void>>;
-  folgenEntfernen(name: string): Fundstelle[];
-  entfernen(name: string): Promise<Ergebnis<void>>;
-  verwendungen(name: string): Fundstelle[];
-  /** Bekannte Begriffe und Seitentitel im Text finden (für Vorschläge beim Schreiben und Erwähnungen ohne Link). */
-  erkennen(text: string): { start: number; ende: number; ziel: string }[];
+  folgenUmbenennen(b: BegriffKennung, neu: string): Fundstelle[];
+  umbenennen(b: BegriffKennung, neu: string): Promise<Ergebnis<void>>;
+  umlenken(b: BegriffKennung, ziel: string): Promise<Ergebnis<void>>;
+  /** `nach` muss von der Mappe von `von` aus gelten (dieselbe Mappe, eine Mappe darum oder der ganze Bereich). */
+  zusammenlegen(von: BegriffKennung, nach: BegriffKennung): Promise<Ergebnis<void>>;
+  folgenEntfernen(b: BegriffKennung): Fundstelle[];
+  entfernen(b: BegriffKennung): Promise<Ergebnis<void>>;
+  /** Links, die nach dem Wechsel in eine andere Mappe ein anderes Ziel finden oder ins Leere zeigen. */
+  folgenMappeAendern(b: BegriffKennung, mappe: string): Fundstelle[];
+  mappeAendern(b: BegriffKennung, mappe: string): Promise<Ergebnis<void>>;
+  verwendungen(b: BegriffKennung): Fundstelle[];
+  /**
+   * Bekannte Begriffe und Seitentitel im Text finden (für Vorschläge beim Schreiben und Erwähnungen ohne Link);
+   * `von` wie beim Auflösen.
+   */
+  erkennen(text: string, von?: RelPfad): { start: number; ende: number; ziel: string }[];
   /** Erwähnungen des Titels einer Seite ohne Link in anderen Seiten. */
   erwaehnungenOhneLink(pfad: RelPfad): Fundstelle[];
   beiAenderung(rueckruf: () => void): () => void;

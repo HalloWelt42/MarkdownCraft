@@ -26,7 +26,7 @@ from .speicher import (
     BereichInfo,
     Eintrag,
     Gelesen,
-    GelesenerAnfang,
+    GelesenesStueck,
     Speicher,
     SpeicherInfo,
     StandVeraltet,
@@ -249,11 +249,11 @@ class Bereich:
             raise MarkdownCraftFehler("nicht_gefunden", f"Die Datei '{pfad}' gibt es nicht mehr.", pfad)
         return gelesen
 
-    async def lesen_anfang(self, pfad: str, laenge: int) -> GelesenerAnfang:
-        """Die ersten `laenge` Bytes (Kopf einer Handschrift-Notiz für den Seitenbaum)."""
+    async def lesen_stueck(self, pfad: str, laenge: int, start: int = 0) -> GelesenesStueck:
+        """`laenge` Bytes ab `start` ( Kopf einer Handschrift-Notiz, große Dateien)."""
         pruefe_pfad(pfad)
         async with self.sperre:
-            gelesen = await self.speicher.lesen_anfang(self.lokal, pfad, laenge)
+            gelesen = await self.speicher.lesen_stueck(self.lokal, pfad, laenge, start)
         if gelesen is None:
             raise MarkdownCraftFehler("nicht_gefunden", f"Die Datei '{pfad}' gibt es nicht mehr.", pfad)
         return gelesen
@@ -483,8 +483,11 @@ class Bereich:
 
         `erwartet` None heißt anlegen: Gibt es die Datei schon, `existiert_schon`. Sonst muss die Datei in genau dieser
         Fassung vorliegen, andernfalls `konflikt`; beide Fehler nennen die Fassung, die jetzt gilt (`fassung`)."""
+        return await self.schreibe_bedingt(pfad, text.encode("utf-8"), erwartet, geraet)
+
+    async def schreibe_bedingt(self, pfad: str, neu: bytes, erwartet: str | None, geraet: str | None) -> DateiErgebnis:
+        """Wie `schreibe_text_bedingt`, für beliebige Bytes (Anhänge über den Programmweg)."""
         pruefe_pfad(pfad)
-        neu = text.encode("utf-8")
         self._groesse_pruefen(pfad, len(neu))
         async with self.sperre, self._solange_da():
             bekannt = await self.speicher.fassung(self.lokal, pfad)

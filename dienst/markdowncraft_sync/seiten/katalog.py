@@ -91,7 +91,7 @@ class Seitenkatalog:
         async with grenze:
             try:
                 if ist_handschrift(q.name):
-                    gelesen = await self.bereich.lesen_anfang(q.pfad, KOPF_BYTES)
+                    gelesen = await self.bereich.lesen_stueck(q.pfad, KOPF_BYTES)
                 else:
                     gelesen = await self.bereich.lesen(q.pfad)
             except MarkdownCraftFehler:
@@ -119,8 +119,12 @@ class Seitenkatalog:
         self._reihenfolge = (fassung, reihenfolge_lesen(text))
 
     async def baum(self) -> list[Knoten]:
+        return (await self.stand())[1]
+
+    async def stand(self) -> tuple[list[Eintrag], list[Knoten]]:
+        """Einträge und Seitenbaum aus demselben Abgleich (für den Umbau über den Programmweg)."""
         eintraege = await self.abgleichen()
-        return baue_baum(eintraege, self._reihenfolge[1], self.meta, self._anhang_regel)
+        return eintraege, baue_baum(eintraege, self._reihenfolge[1], self.meta, self._anhang_regel)
 
     async def suchen(self, anfrage: str, grenze: int) -> list[Treffer]:
         """Rechnet in einem eigenen Faden: Eine lange Anfrage über viele Seiten braucht Sekunden (unscharf über alle

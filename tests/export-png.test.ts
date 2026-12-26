@@ -8,6 +8,8 @@ import { tmpdir, platform } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync, zlibSync } from 'fflate';
 import { afterEach, describe, expect, it } from 'vitest';
+import { jpegMitAufloesung } from '../src/export/jpeg';
+import { druckDpi } from '../src/malerei/konstruktion/masse';
 import { aufloesungPruefen, blattPixel, mitAufloesung, pixelMasse, PNG_AUFLOESUNG_VORGABE, seitenbildNamen } from '../src/export/png';
 import { blattMasse, SEITENBILD_VORGABE } from '../src/kern/seitenbild';
 import { seitenbilderErstellen, type SeitenQuelle } from '../src/export/seitenbilder';
@@ -205,5 +207,25 @@ describe('Seiten als Bilder', () => {
     await expect(seitenbilderErstellen(q, 'Bericht', 150, l)).rejects.toMatchObject({ name: 'AbortError' });
     expect(q.gezeichnet.length).toBe(2);
     await expect(seitenbilderErstellen(quelle(0), 'Leer', 150, lauf())).rejects.toThrow();
+  });
+});
+
+describe('Wirkliche Größe eines gemalten Bilds', () => {
+  it('aus dem Maßstab, aber nur, wenn er zu Papier passt', () => {
+    expect(druckDpi({ einheit: 'mm', px: 10 })).toBeCloseTo(254);
+    expect(druckDpi({ einheit: 'cm', px: 100 })).toBeCloseTo(254);
+    expect(druckDpi({ einheit: 'mm', px: 20 })).toBeCloseTo(508);
+    expect(druckDpi({ einheit: 'm', px: 100 })).toBeNull();
+    expect(druckDpi({ einheit: 'px', px: 1 })).toBeNull();
+  });
+
+  it('steht im JFIF-Kopf eines JPEG, alles andere bleibt', () => {
+    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xdb, 7]);
+    const neu = jpegMitAufloesung(jpeg, 254);
+    expect([...neu.subarray(13, 18)]).toEqual([1, 0, 254, 0, 254]);
+    expect([...neu.subarray(18)]).toEqual([...jpeg.subarray(18)]);
+    expect(jpeg[13]).toBe(0);
+    const fremd = Uint8Array.from([1, 2, 3]);
+    expect(jpegMitAufloesung(fremd, 254)).toBe(fremd);
   });
 });

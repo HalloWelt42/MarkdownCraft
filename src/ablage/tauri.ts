@@ -24,6 +24,7 @@ import {
   type Fassung,
   type RelPfad,
   type SchreibOptionen,
+  type Stueck,
   type ZuletztEintrag,
 } from './schnittstelle';
 import type { EinzeldateiOrdner, EinzeldateiZiele } from './gemeinsam';
@@ -208,10 +209,13 @@ export class TauriBereich implements Arbeitsbereich, EinzeldateiOrdner, MitSpeic
   }
 
   async leseAnfang(pfad: RelPfad, bytes: number): Promise<Ergebnis<{ text: string; fassung: Fassung }>> {
-    const r = await this.befehl<ArrayBuffer>('bereich_lesen_anfang', { pfad, laenge: bytes }, pfad);
-    if (!r.ok) return r;
-    const { daten, fassung } = rahmenLesen(r.wert);
-    return gut({ text: anfangAlsText(daten, bytes), fassung });
+    const r = await this.leseStueck(pfad, 0, bytes);
+    return r.ok ? gut({ text: anfangAlsText(r.wert.daten, bytes), fassung: r.wert.fassung }) : r;
+  }
+
+  async leseStueck(pfad: RelPfad, von: number, bytes: number): Promise<Ergebnis<Stueck>> {
+    const r = await this.befehl<ArrayBuffer>('bereich_lesen_stueck', { pfad, von, laenge: bytes }, pfad);
+    return r.ok ? gut(rahmenLesen(r.wert)) : r;
   }
 
   /** Asset-Protokoll; die Fassung in der Adresse sorgt nach einer Änderung für eine neue Anzeige. */

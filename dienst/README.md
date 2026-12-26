@@ -30,12 +30,24 @@ Kachelquelle mit Fehler oder nicht erreichbar 502, Kachelquelle ungültig 503, k
 
 - **Anbindungen Videoarchiv, Cloud-Dateien und Bildarchiv**: Karten aus eigenen Diensten. Je Dienst
 eine Anbindung (`markdowncraft_sync/anbindungen/dienstkarten.py` als gemeinsame Grundlage) mit Suche (`GET .../suche`),
-kleinem Bild eines Treffers (`GET .../bild/{kennung}`, nur im Speicher) und Holen (`POST .../holen`), das Titel,
+kleinem Bild eines Treffers (`GET .../bild/{kennung}`, nur im Speicher) (bei Bildarchiv auch das Bild in voller Größe, `POST .../original`) und Holen (`POST .../holen`), das Titel,
 Angaben und Vorschaubild unter dem Schlüssel der Linkvorschau ablegt (`art: "dienst"`). Angemeldet wird mit dem
-App-Schlüssel der Cloud, nur lesend und ohne Umleitungen; ein abgewiesener Schlüssel macht die Lampe gelb, ein
+App-Schlüssel der Cloud, ohne Umleitungen und nur lesend (Ausnahme: Ablegen aus der Malerei in Bildarchiv); ein abgewiesener Schlüssel macht die Lampe gelb, ein
 stummer Dienst rot. Welche Adressen eine Anbindung holt, steht in `GET /anbindungen` unter `karten`. Fehler: nicht
 eingerichtet oder Eintrag fehlt 404, Schlüssel abgewiesen 403, Adresse führt zu keinem Eintrag 422, Dienst mit Fehler
 502, nicht erreichbar oder nicht bereit 503.
+
+- **Bildarchiv für die Malerei**: `markdowncraft_sync/anbindungen/bildarchiv_sammlungen.py` ergänzt die Anbindung
+um Sammlungen, Bilder, Originale und das Ablegen in die eigene Sammlung (`MARKDOWNCRAFT_BILDARCHIV_SAMMLUNG`). Was in ein
+anderes Bild darf, entscheidet Bildarchiv.
+
+- **Anbindung Bildnamen**: `markdowncraft_sync/anbindungen/bildnamen.py` lässt ein Bildmodell der KiZentrale ein
+gemaltes Bild ansehen und gibt Namen zurück (`POST .../bildnamen/vorschlagen`). Abgelegt wird nichts.
+
+- **Anbindung Tonnotizen** (`markdowncraft_sync/anbindungen/tonnotizen.py`): reicht die Notizen der Vertonung
+durch, Ton, Text und Ordner bleiben dort. Angemeldet wird mit dem App-Schlüssel der Cloud, die Vertonung braucht
+MarkdownCraft in der Liste der Apps mit Zugang zu Notizen. Ton läuft als Strom durch den Dienst, abgelegt wird nichts. Wege
+in `../docs/SYNC.md`, Grenzen in `.env.beispiel`.
 
 - **Anbindung PDF-Satz**: setzt PDF mit derselben Vorlage, demselben Druckdokument und denselben
 Schriften wie die App und der Browser, mit beiden Normen in einem Lauf (PDF/UA-1 und PDF/A-2a). Die Geräte schicken
@@ -93,8 +105,13 @@ Alle Einstellungen kommen aus Umgebungsvariablen oder `.env`, jeweils mit der Vo
 | `MARKDOWNCRAFT_CODESANDBOX_ADRESSE` | leer | Adresse der CodeSandbox; gesetzt (mit dem Schlüssel der Cloud) heißt: Code ausführen ist eingerichtet |
 | `MARKDOWNCRAFT_CODESANDBOX_ZEITGRENZE_S` | `30` | so lange darf ein Lauf samt Antwort dauern |
 | `MARKDOWNCRAFT_CODESANDBOX_PRUEFEN_S` | `5` | so lange wartet die Prüfung der Erreichbarkeit |
+| `MARKDOWNCRAFT_BUECHERFREUNDE_ADRESSE` | leer | Adresse von BücherFreunde; gesetzt (mit dem Schlüssel der Cloud) gibt es den Speicher `buecherfreunde` mit dem Bereich der Buchseiten |
+| `MARKDOWNCRAFT_BUECHERFREUNDE_NAME` | `Buchseiten` | Name dieses Bereichs |
+| `MARKDOWNCRAFT_BUECHERFREUNDE_ABFRAGE_S` | `5` | Takt, in dem der Dienst nach neuen und geänderten Buchseiten fragt |
+| `MARKDOWNCRAFT_BUECHERFREUNDE_ZEITGRENZE_S` | `40` | so lange darf ein Blatt oder ein Seitenbild dauern |
+| `MARKDOWNCRAFT_BUECHERFREUNDE_PRUEFEN_S` | `5` | so lange wartet der Aufbau der Verbindung |
 | `MARKDOWNCRAFT_KIZENTRALE_ADRESSE` | leer | Adresse der KiZentrale; mit Schlüssel ist "Handschrift erkennen" eingerichtet |
-| `MARKDOWNCRAFT_KIZENTRALE_SCHLUESSEL` | leer | Schlüssel der Anwendung "MarkdownCraft" in der KiZentrale (Fähigkeit `handschrift_erkennen`); nur in der `.env` |
+| `MARKDOWNCRAFT_KIZENTRALE_SCHLUESSEL` | leer | Schlüssel der Anwendung "MarkdownCraft" in der KiZentrale (Fähigkeiten `handschrift_erkennen`, `uebersetzen`, `text`, `bild_beschreiben`); nur in der `.env` |
 | `MARKDOWNCRAFT_HANDSCHRIFT_ZEITGRENZE_S` | `40` | so lange darf ein Auftrag mit dem Bildmodell dauern; danach liest die Strich-Erkennung des Systems allein nach |
 | `MARKDOWNCRAFT_HANDSCHRIFT_NACHLESEN_S` | `15` | so lange darf dieses Nachlesen dauern; beide Fristen gelten für den ganzen Auftrag samt Verbindungsaufbau und bleiben zusammen unter der Frist der Geräte von 60 s |
 | `MARKDOWNCRAFT_HANDSCHRIFT_PRUEFEN_S` | `5` | so lange wartet die Prüfung der Erreichbarkeit der KiZentrale |
@@ -142,7 +159,7 @@ Alle Einstellungen kommen aus Umgebungsvariablen oder `.env`, jeweils mit der Vo
 | Methode und Pfad | Zweck |
 |---|---|
 | `GET /zustand` | bereit, Version, Speicher mit Erreichbarkeit |
-| `GET /speicher` | eingerichtete Speicher: `id`, `name`, `erreichbar`, `meldung` |
+| `GET /speicher` | eingerichtete Speicher: `id`, `name`, `erreichbar`, `meldung`, `fremd` (gehört einer anderen App, steht in keiner Auswahl) |
 | `GET /bereiche` | Bereiche aller erreichbaren Speicher: `id`, `speicher`, `name`, `fassung` |
 | `POST /bereiche` `{speicher, name}` | Bereich anlegen |
 | `POST /bereiche/{id}/umbenennen` `{name}` | umbenennen, die Kennung bleibt |
@@ -159,6 +176,7 @@ Alle Einstellungen kommen aus Umgebungsvariablen oder `.env`, jeweils mit der Vo
 | `POST /anbindungen/{id}/pruefen` | Zustand sofort neu prüfen |
 | `GET /anbindungen/codesandbox/sprachen` | Sprachen der Sandbox: `sprache`, `fassungen` |
 | `POST /anbindungen/codesandbox/ausfuehren` `{code, sprache, fassung}` | Code ausführen; Antwort `{ausgabe, hinweise, fehler, fehlerzeile, gekuerzt, zeitueberschreitung, laufzeit_ms}` |
+| `GET /anbindungen/buecherfreunde/seite/{buch}/{seite}?breite=` | Bild einer Buchseite (WebP) in den festen Breiten von BücherFreunde |
 | `POST /anbindungen/handschrift/erkennen` `{striche, bereiche?, erkenner, sprachen}` | Striche des Schreibfelds in Text umsetzen (über die KiZentrale), Striche eines Eingabefelds (`bereiche`, Art `zeichen`) in Zeichen; Antwort `{text, zeilen: [{woerter: [{text, rahmen, zuverlaessigkeit, lesarten}]}], zeichen: [{id, text, kandidaten: [{text, zuverlaessigkeit}]}], hinweise}` |
 | `POST /anbindungen/linkvorschau/holen` `{bereich, adresse}` | Linkvorschau holen und im Bereich ablegen; Antwort ist die abgelegte JSON-Datei |
 | `POST /anbindungen/karte/holen` `{bereich, adresse}` | Kartenbild einer Adresse von openstreetmap.org zusammensetzen und ablegen |
@@ -189,6 +207,12 @@ Cloud an. MarkdownCraft muss in der CodeSandbox unter "Sandbox für Apps" stehen
 diesem Hinweis. Erreichbar heißt: `GET /api/v1/app` der CodeSandbox nennt ihre Kennung; bereit heißt
 zusätzlich, dass die Sprachen abrufbar sind. Fehler: nicht eingerichtet 404, nicht erreichbar 503, nicht
 freigegeben 403, schon ein Lauf von MarkdownCraft 429, keine Antwort in der Zeitgrenze 504.
+
+**Buchseiten aus BücherFreunde**: BücherFreunde besitzt Buch, Seite und Tinte und nennt sie unter
+`/api/v1/schreiben`. Der Dienst zeigt die Blätter als Speicher `buecherfreunde` mit genau einem Bereich fester Kennung;
+Ausgang ohne Netz, Zusammenführen und Ereignisse gelten damit unverändert. MarkdownCraft muss drüben in `SCHREIB_APPS` stehen,
+sonst kommt 403 mit diesem Hinweis. Geschrieben wird nur auf die erwartete Fassung (`If-Match`, sonst 412 und
+Zusammenführen). Neue Dateien legt nur BücherFreunde an.
 
 **Anbindung Handschrift** (Schreiben mit dem Stift): Der Dienst reicht die Striche mit dem Schlüssel der
 Anwendung "MarkdownCraft" an die KiZentrale (`POST /v1/dienste/handschrift-erkennen/erkennen`, Kopf `X-KiZentrale-Titel`),
@@ -246,6 +270,7 @@ Steuerzeichen werden abgewiesen (400). Ist ein Speicher nicht erreichbar, lautet
 | `api.py` | FastAPI-Wege und Fehlerantworten |
 | `rumpf.py` | Rumpf einer Anfrage mit Größengrenze |
 | `vertrauen.py` | Wem der Dienst bei TLS vertraut (`SSL_CERT_FILE`), für Abrufe fremder Adressen mit den üblichen Stellen dazu |
+| `buecherfreunde.py`, `buecherfreunde_speicher.py` | Zugang zu BücherFreunde und sein Speicher mit den Buchseiten |
 | `anbindungen/` | Anbindungen an andere Dienste: `basis.py` (Zustand, Prüfung), `wege.py`, `codesandbox.py`, `vorschauen.py` (Linkvorschau, Kartenbilder), `pdfsatz.py` (PDF-Satz), `handschrift.py` (Handschrift über die KiZentrale) |
 | `pdfsatz/` | PDF-Satz: `paket.py` (Satzpaket lesen, Pfade prüfen), `auftrag.py` (eigener Prozess, Zeitgrenze, Abbruch), `lauf.py` (der Satz im Prozess) |
 | `vorschau/` | Vorschauen: `abruf.py` (sicherer Abruf), `seite.py` (Metadaten aus HTML), `bild.py` (Verkleinern), `karte.py` (Kacheln), `ablage.py` (Ablage im Bereich) |

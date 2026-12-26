@@ -15,7 +15,7 @@ import { flach } from '../logik/baum';
 import { erwaehnungenVerlinken } from '../logik/begriffe';
 import { fehlerText } from '../logik/fehler';
 import { melden } from '../zustand/meldungen.svelte';
-import { begriffeDienst, zielAufloesen } from './begriffe.svelte';
+import { begriffeDienst } from './begriffe.svelte';
 import { aktuellerText, textErsetzen } from './text';
 
 /** Linkziel einer Seite: ihr Titel, bei gleichen Titeln ihr Pfad (FORMAT.md, Regel in `seitenZielPfad`). */
@@ -34,7 +34,7 @@ function woerterFuer(pfad: RelPfad): ErkennungsEintrag[] {
   const titel = arbeitsbereich.knoten(pfad)?.titel ?? '';
   const woerter: ErkennungsEintrag[] = [{ wort: titel, ziel: wikiZielVon(pfad) }];
   for (const b of begriffeDienst.liste()) {
-    const z = zielAufloesen(b.name);
+    const z = begriffeDienst.begriffZiel(b);
     if (z.art === 'seite' && z.pfad === pfad) for (const wort of [b.name, ...b.varianten]) woerter.push({ wort, ziel: b.name });
   }
   return woerter;

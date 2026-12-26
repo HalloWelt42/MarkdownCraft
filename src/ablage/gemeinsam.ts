@@ -16,6 +16,7 @@ import {
   type Fassung,
   type RelPfad,
   type SchreibOptionen,
+  type Stueck,
 } from './schnittstelle';
 import type { DateiBeobachterBauer, DateiGriff, Griff, OrdnerGriff } from './griffe';
 import { AblageAusnahme, istNichtGefunden, sicher } from './fehler';
@@ -138,13 +139,17 @@ export class OrdnerArbeitsbereich implements Arbeitsbereich {
   }
 
   leseAnfang(pfad: RelPfad, bytes: number): Promise<Ergebnis<{ text: string; fassung: Fassung }>> {
+    return this.leseStueck(pfad, 0, bytes).then((r) => (r.ok ? gut({ text: anfangAlsText(r.wert.daten, bytes), fassung: r.wert.fassung }) : r));
+  }
+
+  leseStueck(pfad: RelPfad, von: number, bytes: number): Promise<Ergebnis<Stueck>> {
     return sicher(pfad, async () => {
       pruefePfad(pfad, false);
       const datei = await (await this.dateiGriff(pfad)).getFile();
       const fassung = fassungVonDatei(datei);
-      const daten = new Uint8Array(await datei.slice(0, bytes).arrayBuffer());
+      const daten = new Uint8Array(await datei.slice(von, von + bytes).arrayBuffer());
       this.ueberwachung.gelesen(pfad, fassung);
-      return { text: anfangAlsText(daten, bytes), fassung };
+      return { daten, fassung };
     });
   }
 
@@ -592,6 +597,10 @@ export class EntwurfBereich implements Arbeitsbereich {
   }
 
   async leseAnfang(pfad: RelPfad): Promise<Ergebnis<{ text: string; fassung: Fassung }>> {
+    return schlecht('nicht_gefunden', pfad);
+  }
+
+  async leseStueck(pfad: RelPfad): Promise<Ergebnis<Stueck>> {
     return schlecht('nicht_gefunden', pfad);
   }
 

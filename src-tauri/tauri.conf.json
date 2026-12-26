@@ -32,7 +32,11 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app"],
+    "targets": ["app", "dmg"],
+    "macOS": {
+      "signingIdentity": "-",
+      "entitlements": "./Entitlements.plist"
+    },
     "category": "Productivity",
     "resources": {
       "../vendor/zeichnung/": "zeichnung/",

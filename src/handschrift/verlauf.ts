@@ -14,11 +14,12 @@
  * (`Verlauf.zurSpeichermarke`). Aus dem Stand allein ließe sich das nicht ablesen: Steht die Wirkung eines
  * zurückgenommenen Schritts wieder im Blatt, kann sie vom Verwerfen kommen oder von einem anderen Gerät.
  */
+import type { Kachel } from './buchseite';
 import type { Form } from './formen/modell';
 import type { Blatt, Papier, Strich } from './modell';
 import { gleichesPapier } from './papier/papier';
 import { hoeheMitSeiten, noetigeBreite, noetigeHoehe, seitenHoehe, seitenZahl } from './seiten';
-import { gleicheGestalt, mitNeuemStand, type MitStand } from './stand';
+import { gleicheDaten, gleicheGestalt, mitNeuemStand, type MitStand } from './stand';
 import { VORGABEN } from './vorgaben';
 
 /**
@@ -33,10 +34,12 @@ export interface Bestand {
   formen: Map<string, Form>;
   papier: Papier;
   hoehe: number;
+  /** Kacheln einer Buchseite, sonst fehlen sie. */
+  kacheln?: readonly Kachel[];
 }
 
 function bestandVon(b: Blatt): Bestand {
-  return { striche: jeKennung(b.striche), formen: jeKennung(b.formen), papier: b.papier, hoehe: b.hoehe };
+  return { striche: jeKennung(b.striche), formen: jeKennung(b.formen), papier: b.papier, hoehe: b.hoehe, kacheln: b.buch?.kacheln };
 }
 
 export interface Befehl {
@@ -306,6 +309,29 @@ export function befehlPapier(papier: Papier): Befehl {
   };
 }
 
+/** Kacheln und Zettel einer Buchseite ändern; zurück nur, solange sie noch so dastehen. */
+export function befehlKacheln(kacheln: readonly Kachel[]): Befehl {
+  let alt: readonly Kachel[] | undefined;
+  const setzen = (b: Blatt, neu: readonly Kachel[]): void => {
+    if (!b.buch) return;
+    b.buch = { ...b.buch, kacheln: neu };
+    b.hoehe = noetigeHoehe(b, b.striche, b.formen);
+  };
+  return {
+    tun: (b) => {
+      alt = b.buch?.kacheln;
+      setzen(b, kacheln);
+    },
+    zurueck: (b) => {
+      if (alt && gleicheDaten(b.buch?.kacheln, kacheln)) setzen(b, alt);
+    },
+    wirkt: (s) => gleicheDaten(s.kacheln, kacheln),
+    zurueckIm: (s) => {
+      if (alt && gleicheDaten(s.kacheln, kacheln)) s.kacheln = alt;
+    },
+  };
+}
+
 /**
  * "+" auf der letzten Seite: Das Blatt bekommt genau eine Seite dazu, seine Höhe wird die volle Seitenzahl
  * (ein älteres Blatt mit angebrochener letzter Seite rundet dabei auf). Zurück gilt nur, solange das Blatt noch diese
@@ -367,11 +393,24 @@ export class Verlauf {
     return this.vorStapel.length > 0;
   }
 
+  /** Tiefe der Stapel, für die Reihenfolge mit Schritten neben dem Blatt (`nebenverlauf.ts`). */
+  get tiefe(): number {
+    return this.zurueckStapel.length;
+  }
+
+  get vorTiefe(): number {
+    return this.vorStapel.length;
+  }
+
+  /** Wird nach jedem neuen Schritt gerufen (nicht beim Zurücknehmen oder Wiederholen). */
+  nachNeuemSchritt: (() => void) | null = null;
+
   ausfuehren(b: Blatt, befehl: Befehl): void {
     befehl.tun(b);
     this.zurueckStapel.push(befehl);
     if (this.zurueckStapel.length > this.hoechstens) this.zurueckStapel.shift();
     this.vorStapel = [];
+    this.nachNeuemSchritt?.();
   }
 
   rueckgaengig(b: Blatt): boolean {
@@ -380,6 +419,16 @@ export class Verlauf {
     befehl.zurueck(b);
     this.vorStapel.push(befehl);
     return true;
+  }
+
+  /** Der oberste Schritt, um ihn später wiederzuerkennen (`verwerfen`). */
+  get oberster(): Befehl | undefined {
+    return this.zurueckStapel.at(-1);
+  }
+
+  /** Nimmt den obersten Schritt zurück, ohne dass Wiederholen ihn anbietet: Er war nie gemeint (Doppeltippen). */
+  verwerfen(b: Blatt): void {
+    this.zurueckStapel.pop()?.zurueck(b);
   }
 
   wiederholen(b: Blatt): boolean {

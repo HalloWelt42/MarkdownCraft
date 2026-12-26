@@ -17,14 +17,17 @@
   interface Props {
     titel: string;
     onschliessen: () => void;
-    breite?: 'schmal' | 'mittel' | 'breit';
+    /** `vergleich`: zwei Spalten nebeneinander, am Telefon über den ganzen Bildschirm. */
+    breite?: 'schmal' | 'mittel' | 'breit' | 'vergleich';
     /** Rumpf füllt die Höhe selbst (eigene Rollfelder, etwa Tabs). */
     voll?: boolean;
+    /** Grund, unter dem der offene Dialog ein Neuladen aufhält (kern/ruhe.ts). */
+    ruheGrund?: string;
     children: Snippet;
     fuss?: Snippet;
   }
 
-  let { titel, onschliessen, breite = 'mittel', voll = false, children, fuss }: Props = $props();
+  let { titel, onschliessen, breite = 'mittel', voll = false, ruheGrund = 'dialog', children, fuss }: Props = $props();
 
   let fenster: HTMLDivElement;
   const kennung = `dialog-${Math.random().toString(36).slice(2, 9)}`;
@@ -57,7 +60,7 @@
   }
 
   // Solange ein Dialog offen ist, lädt keine neue Version und keine Anmeldung die Seite neu.
-  onMount(() => ruheHalten('dialog'));
+  onMount(() => ruheHalten(ruheGrund));
 
   onMount(() => {
     const vorher = document.activeElement as HTMLElement | null;
@@ -137,6 +140,7 @@
   .schmal { max-width: 28rem; }
   .mittel { max-width: 36rem; }
   .breit { max-width: 52rem; }
+  .vergleich { max-width: 62.5rem; }
   .voll { height: 100%; }
   .kopf {
     display: flex;
@@ -171,6 +175,10 @@
     gap: var(--kt-abstand-2);
     padding: var(--kt-abstand-3) var(--kt-abstand-5) var(--kt-abstand-4);
     border-top: 1px solid var(--kt-linie);
+  }
+  @media (max-width: 37.5rem) {
+    .hintergrund:has(> .vergleich) { padding: var(--kt-rand-oben, 0px) 0 var(--kt-meldungen-frei, 0px) 0; }
+    .vergleich { max-width: none; height: 100%; border-radius: 0; }
   }
   @media (max-width: 48rem) {
     .hintergrund {

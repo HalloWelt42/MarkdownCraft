@@ -44,6 +44,7 @@ import {
   type GelesenerText,
   type RelPfad,
   type SchreibOptionen,
+  type Stueck,
   type UmbauOptionen,
   type Zusammengefuehrt,
   type ZuletztEintrag,
@@ -112,7 +113,9 @@ export const ZENTRAL_VORGABEN = {
 const HERZSCHLAG = 'herzschlag';
 
 /** Bytes eines Textes, die seine ersten `bytes` Bytes sicher enthalten, ohne den ganzen Text zu kodieren. */
-const textAnfangBytes = (text: string, bytes: number): Uint8Array => new TextEncoder().encode(text.slice(0, bytes));
+/** Bytes [von, von + bytes) eines Texts; für einen Anfang genügt der Anfang des Texts (ein Zeichen hat mindestens ein Byte). */
+const textStueck = (text: string, von: number, bytes: number): Uint8Array =>
+  new TextEncoder().encode(von === 0 ? text.slice(0, bytes) : text).subarray(von, von + bytes);
 
 const keineVerbindung = <T>(pfad?: RelPfad): Ergebnis<T> => schlecht<T>('abgebrochen', pfad, KEINE_VERBINDUNG);
 const dekodieren = textAusDaten;
@@ -928,24 +931,30 @@ export class ZentralArbeitsbereich implements Arbeitsbereich, AusgangsAnzeige, U
    * es nicht erst den Dienst (kein Warten je Datei), sondern meldet gleich "keine Verbindung".
    */
   async leseAnfang(pfad: RelPfad, bytes: number): Promise<Ergebnis<{ text: string; fassung: Fassung }>> {
+    const r = await this.leseStueck(pfad, 0, bytes);
+    return r.ok ? gut({ text: anfangAlsText(r.wert.daten, bytes), fassung: r.wert.fassung }) : r;
+  }
+
+  /** Ein Stück einer Datei, aus denselben Quellen wie `leseAnfang`. */
+  async leseStueck(pfad: RelPfad, von: number, bytes: number): Promise<Ergebnis<Stueck>> {
     const geprueft = pfadPruefen(pfad, false);
     if (!geprueft.ok) return geprueft;
     const inhalt = await this.inhaltVon(pfad);
     if (inhalt.art === 'ohne') return schlecht('nicht_gefunden', pfad);
     if (inhalt.art === 'eintrag') {
       const e = inhalt.eintrag;
-      const daten = e.art === 'text' ? textAnfangBytes(e.text ?? '', bytes) : (e.daten ?? new Uint8Array());
-      return gut({ text: anfangAlsText(daten, bytes), fassung: this.lokaleFassung(pfad, e) });
+      const daten = e.art === 'text' ? textStueck(e.text ?? '', von, bytes) : (e.daten ?? new Uint8Array()).subarray(von, von + bytes);
+      return gut({ daten, fassung: this.lokaleFassung(pfad, e) });
     }
     if (ohneVerbindung(this.a.dienst.verbindung)) {
       const stand = await this.a.speicher.stand.lesen(dateiSchluessel(this.id, inhalt.pfad)).catch(() => undefined);
       if (!stand) return keineVerbindung(pfad);
-      return gut({ text: anfangAlsText(textAnfangBytes(stand.text, bytes), bytes), fassung: this.fassungen.fuer(pfad, stand.etag, stand.groesse) });
+      return gut({ daten: textStueck(stand.text, von, bytes), fassung: this.fassungen.fuer(pfad, stand.etag, stand.groesse) });
     }
     try {
-      const r = await this.a.dienst.dateiAnfang(this.id, inhalt.pfad, bytes);
+      const r = await this.a.dienst.dateiStueck(this.id, inhalt.pfad, von, bytes);
       if (!r.ok) return r;
-      return gut({ text: anfangAlsText(r.wert.daten, bytes), fassung: this.fassungen.fuer(pfad, r.wert.fassung, r.wert.groesse) });
+      return gut({ daten: r.wert.daten, fassung: this.fassungen.fuer(pfad, r.wert.fassung, r.wert.groesse) });
     } catch (fehler) {
       if (fehler instanceof Getrennt) return keineVerbindung(pfad);
       throw fehler;

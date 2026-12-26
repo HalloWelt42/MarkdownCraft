@@ -126,7 +126,7 @@ export function linkVorschlaege(roh: string, kontext: EditorKontext, grenze = 8,
   const seiten = (ziel ? seitenOrdnen(seitenSuchen(kontext, ziel), ziel) : seitenSuchen(kontext, '')).slice(0, grenze);
   const liste: LinkVorschlag[] = [];
   const aufgeloest = ziel ? aufloesen(kontext, ziel) : null;
-  const begriff = aufgeloest && aufgeloest.art !== 'fehlt' && aufgeloest.ueber ? aufgeloest.ueber : null;
+  const begriff = aufgeloest && aufgeloest.art !== 'fehlt' && aufgeloest.ueber ? aufgeloest.ueber.name : null;
   const genau = seiten.some((s) => gleich(s.titel, ziel)) || (aufgeloest !== null && aufgeloest.art !== 'fehlt');
   if (ziel && !genau && seitenAnlegbar(kontext)) liste.push({ art: 'anlegen', titel: ziel, text });
   if (begriff && aufgeloest) liste.push({ art: 'begriff', name: begriff, ort: zielBeschreibung(aufgeloest), text });

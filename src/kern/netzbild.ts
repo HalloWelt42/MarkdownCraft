@@ -61,6 +61,19 @@ export function netzbildName(adresse: string, medientyp: NetzMedientyp, ersatz: 
   return `${dateinameAusTitel(stamm, ersatz)}.${ext}`;
 }
 
+/** Ein Bild aus einem eigenen Dienst: Der liefert auch SVG-Grafiken. */
+export interface DienstBild {
+  daten: Uint8Array;
+  medientyp: NetzMedientyp | 'image/svg+xml';
+}
+
+/** Dateiname für ein Bild aus einem eigenen Dienst: sein Titel, bereinigt wie ein Seitentitel, und die Endung nach dem Medientyp. */
+export function dienstbildName(titel: string, medientyp: DienstBild['medientyp'], ersatz: string): string {
+  const ext = medientyp === 'image/svg+xml' ? 'svg' : BILD_ENDUNGEN[medientyp][0];
+  const stamm = titel.trim().replace(/\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i, '');
+  return `${dateinameAusTitel(stamm, ersatz)}.${ext}`;
+}
+
 function letzterPfadteil(adresse: string): string {
   let pfad: string;
   try {

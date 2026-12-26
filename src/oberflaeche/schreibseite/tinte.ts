@@ -15,6 +15,7 @@ import { istOffen, type Form } from '../../handschrift/formen/modell';
 import { VORGABEN } from '../../handschrift/vorgaben';
 import { pfadVon, stilPfad } from '../../handschrift/geometrie';
 import { farbName, type Rahmen, type Strich, type StrichArt } from '../../handschrift/modell';
+import type { TintenSchema } from '../../handschrift/papier/zeichnung';
 import { ersatzFarbe } from '../../handschrift/zeichnen/farben';
 
 export interface Ansicht {
@@ -59,8 +60,8 @@ export interface Tinte {
   heben(ids: ReadonlySet<string>, dx: number, dy: number): void;
   /** Ansicht geändert; `ruhig`: Zoom steht (neu zeichnen in diesem Maßstab), sonst nur verschoben oder mitten im Zoomen. */
   ansicht(a: Ansicht, r: TintenRahmen, ruhig: boolean): void;
-  /** Das Farbschema oder das Papier hat gewechselt; `dunklesPapier`: Tinte in den Farben des Schemas Dunkel. */
-  farbenNeu(dunklesPapier: boolean): void;
+  /** Das Farbschema oder das Papier hat gewechselt; `papier`: Schema, dessen Tinte das Papier braucht (null: das der App). */
+  farbenNeu(papier: TintenSchema | null): void;
   /** Steht alles Sichtbare (für Messungen und Prüfungen)? */
   readonly bereit: boolean;
   zerstoeren(): void;
@@ -184,7 +185,7 @@ export class SvgTinte implements Tinte {
   }
 
   farbenNeu(): void {
-    // Farben sind Variablen des Schemas; auf dunklem Papier setzt die Fläche sie am Blatt (`tintenVariablen`).
+    // Farben sind Variablen des Schemas; braucht das Papier andere, setzt die Fläche sie am Blatt (`tintenVariablen`).
   }
 
   zerstoeren(): void {

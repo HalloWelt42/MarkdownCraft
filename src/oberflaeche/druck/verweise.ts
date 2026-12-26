@@ -26,7 +26,7 @@ export function verweisImDruck(href: string, wiki: boolean): VerweisZiel {
   const seite = dokumente.zustand.aktuell?.pfad;
   if (wiki) {
     if (href.startsWith('#')) return sprung(href.slice(1));
-    const ziel = wikiZielAufloesen(entschluesselt(href));
+    const ziel = wikiZielAufloesen(entschluesselt(href), seite);
     if (ziel.art === 'extern') return ziel.adresse;
     return ziel.art === 'seite' && ziel.pfad === seite ? sprung(ziel.anker) : null;
   }

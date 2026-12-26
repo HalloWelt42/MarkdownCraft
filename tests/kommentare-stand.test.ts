@@ -145,7 +145,7 @@ describe('Kommentare der offenen Seite', () => {
       { id: b.wert, anker: { zitat: 'ZWEI', vorher: '', nachher: '', stelle: 9 } },
     ]);
     expect(fs.uhr.jetzt - vorher).toBe(1000);
-    expect(stand.kommentare.map((k) => k.anker?.zitat)).toEqual(['EINS', 'ZWEI']);
+    expect(stand.kommentare.map((k) => (k.anker && 'zitat' in k.anker ? k.anker.zitat : undefined))).toEqual(['EINS', 'ZWEI']);
   });
 
   it('vergisst ausstehende Änderungen der vorigen Seite beim Wechsel', async () => {

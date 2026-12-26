@@ -169,9 +169,9 @@ describe('Telefon: ein schmaler Rand für Inhalt, Kopf und Leisten', () => {
 });
 
 describe('Aktiv nur, was offen ist', () => {
-  it('Baum und Favoriten fragen dieselbe Stelle, die in Sonderansichten keine Seite nennt', () => {
+  it('Baum und Favoriten fragen dieselbe Stelle, die in Sonderansichten keine Seite nennt, außer der großen Datei', () => {
     const aktionen = readFileSync('src/oberflaeche/dienste/aktionen.ts', 'utf-8');
-    expect(aktionen).toMatch(/export function sichtbareSeite\(\)[^{]*\{\s*return sitzung\.sonderansicht \? undefined : dokumente\.zustand\.aktuell\?\.pfad;/);
+    expect(aktionen).toMatch(/export function sichtbareSeite\(\)[^{]*\{\s*if \(sitzung\.sonderansicht\?\.art === 'grosseDatei'\) return sitzung\.sonderansicht\.pfad;\s*return sitzung\.sonderansicht \? undefined : dokumente\.zustand\.aktuell\?\.pfad;/);
     for (const datei of ['leiste/Seitenbaum.svelte', 'leiste/Seitenleiste.svelte']) {
       const text = quelle(datei);
       expect(text, datei).toContain('aktivPfad = $derived(aktion.sichtbareSeite())');

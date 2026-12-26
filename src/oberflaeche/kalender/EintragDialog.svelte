@@ -3,6 +3,7 @@
   Sticker), Text, Tag und Zeit, Wiederholen, Erinnern, Farbe und Sticker. Zu einem Termin legt "Mitschrift anlegen"
   eine Handschrift in einer Mappe an und merkt sie am Eintrag. Jeder Eintrag außer einem Sticker kann eine Mappe der
   Übersicht mitbringen, etwa ein größeres Vorhaben an diesem Tag; sie öffnet von hier und vom Kalender aus.
+  Mitschrift und Mappe liegen im Bereich, aus dem man in den gemeinsamen Kalender kam (`Eintrag.ort`).
   Entfernen lässt sich mit "Rückgängig" zurückholen.
 -->
 <script lang="ts">
@@ -17,14 +18,13 @@
   import { einstellungen } from '../../kern/einstellungen.svelte';
   import { tastatur } from '../../kern/tastaturart';
   import { T } from '../../texte/huelle';
-  import { bestandBilden } from '../../uebersicht/bestand';
   import { farbWert } from '../../uebersicht/umschlag';
-  import { umschlaege } from '../uebersicht/umschlaege.svelte';
   import Dialog from '../bausteine/Dialog.svelte';
   import * as aktion from '../dienste/aktionen';
   import { fehlerText } from '../logik/fehler';
   import { melden } from '../zustand/meldungen.svelte';
   import { kalenderAendern } from './kalender.svelte';
+  import { kalenderBereich } from './kalenderbereich.svelte';
   import type { KalenderSicht } from './sicht.svelte';
 
   interface Props {
@@ -56,10 +56,12 @@
   let verknuepft = $state(vorhanden?.mappe ?? '');
   let laeuft = $state(false);
 
-  const mappen = $derived(bestandBilden(arbeitsbereich.zustand.baum, (p) => arbeitsbereich.geaendert(p)).mappen);
+  /** Wo Mitschrift und Mappe liegen: beim vorhandenen Eintrag sein Ort, sonst der Bereich, aus dem man kam. */
+  const ort = vorhanden?.ort ?? kalenderBereich.ort();
+  const mappen = $derived(kalenderBereich.mappenFuer(ort));
   const schreiben = $derived(!!arbeitsbereich.zustand.bereich?.faehigkeiten.schreiben);
   /** Die verknüpfte Mappe, wenn es sie (noch) gibt. */
-  const verknuepfteMappe = $derived(verknuepft ? mappen.find((m) => m.pfad === verknuepft) : undefined);
+  const verknuepfteMappe = $derived(kalenderBereich.mappeVon({ mappe: verknuepft, ort }));
 
   function datum(t: Tag): string {
     const { tag: d, monat } = teile(t);
@@ -86,6 +88,7 @@
     if (vorhanden?.mitschrift) e.mitschrift = vorhanden.mitschrift;
     if (art !== 'sticker' && verknuepft) e.mappe = verknuepft;
     if (vorhanden?.herkunft) e.herkunft = vorhanden.herkunft;
+    if ((e.mitschrift || e.mappe) && ort) e.ort = ort;
     return e;
   }
 
@@ -124,12 +127,29 @@
     melden(E.entfernt(alt.text), 'info', { titel: E.rueckgaengig, ausfuehren: () => void kalenderAendern(ordner, (k) => ({ ...k, eintraege: { ...k.eintraege, [id]: alt } })) });
   }
 
-  /** Legt eine Handschrift zum Termin in der gewählten Mappe an, merkt sie am Eintrag und öffnet sie. */
+  /**
+   * Legt eine Handschrift zum Termin in der gewählten Mappe an, merkt sie am Eintrag und öffnet sie. Liegt der Ort in
+   * einem anderen Bereich, entsteht sie dort (`kalenderBereich.mitschriftAnlegen`).
+   */
   async function mitschriftAnlegen(): Promise<void> {
     const titel = T.kalender.mitschrift.titel(text.trim() || E.arten.termin, datum(tag));
+    const inhalt = blattSchreiben(neuesBlatt(einstellungen.papierwahl.neue));
+    if (u && ort && !kalenderBereich.hier(ort)) {
+      laeuft = true;
+      try {
+        const id = await speichern({ ort });
+        if (!id) return;
+        onschliessen();
+        await kalenderBereich.mitschriftAnlegen(u.ordner, id, ort, mappe, titel, inhalt);
+      } finally {
+        laeuft = false;
+      }
+      return;
+    }
     laeuft = true;
     try {
-      const erg = await arbeitsbereich.handschriftAnlegen(mappe || null, titel, blattSchreiben(neuesBlatt(einstellungen.papierwahl.neue)));
+      const eltern = mappe ? (arbeitsbereich.knoten(mappe)?.id ?? null) : null;
+      const erg = await arbeitsbereich.handschriftAnlegen(eltern, titel, inhalt);
       if (!erg.ok) {
         melden(fehlerText(erg.fehler, 'anlegen'), 'fehler');
         return;
@@ -148,13 +168,13 @@
     if (!verknuepfteMappe) return;
     if (schreiben && verknuepft !== (vorhanden?.mappe ?? '') && !(await speichern())) return;
     onschliessen();
-    await aktion.uebersichtOeffnen(verknuepfteMappe.pfad);
+    await kalenderBereich.oeffnenIn(ort, { mappe: verknuepfteMappe.pfad });
   }
 
   async function mitschriftOeffnen(): Promise<void> {
     if (!vorhanden?.mitschrift) return;
     onschliessen();
-    await aktion.seiteOeffnen(vorhanden.mitschrift);
+    await kalenderBereich.oeffnenIn(vorhanden.ort, { seite: vorhanden.mitschrift });
   }
 
   function tasten(e: KeyboardEvent): void {
@@ -237,13 +257,13 @@
 
     {#if art === 'termin' && schreiben}
       <h3>{E.mitschrift}</h3>
-      {#if vorhanden?.mitschrift && arbeitsbereich.knoten(vorhanden.mitschrift)}
+      {#if vorhanden && kalenderBereich.mitschriftDa(vorhanden)}
         <button class="kt-knopf" onclick={() => void mitschriftOeffnen()}><i class="fa-regular fa-file-lines"></i> {E.mitschriftOeffnen}</button>
       {:else}
         <div class="paar">
           <select class="feld" bind:value={mappe} aria-label={E.mitschriftWo}>
             <option value="">{E.ohneMappe}</option>
-            {#each mappen as m (m.id)}<option value={m.id}>{m.titel}</option>{/each}
+            {#each mappen as m (m.pfad)}<option value={m.pfad}>{m.titel}</option>{/each}
           </select>
           <button class="kt-knopf" disabled={laeuft} onclick={() => void mitschriftAnlegen()}><i class="fa-solid fa-pen-nib"></i> {E.mitschriftAnlegen}</button>
         </div>
@@ -254,7 +274,7 @@
       {#if verknuepfteMappe}
         <div class="paar">
           <button class="kt-knopf" onclick={() => void mappeOeffnen()} title={E.mappeOeffnen(verknuepfteMappe.titel)}>
-            <i class="fa-regular fa-folder-open" style:color={farbWert(umschlaege.von(verknuepfteMappe.pfad).farbe)}></i> <span class="name">{verknuepfteMappe.titel}</span>
+            <i class="fa-regular fa-folder-open" style:color={farbWert(verknuepfteMappe.farbe)}></i> <span class="name">{verknuepfteMappe.titel}</span>
           </button>
           {#if schreiben}<button class="kt-knopf flach" onclick={() => (verknuepft = '')}>{E.mappeLoesen}</button>{/if}
         </div>
@@ -266,7 +286,7 @@
       {:else}
         <select class="feld" bind:value={verknuepft} aria-label={E.mappeWaehlen} disabled={!mappen.length}>
           <option value="">{mappen.length ? E.mappeKeine : E.mappeKeineDa}</option>
-          {#each mappen as m (m.id)}<option value={m.pfad}>{m.titel}</option>{/each}
+          {#each mappen as m (m.pfad)}<option value={m.pfad}>{m.titel}</option>{/each}
         </select>
       {/if}
     {/if}

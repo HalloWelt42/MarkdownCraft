@@ -19,7 +19,7 @@ import { dokumente } from '../../kern/dokument.svelte';
 import { einstellungen } from '../../kern/einstellungen.svelte';
 import { ereignisse } from '../../kern/ereignisse';
 import { ankerVeraltet } from '../../kern/kommentare/anker';
-import type { Faden, Kommentar, KommentarAnker } from '../../kern/kommentare/modell';
+import { istBlockAnker, istTextAnker, type Faden, type Kommentar, type KommentarAnker } from '../../kern/kommentare/modell';
 import { KommentarStand } from '../../kern/kommentare/stand.svelte';
 import { netz } from '../../kern/netz.svelte';
 import { T } from '../../texte/huelle';
@@ -181,6 +181,20 @@ export async function loeschen(id: string): Promise<void> {
   if (!r.ok) fehlerMelden(r);
 }
 
+/** Neuer Kommentar zur ganzen Seite: Spalte und Seitenmenü. */
+export function seiteKommentieren(): void {
+  if (!kommentarSeiteGeht()) return;
+  sitzung.editor?.kommentarBeenden?.();
+  kommentarAnsicht.neu = { seite: true };
+  kommentarAnsicht.aktiv = null;
+  kommentareZeigen(true);
+}
+
+/** Geht ein Kommentar zur ganzen Seite? Auch in Lesen und Quelltext, die Seite selbst ändert sich nie. */
+export function kommentarSeiteGeht(): boolean {
+  return kommentareMoeglich() && kommentare.aenderbar;
+}
+
 /** Kürzel und Befehl: neuer Kommentar zur Auswahl im Editor. */
 export function kommentarZurAuswahl(): void {
   if (sitzung.editor?.kommentarBeginnen?.()) return;
@@ -193,6 +207,20 @@ export function kommentarGeht(): boolean {
 }
 
 // ---------- Anbinden ----------
+
+/**
+ * Braucht der Faden einen neuen Anker? Eine Textstelle, wenn sie sich spürbar geändert hat (`ankerVeraltet`), ein Block,
+ * wenn sein Inhalt (Fingerabdruck, Auszug) oder seine Nummer anders ist. Die ganze Seite nie.
+ */
+function ankerNeuNoetig(alt: KommentarAnker, neu: KommentarAnker): boolean {
+  if (istTextAnker(alt) && istTextAnker(neu)) return ankerVeraltet(alt, neu);
+  if (istBlockAnker(alt) && istBlockAnker(neu)) {
+    const a = alt.block;
+    const n = neu.block;
+    return a.art !== n.art || a.nr !== n.nr || a.abdruck !== n.abdruck || a.auszug !== n.auszug;
+  }
+  return false;
+}
 
 /** Nach dem Speichern der Seite: neue Anker für Fäden, deren Stelle sich spürbar geändert hat. */
 function ankerNachziehen(pfad: RelPfad): void {
@@ -209,7 +237,7 @@ function ankerNachziehen(pfad: RelPfad): void {
   const neu: { id: string; anker: KommentarAnker }[] = [];
   for (const k of kommentare.kommentare) {
     const a = k.anker && jetzt.get(k.id);
-    if (k.anker && a && ankerVeraltet(k.anker, a)) neu.push({ id: k.id, anker: a });
+    if (k.anker && a && ankerNeuNoetig(k.anker, a)) neu.push({ id: k.id, anker: a });
   }
   if (neu.length === 0) return;
   void kommentare.ankerSetzen(neu).then((r) => {

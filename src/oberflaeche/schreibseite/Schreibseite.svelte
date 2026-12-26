@@ -14,6 +14,9 @@
   denselben Weg (`blaettern`) nach der Regel in `handschrift/blaettern.ts`: erst durch die Seiten des Blatts, im Stapel
   danach zum nächsten oder vorigen Blatt (dort auf seiner letzten Seite), im Heft von Heftseite zu Heftseite. Auf der
   letzten Seite fügt "+" eine Seite an, dem Blatt oder dem Heft. Die Ansicht hält unten Platz für die Leiste.
+  Buchseite: Ein Blatt mit der Angabe `buch` zeigt eine Seite aus BücherFreunde. Erst steht die ganze Seite mit
+  ihren Kacheln da (`BuchEbene.svelte`), geschrieben wird in einer offenen Kachel; die Fußleiste (`BuchFuss.svelte`) führt
+  von Kachel zu Kachel. Am Telefon steht nur die Seite mit ihren Eintragungen da.
 -->
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
@@ -44,6 +47,9 @@
   import { hatMaus, istTelefon } from './geraet';
   import { menueLage as lageAm } from './menuelage';
   import SchreibLeiste from './SchreibLeiste.svelte';
+  import BuchEbene from './BuchEbene.svelte';
+  import BuchFuss from './BuchFuss.svelte';
+  import { BuchSicht } from './buchsicht.svelte';
   import { schreibzustand } from './zustand.svelte';
   import { benutzt, flaechenStift, vomBlattNehmen, werteVon } from './stiftbedienung';
   import { wahlVon } from '../../handschrift/stiftwahl';
@@ -56,7 +62,7 @@
   import { bildDaten } from '../../kalender/ansicht';
   import { doppelseitenAufbau } from '../../kalender/aufbau';
   import { doppelseitenSvg, TELEFON_SCHRIFT } from '../../kalender/bild';
-  import { kalender } from '../kalender/kalender.svelte';
+  import { kalender, kalenderSchritteAnmelden } from '../kalender/kalender.svelte';
   import { DIENSTE_ANGEBOTEN, kalenderWorte, terminAusSchrift } from '../kalender/handlungen';
   import { ankunftNehmen, KalenderSicht } from '../kalender/sicht.svelte';
   import KalenderKopf from '../kalender/KalenderKopf.svelte';
@@ -83,6 +89,8 @@
   let flaecheEl: HTMLDivElement;
   let flaeche = $state.raw<Schreibflaeche | null>(null);
   const sicht = new KalenderSicht(() => pfad, () => flaeche);
+  const buchSicht = new BuchSicht(() => flaeche);
+  const istBuch = $derived(!!buchSicht.buch);
   const kalWorte = kalenderWorte();
   const kalAufbau = $derived(kalU ? doppelseitenAufbau(kalU.doppelseite, kalU.angaben, jahrName(kalU.angaben)) : null);
   const kalSchreiben = $derived(!lesen && !!arbeitsbereich.zustand.bereich?.faehigkeiten.schreiben);
@@ -101,18 +109,18 @@
     const b = flaeche?.blatt;
     return leistenBild(lage, { blatt: umbaubar && !!b && seiteAnfuegbar(b), heft: umbaubar && !!heftU });
   });
-  const leiste = $derived(bild.sichtbar && !schreibzustand.unlesbar);
+  const leiste = $derived(bild.sichtbar && !istBuch && !schreibzustand.unlesbar);
   let hinweis = $state('');
   let hinweisSichtbar = $state(false);
   let hinweisUhr: ReturnType<typeof setTimeout> | undefined;
 
   const kannZurueck = $derived.by(() => {
     void schreibzustand.stand;
-    return !!flaeche?.verlauf.kannRueckgaengig;
+    return !!flaeche?.kannRueckgaengig;
   });
   const kannVor = $derived.by(() => {
     void schreibzustand.stand;
-    return !!flaeche?.verlauf.kannWiederholen;
+    return !!flaeche?.kannWiederholen;
   });
 
   /** Durchmesser der Punkte für die Stärken im Menü der Auswahl (Pixel), Fein, Mittel, Breit. */
@@ -192,6 +200,7 @@
   /** Ein Schritt nach der gemeinsamen Regel: Leiste, Wischen und Tasten kommen alle hierher. */
   function blaettern(richtung: 1 | -1): void {
     if (kalU) return sicht.blaettern(richtung);
+    if (istBuch) return buchSicht.blaettern(richtung);
     const s = schritt(lage, richtung);
     if (!s || !pfad) return;
     if (s.art === 'seite') flaeche?.seiteZeigen(s.seite);
@@ -226,7 +235,7 @@
   // Ein Finger blättert waagrecht, wo es weitergeht (auch in der Lesefassung).
   $effect(() => {
     const f = flaeche;
-    if (f) f.gesten.einstellung.blaettern = kalU ? true : bild.wischen;
+    if (f) f.gesten.einstellung.blaettern = kalU ? true : !istBuch && bild.wischen;
   });
 
   // Die Seite rollt bis über die Leiste zum Blättern, damit ihre letzte Zeile frei liegt.
@@ -249,6 +258,15 @@
       : kalTelefon ? { oben: 8, rechts: 8, unten: 8, links: 8 }
       : hoch ? { oben: 14, rechts: 54, unten: 62, links: 26 }
       : { oben: 18, rechts: 64, unten: 18, links: 30 };
+  });
+
+  // Buchseite: Auf der ganzen Seite schreibt nichts, dort öffnet ein Tipp eine Kachel. Das Bild folgt dem Maßstab.
+  $effect(() => {
+    if (flaeche && istBuch) flaeche.lesen = lesen || !buchSicht.kachel;
+  });
+  $effect(() => {
+    void buchSicht.ansicht.fach;
+    if (istBuch) untrack(() => void buchSicht.bildNachfuehren());
   });
 
   // Wahl der Leiste und "Mit Maus zeichnen" gehen sofort an die Fläche.
@@ -380,6 +398,9 @@
     }
   }
 
+  /** Womit im Kalender vor dem Radierer geschrieben wurde (Doppeltippen wechselt dorthin zurück). */
+  let kalenderStift: typeof einstellungen.kalender.werkzeug = 'fueller';
+
   onMount(() => {
     const meinDok = dokumente.zustand.aktuell;
     schreibzustand.unlesbar = false;
@@ -398,7 +419,19 @@
         gezeichnet: (art) => {
           if (!kalU) benutzt(wahl, wahlVon(art, werteVon(wahl, art)));
         },
+        radiererWechsel: () => {
+          if (!wahl.doppelTippen) return false;
+          const k = einstellungen.kalender;
+          const radiert = (kalU ? k.werkzeug : wahl.werkzeug) === 'radierer';
+          if (kalU) {
+            if (!radiert) kalenderStift = k.werkzeug;
+            k.werkzeug = radiert ? kalenderStift : 'radierer';
+          } else wahl.werkzeug = radiert ? wahl.letzterStift : 'radierer';
+          zeigen(radiert ? T.stifte.stift : T.schreibseite.radierer);
+          return true;
+        },
         papierLage: (lage) => (papierLage = lage),
+        buchAnsicht: (a) => (buchSicht.ansicht = a),
         vomBlatt: (strich) => {
           const ok = vomBlattNehmen(wahl, strich);
           if (ok) zeigen(T.stifte.vomBlatt);
@@ -412,6 +445,8 @@
     if (ziel !== undefined) f.seiteZeigen(seiteAusZiel(ziel, f.seiten));
     // Lineal und Geodreieck: Finger und Maus bewegen sie über die Fläche, der Stift legt Striche an ihre Kante.
     if (!lesen) f.zeichenhilfe = zeichenhilfe;
+    // Getippte Einträge im Kalender gehen mit derselben Taste zurück wie Striche.
+    const abKalender = kalU && !lesen ? kalenderSchritteAnmelden(f, (schritt) => f.nebenSchritt(schritt)) : () => {};
     flaeche = f;
     schreibzustand.flaeche = f;
     // Text von außen und die Speichermarke des Verlaufs ("Nicht speichern").
@@ -435,6 +470,7 @@
         }
       }
       abText();
+      abKalender();
       bindung.abmelden();
       abVerlassen();
       abHand();
@@ -442,16 +478,17 @@
       window.removeEventListener('keydown', tasten);
       clearTimeout(hinweisUhr);
       f.zerstoeren();
+      buchSicht.zerstoeren();
       if (schreibzustand.flaeche === f) schreibzustand.flaeche = null;
     };
   });
 </script>
 
-<div class="schreibseite" data-lesen={lesen ? 'ja' : 'nein'} class:kalender={!!kalU} class:dunkel={anzeige.dunkel}>
+<div class="schreibseite" data-lesen={lesen ? 'ja' : 'nein'} class:kalender={!!kalU} class:buch={istBuch} class:dunkel={anzeige.dunkel}>
   {#if kalU}
     <KalenderKopf {sicht} />
   {:else}
-    <SchreibLeiste {flaeche} {lesen} unlesbar={schreibzustand.unlesbar} {kannZurueck} {kannVor} {ablageVoll} {einfuegen} bind:schalter />
+    <SchreibLeiste {flaeche} {lesen} unlesbar={schreibzustand.unlesbar} {kannZurueck} {kannVor} {ablageVoll} {einfuegen} bind:schalter buch={istBuch ? buchSicht : undefined} />
   {/if}
   <div class="ort" bind:this={ortEl} bind:clientWidth={ortGroesse.breite} bind:clientHeight={ortGroesse.hoehe}>
     {#if schreibzustand.unlesbar}
@@ -460,7 +497,19 @@
     <div class="flaeche" bind:this={flaecheEl} aria-label={T.schreibseite.flaeche} role="img" hidden={schreibzustand.unlesbar}></div>
     {#if kalU && kalAufbau && !schreibzustand.unlesbar}<KalenderEbene {sicht} aufbau={kalAufbau} {flaeche} schreiben={kalSchreiben} />{/if}
     {#if kalU && !schreibzustand.unlesbar}<KalenderRand {sicht} lage={papierLage} haelfte={sicht.haelfte} telefon={kalTelefon} />{/if}
-    {#if !kalU && !lesen && !schreibzustand.unlesbar}<Zeichenhilfe untenFrei={leiste ? blaetternPlatz : 0} />{/if}
+    {#if istBuch && flaeche}
+      {#if buchSicht.bildFehler}
+        <div class="buchfehler kt-schwebend" role="alert">
+          <span>{buchSicht.bildFehler}</span>
+          <button class="kt-knopf" onclick={() => void buchSicht.bildNachfuehren()}>{T.buchseite.nochmal}</button>
+        </div>
+      {/if}
+      {#if !lesen}
+        {#if !buchSicht.kachel}<BuchEbene sicht={buchSicht} {flaeche} />{/if}
+        <BuchFuss sicht={buchSicht} />
+      {/if}
+    {/if}
+    {#if !kalU && !lesen && !schreibzustand.unlesbar && (!istBuch || buchSicht.kachel)}<Zeichenhilfe untenFrei={leiste ? blaetternPlatz : 0} />{/if}
     {#if auswahl && menueLage && !lesen}
       <div class="auswahlmenue kt-schwebend kt-leiste kt-nicht-drucken" role="toolbar" aria-label={T.schreibseite.auswahl}
         use:meldungenAusweichen={{ unten: RAHMEN_UNTEN, beiFrei: (px) => (meldungenUnten = px) }}
@@ -565,6 +614,31 @@
   .schreibseite.kalender .ort { background: var(--kal-tisch); }
   .schreibseite.kalender :global(.sf-blatt) { background: none; }
   .schreibseite.kalender :global(.sf-seite) { box-shadow: 0 16px 36px var(--kal-schatten); border-radius: 12px; }
+  /* Buchseite (Entwurf Buchseiten 01): Tisch und Kacheln, blau offen, grün ausgefüllt. */
+  .schreibseite.buch {
+    --buch-tisch: #eceef1; --buch-offen: rgba(11, 96, 216, 0.13); --buch-fertig: rgba(31, 122, 58, 0.15); --buch-offen-voll: #0b60d8; --buch-fertig-voll: #1f7a3a;
+  }
+  .schreibseite.buch.dunkel { --buch-tisch: #101216; --buch-offen: rgba(110, 160, 245, 0.24); --buch-fertig: rgba(60, 170, 95, 0.3); }
+  .schreibseite.buch .ort { background: var(--buch-tisch); }
+  .schreibseite.buch :global(.sf-seite) { box-shadow: var(--kt-schatten); background: #fff; }
+  .schreibseite.buch :global(.sf-blatt) { background: none; }
+  :global(.sf-buch) { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
+  :global(.sf-buch img) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Im Dunkeln leuchtet das Papier nicht. */
+  .schreibseite.buch.dunkel :global(.sf-buch)::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12); }
+  .buchfehler {
+    position: absolute;
+    left: 50%;
+    top: 30%;
+    z-index: 6;
+    transform: translateX(-50%);
+    display: grid;
+    justify-items: center;
+    gap: var(--kt-abstand-3);
+    width: min(26rem, calc(100% - 32px));
+    padding: var(--kt-abstand-4);
+    text-align: center;
+  }
   .unlesbar { margin: var(--kt-abstand-6) auto; max-width: 28rem; padding: 0 var(--kt-abstand-4); color: var(--kt-text-gedimmt); text-align: center; }
   .anzeige {
     position: absolute;
@@ -620,7 +694,7 @@
   :global(.sf-flaeche[data-werkzeug='lasso']) { cursor: default; }
   :global(.sf-getroffen) { opacity: 0.22; }
   /* Klein gezoomt tritt das Papier zurück, nur nicht im Kalender: Dort ist das Gedruckte der Inhalt. */
-  .schreibseite:not(.kalender) :global(.sf-flaeche[data-klein='ja'] .sf-papier) { opacity: 0.5; }
+  .schreibseite:not(.kalender, .buch) :global(.sf-flaeche[data-klein='ja'] .sf-papier) { opacity: 0.5; }
   :global(.sf-radierer) {
     fill: color-mix(in srgb, var(--kt-text) 6%, transparent);
     stroke: var(--kt-symbol);

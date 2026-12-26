@@ -1,11 +1,11 @@
 /**
- * Schema der Medienknoten: Bild, Video, Audio, PDF, Anhang, Einbettung und Bild im Text.
+ * Schema der Medienknoten: Bild, Video, Audio, PDF, Anhang, Tonnotiz, Einbettung und Bild im Text.
  * Ansichten und Markdown kommen aus eigenen Modulen; hier stehen nur Form, Attribute und HTML.
  */
 import { Node, mergeAttributes, type NodeViewRenderer } from '@tiptap/core';
 import { KNOTEN } from './namen';
 import { listenAttribut, textAttribut, titelAttribute, zahlAttribut } from './attribute';
-import { anhangSchreiben, einbettungSchreiben, medienSchreiben } from './medienzeile';
+import { anhangSchreiben, einbettungSchreiben, medienSchreiben, tonnotizSchreiben } from './medienzeile';
 import { bildSchreiben } from '../schreibweise';
 
 /** Die Ansicht wird beim Zusammenstellen des Pakets gesetzt; ohne sie zeigt der Editor die HTML-Form. */
@@ -115,6 +115,29 @@ export const AnhangKnoten = Node.create<MedienOptionen>({
     ['a', { href: node.attrs.href }, node.attrs.name || node.attrs.href],
   ],
   renderMarkdown: (knoten) => anhangSchreiben(knoten),
+  addNodeView() {
+    return ansichtAus(this.options);
+  },
+});
+
+/** Aufnahme aus der Vertonung: Verweis `~tonnotizen/<Kennung>`, Ton und Text liegen dort. */
+export const TonnotizKnoten = Node.create<MedienOptionen>({
+  name: KNOTEN.tonnotiz,
+  ...blockGrundlage,
+  addOptions: () => ({ ansicht: null }),
+  addAttributes: () => ({
+    ziel: { default: '', parseHTML: (el) => el.querySelector('a')?.getAttribute('href') ?? '' },
+    name: { default: '', parseHTML: (el) => el.querySelector('a')?.textContent ?? '' },
+    weitere: listenAttribut('weitere'),
+  }),
+  parseHTML: () => [{ tag: 'div[data-kt-tonnotiz]' }],
+  renderHTML: ({ node, HTMLAttributes }) => {
+    const huelle = mergeAttributes(HTMLAttributes, { 'data-kt-tonnotiz': '' });
+    delete huelle.ziel;
+    delete huelle.name;
+    return ['div', huelle, ['a', { href: node.attrs.ziel }, node.attrs.name || node.attrs.ziel]];
+  },
+  renderMarkdown: (knoten) => tonnotizSchreiben(knoten),
   addNodeView() {
     return ansichtAus(this.options);
   },

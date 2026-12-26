@@ -17,6 +17,7 @@
   import AusrichtungListe from './AusrichtungListe.svelte';
   import UmwandelnListe from './UmwandelnListe.svelte';
   import StatusListe from './StatusListe.svelte';
+  import { auswahlVorlesen, karteOeffnen } from './sprache';
 
   let { editor }: { editor: Editor } = $props();
 
@@ -121,6 +122,34 @@
       {#snippet inhalt(fertig)}<StatusListe {editor} {fertig} />{/snippet}
     </Ausklappmenue>
   {/if}
+  {#if umfang.uebersetzen || umfang.vorlesen}
+    <span class="kt-trenner-senkrecht"></span>
+    {#if umfang.uebersetzen}
+      <button
+        type="button"
+        class="kt-symbolknopf sprachknopf"
+        title={T.sprache.uebersetzen}
+        aria-label={T.sprache.uebersetzen}
+        onmousedown={(e) => e.preventDefault()}
+        onclick={() => karteOeffnen(editor)}
+      >
+        <i class="fa-solid fa-language" aria-hidden="true"></i><span class="beschriftung">{T.sprache.uebersetzen}</span>
+      </button>
+    {/if}
+    {#if umfang.vorlesen}
+      <button
+        type="button"
+        class="kt-symbolknopf"
+        title={T.sprache.vorlesen}
+        aria-label={T.sprache.vorlesen}
+        onmousedown={(e) => e.preventDefault()}
+        onclick={() => auswahlVorlesen(editor)}
+      >
+        <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+      </button>
+    {/if}
+    {#if umfang.formatieren}<span class="kt-trenner-senkrecht"></span>{/if}
+  {/if}
   {#if umfang.formatieren}
     {#if ausrichtung}
       <Ausklappmenue titel={T.ausrichtung.titel} zurueck={zumEditor}>
@@ -148,5 +177,24 @@
   .klein {
     font-size: 0.65rem;
     color: var(--kt-symbol);
+  }
+  /* Übersetzen hervorgehoben, mit Namen; am Telefon nur das Symbol */
+  .sprachknopf {
+    width: auto;
+    padding: 0 0.45rem;
+    gap: 0.375rem;
+    background: var(--kt-akzent-flaeche);
+    color: var(--kt-akzent);
+  }
+  .sprachknopf:hover,
+  .sprachknopf:focus-visible {
+    background: var(--kt-akzent-flaeche);
+    color: var(--kt-akzent);
+    filter: brightness(0.97);
+  }
+  @media (max-width: 37.5rem) {
+    .sprachknopf .beschriftung {
+      display: none;
+    }
   }
 </style>

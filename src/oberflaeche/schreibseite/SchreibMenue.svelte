@@ -3,7 +3,8 @@
   zeigte (das Haus steht in der Schreibleiste): Netz und Speicherzustand, im Einzeldokument "Speichern
   unter" und "Im Ordner öffnen", dazu Seitenleiste und Darstellung. Dann "Formen beim Halten", "Mit Maus
   zeichnen" (nur wo eine Maus ist), Breite einpassen, "Ganze Seite zeigen" (jedes Blatt hat Seiten), Link,
-  Favorit, InkML exportieren und importieren, die Datei herunterladen, dann wie bei jeder Seite Verschieben, Kopie und
+  Favorit, PDF und PNG (je Blattseite eine Seite, im Stapel und Heft wahlweise alle), InkML exportieren und
+  importieren, die Datei herunterladen, dann wie bei jeder Seite Verschieben, Kopie und
   Papierkorb. Eine Seite eines Hefts (Stufe 4) hat statt Verschieben, Kopie und Papierkorb die Handlungen des Hefts: Seite davor oder
   danach einfügen, eine Stelle nach vorn oder hinten, Seite in den Papierkorb (ohne Netz ausgeblendet). Am
   Telefon (Lesefassung) entfällt, was zeichnet oder umbaut.
@@ -17,7 +18,8 @@
   import Pfad from '../bausteine/Pfad.svelte';
   import Schwebend from '../bausteine/Schwebend.svelte';
   import * as aktion from '../dienste/aktionen';
-  import { dateiHerunterladen } from '../dienste/export';
+  import { dateiHerunterladen, pdfExportieren, pngExportieren } from '../dienste/export';
+  import { machbar } from '../../kern/netz.svelte';
   import { dialogOeffnen } from '../zustand/dialoge.svelte';
   import ZustandImMenue from '../kopf/ZustandImMenue.svelte';
   import { inkmlExportieren, inkmlImportieren } from './dienst';
@@ -55,6 +57,11 @@
   const mitOrdner = $derived(einzeln && ordnerZugaenglich(bereich));
   const leisteOffen = $derived(leisteSichtbar());
   /** Seite eines Hefts (Stufe 4): Heft, Seiten und Stelle. */
+  /** Buchseite: Ablage und PDF gehören zum Buch, hier steht nur, was Schreiben und Ansicht betrifft. */
+  const buch = $derived.by(() => {
+    void schreibzustand.stand;
+    return !!schreibzustand.flaeche?.blatt.buch;
+  });
   const heftU = $derived(dok?.pfad ? hefte.umgebung(dok.pfad) : undefined);
 
   function tun(handlung: () => unknown): void {
@@ -87,13 +94,17 @@
     {@const an = einstellungen.schreibseite.formenHalten}
     <MenueEintrag symbol="fa-solid fa-wand-magic-sparkles" titel={T.schreibseite.formenHalten} rechts={an ? haken : undefined} role="menuitemcheckbox" aria-checked={an} onclick={() => tun(() => (einstellungen.schreibseite.formenHalten = !an))} />
   {/if}
+  {#if !lesen && lesbar}
+    {@const an = einstellungen.schreibseite.doppelTippen}
+    <MenueEintrag symbol="fa-solid fa-eraser" titel={T.schreibseite.doppelTippen} rechts={an ? haken : undefined} role="menuitemcheckbox" aria-checked={an} onclick={() => tun(() => (einstellungen.schreibseite.doppelTippen = !an))} />
+  {/if}
   {#if maus && !lesen && lesbar}
     {@const an = einstellungen.schreibseite.mausZeichnet}
     <MenueEintrag symbol="fa-solid fa-computer-mouse" titel={T.schreibseite.mausZeichnet} rechts={an ? haken : undefined} role="menuitemcheckbox" aria-checked={an} onclick={() => tun(() => (einstellungen.schreibseite.mausZeichnet = !an))} />
   {/if}
   {#if lesbar}
-    <MenueEintrag symbol="fa-solid fa-expand" titel={T.schreibseite.einpassen} role="menuitem" onclick={() => tun(() => schreibzustand.flaeche?.einpassen(true))} />
-    <MenueEintrag symbol="fa-solid fa-compress" titel={T.handschrift.ganzeSeite} role="menuitem" onclick={() => tun(() => schreibzustand.flaeche?.ganzeSeite())} />
+    <MenueEintrag symbol="fa-solid fa-expand" titel={buch ? T.buchseite.einpassen : T.schreibseite.einpassen} role="menuitem" onclick={() => tun(() => schreibzustand.flaeche?.einpassen(true))} />
+    <MenueEintrag symbol="fa-solid fa-compress" titel={T.handschrift.ganzeSeite} role="menuitem" onclick={() => tun(() => (buch ? schreibzustand.flaeche?.kachelZeigen(null) : schreibzustand.flaeche?.ganzeSeite()))} />
   {/if}
   {#if imBaum && dok?.pfad}
     {@const pfad = dok.pfad}
@@ -102,11 +113,15 @@
   {/if}
   <hr class="kt-trenner" />
   <div class="kt-menue-kopf">{T.seitenmenue.exportieren}</div>
+  {#if lesbar && !buch && machbar('pdf')}
+    <MenueEintrag symbol="fa-solid fa-file-pdf" titel={T.seitenmenue.pdf} role="menuitem" onclick={() => tun(pdfExportieren)} />
+    <MenueEintrag symbol="fa-solid fa-file-image" titel={T.seitenmenue.png} role="menuitem" onclick={() => tun(pngExportieren)} />
+  {/if}
   {#if lesbar}
     <MenueEintrag symbol="fa-solid fa-file-export" titel={T.schreibseite.inkmlExport} role="menuitem" onclick={() => tun(inkmlExportieren)} />
   {/if}
   <MenueEintrag symbol="fa-solid fa-file-arrow-down" titel={T.schreibseite.herunterladen} role="menuitem" onclick={() => tun(dateiHerunterladen)} />
-  {#if !lesen && lesbar && bereich?.faehigkeiten.schreiben}
+  {#if !lesen && lesbar && !buch && bereich?.faehigkeiten.schreiben}
     <MenueEintrag symbol="fa-solid fa-file-import" titel={T.schreibseite.inkmlImport} role="menuitem" onclick={() => tun(inkmlImportieren)} />
   {/if}
   {#if heftU && umbau && !lesen}
@@ -119,7 +134,7 @@
     <MenueEintrag symbol="fa-solid fa-angles-right" titel={T.handschrift.nachHinten} role="menuitem" disabled={u.index >= u.seiten.length - 1} onclick={() => tun(() => heftAktion.seiteVerschieben(datei, u.index + 1, true))} />
     <hr class="kt-trenner" />
     <MenueEintrag klasse="gefahr" symbol="fa-regular fa-trash-can" titel={T.handschrift.seitePapierkorb} role="menuitem" onclick={() => tun(() => heftAktion.seiteWegwerfen(datei))} />
-  {:else if imBaum && id && umbau && !heftU}
+  {:else if imBaum && id && umbau && !heftU && !buch}
     {@const knoten = id}
     <hr class="kt-trenner" />
     <MenueEintrag symbol="fa-solid fa-right-left" titel={T.baum.verschieben} role="menuitem" onclick={() => tun(() => dialogOeffnen({ art: 'verschieben', id: knoten }))} />

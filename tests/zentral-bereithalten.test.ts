@@ -62,6 +62,15 @@ describe('Bereithalter', () => {
     expect(geholt).toEqual(['nas:1/neu.md', 'nas:1/mittel.md']);
   });
 
+  it('ein sehr großes Protokoll verdrängt keine Seiten, auch nicht zuletzt geöffnet', async () => {
+    const MB = 1024 * 1024;
+    const { halter, speicher, geholt } = aufbau({ 'nas:1': [datei('Protokoll.txt', 45 * MB, 9), datei('a.md', 4 * MB, 1), datei('b.md', 4 * MB, 2)] }, { grenze: 50 * MB });
+    await speicher.zuletzt.eintragen({ id: 'nas:1', name: 'Eins', art: 'zentral' });
+    await speicher.zuletzt.merkeSeite('nas:1', 'Protokoll.txt');
+    expect(await halter.bereithalten('nas:1')).toMatchObject({ dateien: 2, ausgelassen: 1 });
+    expect(geholt).toEqual(['nas:1/b.md', 'nas:1/a.md']);
+  });
+
   it('was schon in derselben Fassung im Gerät liegt, wird nicht noch einmal geholt', async () => {
     const { halter, speicher, geholt } = aufbau({ 'nas:1': [datei('a.md', 5, 1, 'f9')] });
     await speicher.stand.schreiben(dateiSchluessel('nas:1', 'a.md'), { bereich: 'nas:1', pfad: 'a.md', etag: 'f9', text: 'schon da', groesse: 8 });

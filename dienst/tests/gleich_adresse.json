@@ -1,0 +1,12 @@
+{
+  "beschreibung": "Seitenadressen der App, gebildet von src/oberflaeche/logik/adresse.ts (adresseBilden) und dienst/markdowncraft_sync/seiten/adresse.py (seiten_adresse). Beide Tests lesen diese Datei.",
+  "faelle": [
+    { "bereich": "cloud:b89f87c0-3d2d-4fb3-a1a3-3607dad4e254", "datei": "Triarch/Regeln.md", "adresse": "/cloud/cloud:b89f87c0-3d2d-4fb3-a1a3-3607dad4e254/Triarch/Regeln" },
+    { "bereich": "cloud:abc", "datei": "Triarch/Regeln.md", "anker": "kampf-und-zug", "adresse": "/cloud/cloud:abc/Triarch/Regeln#kampf-und-zug" },
+    { "bereich": "nas:Notizen", "datei": "Mein Plan/Übersicht der Beete.md", "anker": "größe", "adresse": "/nas/nas:Notizen/Mein_Plan/Übersicht_der_Beete#gr%C3%B6%C3%9Fe" },
+    { "bereich": "nas:x", "datei": "Werte (alt)/a_b.md", "adresse": "/nas/nas:x/Werte_%28alt%29/a%5Fb" },
+    { "bereich": "nas:x", "datei": "Notiz.txt", "adresse": "/nas/nas:x/Notiz.txt" },
+    { "bereich": "nas:x", "datei": "~Sonder/50%#?.md", "adresse": "/nas/nas:x/%7ESonder/50%25%23%3F" },
+    { "bereich": "nas:x", "datei": "Seite.MD", "anker": "a b", "adresse": "/nas/nas:x/Seite#a%20b" }
+  ]
+}

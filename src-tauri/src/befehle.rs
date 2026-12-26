@@ -239,10 +239,10 @@ pub fn bereich_lesen(zustand: State<'_, Zustand>, sitzung: String, pfad: String)
     Ok(rahmen(daten, fassung))
 }
 
-/// Höchstens die ersten `laenge` Bytes, im selben Rahmen wie `bereich_lesen` (Fassung der ganzen Datei).
+/// Höchstens `laenge` Bytes ab `von`, im selben Rahmen wie `bereich_lesen` (Fassung der ganzen Datei).
 #[tauri::command(async)]
-pub fn bereich_lesen_anfang(zustand: State<'_, Zustand>, sitzung: String, pfad: String, laenge: u64) -> Ergebnis<Response> {
-    let (daten, fassung) = offen(&zustand, &sitzung)?.lesen_anfang(&pfad, laenge)?;
+pub fn bereich_lesen_stueck(zustand: State<'_, Zustand>, sitzung: String, pfad: String, von: u64, laenge: u64) -> Ergebnis<Response> {
+    let (daten, fassung) = offen(&zustand, &sitzung)?.lesen_stueck(&pfad, von, laenge)?;
     Ok(rahmen(daten, fassung))
 }
 

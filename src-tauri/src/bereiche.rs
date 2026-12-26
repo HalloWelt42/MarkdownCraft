@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::fs::{self, File, Metadata};
-use std::io::{self, Read, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant, UNIX_EPOCH};
@@ -173,15 +173,16 @@ impl OffenerBereich {
         Ok((daten, Fassung::von(&meta)))
     }
 
-    /// Höchstens die ersten `laenge` Bytes und die Fassung der ganzen Datei (Kopf einer Handschrift-Notiz).
-    pub fn lesen_anfang(&self, rel: &str, laenge: u64) -> Ergebnis<(Vec<u8>, Fassung)> {
+    /// Höchstens `laenge` Bytes ab `von` und die Fassung der ganzen Datei ( Kopf einer Handschrift-Notiz, große Dateien).
+    pub fn lesen_stueck(&self, rel: &str, von: u64, laenge: u64) -> Ergebnis<(Vec<u8>, Fassung)> {
         let pfad = self.pfad_ohne_wurzel(rel)?;
-        let datei = File::open(&pfad).map_err(bei(rel))?;
+        let mut datei = File::open(&pfad).map_err(bei(rel))?;
         let meta = datei.metadata().map_err(bei(rel))?;
         if meta.is_dir() {
             return Err(Fehler::neu(FehlerArt::NichtGefunden).mit_pfad(rel));
         }
-        let mut daten = Vec::with_capacity(laenge.min(meta.len()) as usize);
+        datei.seek(SeekFrom::Start(von)).map_err(bei(rel))?;
+        let mut daten = Vec::with_capacity(laenge.min(meta.len().saturating_sub(von)) as usize);
         datei.take(laenge).read_to_end(&mut daten).map_err(bei(rel))?;
         Ok((daten, Fassung::von(&meta)))
     }
@@ -421,12 +422,14 @@ mod tests {
     }
 
     #[test]
-    fn lesen_anfang_liest_nur_den_anfang() {
+    fn lesen_stueck_liest_nur_das_stueck() {
         let (_halt, b) = bereich();
         let f = b.schreiben("Notiz.handschrift.svg", b"kopf und viel mehr", None, true).unwrap();
-        assert_eq!(b.lesen_anfang("Notiz.handschrift.svg", 4).unwrap(), (b"kopf".to_vec(), f));
-        assert_eq!(b.lesen_anfang("Notiz.handschrift.svg", 999).unwrap().0, b"kopf und viel mehr");
-        assert_eq!(b.lesen_anfang("fehlt.svg", 4).unwrap_err().art, FehlerArt::NichtGefunden);
+        assert_eq!(b.lesen_stueck("Notiz.handschrift.svg", 0, 4).unwrap(), (b"kopf".to_vec(), f));
+        assert_eq!(b.lesen_stueck("Notiz.handschrift.svg", 0, 999).unwrap().0, b"kopf und viel mehr");
+        assert_eq!(b.lesen_stueck("Notiz.handschrift.svg", 5, 3).unwrap().0, b"und");
+        assert_eq!(b.lesen_stueck("Notiz.handschrift.svg", 99, 3).unwrap().0, b"");
+        assert_eq!(b.lesen_stueck("fehlt.svg", 0, 4).unwrap_err().art, FehlerArt::NichtGefunden);
     }
 
     #[cfg(unix)]

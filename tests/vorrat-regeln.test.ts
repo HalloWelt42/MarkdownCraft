@@ -49,6 +49,7 @@ describe('Pakete', () => {
 
   it('Hilfe, Skizze (ohne CJK-Schrift), Kern der Zeichnung als Pflicht, der Rest beim Gebrauch', () => {
     expect(paketVon('hilfe-bilder/start-hell.png')).toMatchObject({ name: 'hilfe', art: 'pflicht' });
+    expect(paketVon('malbuch/ebenen-start.webp')).toMatchObject({ name: 'malbuch', art: 'laufzeit' });
     expect(paketVon('skizze/fonts/Virgil/Virgil-Regular.woff2')).toMatchObject({ name: 'skizze', art: 'pflicht' });
     expect(paketVon('skizze/fonts/Xiaolai/Xiaolai-Regular-x.woff2')).toMatchObject({ name: 'skizze-cjk', art: 'laufzeit' });
     for (const p of ZEICHNUNG_KERN) expect(paketVon(`zeichnung/${p}`)).toMatchObject({ name: 'zeichnung', art: 'pflicht' });

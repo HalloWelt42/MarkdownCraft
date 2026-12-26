@@ -14,7 +14,7 @@ Here in Help, every feature is explained, usually with an example. The example l
 
 When you have a workspace open, the window looks like this:
 
-- On the left is the sidebar. At the top you find search, terms, handwriting, and "New page", and below that your favorites and the page tree with all pages. At the very bottom are Appearance, Settings, and Help.
+- On the left is the sidebar. At the top you find search, terms, and handwriting, and below that your favorites and the page tree with all pages. The plus next to "Pages" creates something new. At the very bottom are Appearance, Settings, and Help.
 - Above the text is the page header. The house icon takes you to the start page, and next to it you see the path of the page. On the right you see the storage status, the three views Edit, Read, and Source, the outline, and the page menu with the three dots.
 - In the middle, you write. When you select text, a small formatting menu appears above it.
 
@@ -24,6 +24,7 @@ Without an open workspace, you see the start page with your storages and workspa
 
 - [[Writing]] explains text, lists, blocks, tables, formulas, diagrams, images, links, and terms.
 - [[Handwriting]] shows how you write notes with the stylus and sort them into stacks.
+- [[Painting and construction]] shows the canvas with brushes, layers, and exact shapes.
 - [[Organize pages]] shows how you create pages, rename them, move them, and put them in the Trash.
 - [[Search and jump]] explains Quick search, Commands, the outline, and page addresses.
 - [[Storage and workspaces]] explains where your pages live, how saving works, and how you keep writing offline.

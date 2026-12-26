@@ -17,7 +17,7 @@ const BEFEHLE: &[&str] = &[
     "bereich_auflisten",
     "bereich_info",
     "bereich_lesen",
-    "bereich_lesen_anfang",
+    "bereich_lesen_stueck",
     "bereich_anzeige",
     "bereich_schreiben",
     "bereich_ordner_anlegen",

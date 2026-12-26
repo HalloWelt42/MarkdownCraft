@@ -91,8 +91,8 @@ class EinzeldateiAttrappe implements TauriAufrufe {
         return eintrag as T;
       case 'bereich_lesen':
         return rahmen(this.inhalt, this.fassung) as T;
-      case 'bereich_lesen_anfang':
-        return rahmen(this.inhalt.slice(0, Number(a.laenge)), this.fassung) as T;
+      case 'bereich_lesen_stueck':
+        return rahmen(this.inhalt.slice(Number(a.von), Number(a.von) + Number(a.laenge)), this.fassung) as T;
       case 'bereich_schreiben': {
         const kopf = optionen?.headers ?? {};
         if (decodeURIComponent(kopf['kt-pfad'] ?? '') !== this.datei) throw { art: 'keine_berechtigung' };

@@ -5,18 +5,38 @@
  * Geräte, die gleichzeitig schreiben, führen über sie zusammen.
  */
 import { neueKennung } from '../../handschrift/modell';
+import { BLOCK_ARTEN, type BlockAngabe, type BlockArt } from './bloecke';
 
 /**
  * Stelle im Text einer Seite: der markierte Text, je bis zu `ANKER_UMGEBUNG` Zeichen davor und danach und die Lage
  * im Text (Zeichen ab dem Anfang). Gezählt wird im Lesetext der Seite (`editor/kommentare.ts`): Text der Absätze,
  * Überschriften und Zellen, je ein Zeilenumbruch zwischen zwei Blöcken, ein Baustein im Text (Formel, Bild) als `￼`.
  */
-export interface KommentarAnker {
+export interface TextAnker {
   zitat: string;
   vorher: string;
   nachher: string;
   stelle: number;
 }
+
+/** Ein ganzer Block ohne eigenen Fließtext: Diagramm, Formel, Bild und so weiter (`bloecke.ts`). */
+export interface BlockAnker {
+  block: BlockAngabe;
+}
+
+/** Die ganze Seite: Der Faden hängt an keiner Stelle und steht in der Spalte oben. */
+export interface SeitenAnker {
+  seite: true;
+}
+
+export type KommentarAnker = TextAnker | BlockAnker | SeitenAnker;
+
+export const istTextAnker = (a: KommentarAnker | undefined): a is TextAnker => !!a && 'zitat' in a;
+export const istBlockAnker = (a: KommentarAnker | undefined): a is BlockAnker => !!a && 'block' in a;
+export const istSeitenAnker = (a: KommentarAnker | undefined): a is SeitenAnker => !!a && 'seite' in a;
+
+/** Ist das eine Art von Block, die MarkdownCraft kennt? Unbekannte einer neueren Version gelten als nicht gefunden. */
+export const istBlockArt = (art: unknown): art is BlockArt => typeof art === 'string' && (BLOCK_ARTEN as readonly string[]).includes(art);
 
 export interface Erledigt {
   /** Autor dessen, der den Faden erledigt hat. */

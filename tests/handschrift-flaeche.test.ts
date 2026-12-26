@@ -66,6 +66,49 @@ describe('Schreibfläche mit Zeigerereignissen', () => {
   });
 });
 
+describe('Doppeltippen mit dem Stift', () => {
+  // Vor jedem Doppeltippen hat der Stift geruht.
+  let uhr = 1e13;
+  const tippen = (x: number, pause: number): void => {
+    let zeit = (uhr += 5000);
+    for (const ort of [30, x]) {
+      for (const typ of ['pointerdown', 'pointerup']) {
+        const e = zeiger(typ, 'pen', 9, ort, 30);
+        Object.defineProperty(e, 'timeStamp', { value: zeit });
+        el.dispatchEvent(e);
+        zeit += typ === 'pointerdown' ? 60 : pause;
+      }
+    }
+  };
+  const mitWechsel = (wechsel: () => boolean): void => {
+    flaeche.zerstoeren();
+    flaeche = new Schreibflaeche(el, neuesBlatt(), { werkzeug: 'fueller', farbe: 'text', staerke: 3.5, radierer: 24 },
+      { geaendert, zustand: () => {}, hinweis: () => {}, radiererWechsel: wechsel }, { lesen: false, mausZeichnet: false });
+  };
+
+  it('wechselt das Werkzeug und lässt weder Punkte noch einen Schritt zurück', () => {
+    const wechsel = vi.fn(() => true);
+    mitWechsel(wechsel);
+    strich('pen', 1);
+    tippen(32, 120);
+    expect(wechsel).toHaveBeenCalledTimes(1);
+    expect(flaeche.blatt.striche).toHaveLength(1);
+    flaeche.wiederholen();
+    expect(flaeche.blatt.striche).toHaveLength(1);
+  });
+
+  it('lässt die Punkte eines Umlauts stehen, und abgeschaltet auch zwei Punkte aufeinander', () => {
+    const wechsel = vi.fn(() => false);
+    mitWechsel(wechsel);
+    tippen(44, 120);
+    expect(wechsel).not.toHaveBeenCalled();
+    expect(flaeche.blatt.striche).toHaveLength(2);
+    tippen(31, 120);
+    expect(wechsel).toHaveBeenCalledTimes(1);
+    expect(flaeche.blatt.striche).toHaveLength(4);
+  });
+});
+
 describe('Gegenprüfung: Fläche', () => {
   it('ein Strich unter dem Stift wird übernommen, wenn die Seite vorher verlassen wird; das spätere Abheben bewirkt nichts', () => {
     el.dispatchEvent(zeiger('pointerdown', 'pen', 7, 10, 10));

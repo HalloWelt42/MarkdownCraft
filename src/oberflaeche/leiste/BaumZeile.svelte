@@ -9,6 +9,7 @@
   import { T } from '../../texte/huelle';
   import { sitzung } from '../zustand/sitzung.svelte';
   import * as aktion from '../dienste/aktionen';
+  import NeuMenue from './NeuMenue.svelte';
   import ZeilenMenue from './ZeilenMenue.svelte';
   import SymbolWahl from '../bausteine/SymbolWahl.svelte';
   import { istHandschriftKnoten } from '../../kern/seitenbaum';
@@ -33,6 +34,9 @@
   const umbenennen = $derived(sitzung.umbenennenId === knoten.id);
   const mitOrdner = $derived(!!arbeitsbereich.zustand.bereich?.faehigkeiten.ordner && !!arbeitsbereich.zustand.bereich?.faehigkeiten.schreiben);
   let menueKnopf = $state<HTMLButtonElement | null>(null);
+  /** Menü hinter dem Plus der Zeile. */
+  let neuKnopf = $state<HTMLButtonElement | null>(null);
+  let neuOffen = $state(false);
   let symbolOrt = $state<HTMLElement | null>(null);
   let symbolWahl = $state(false);
   let feld = $state<HTMLInputElement>();
@@ -76,6 +80,7 @@
     if (istHandschriftKnoten(knoten)) return 'fa-solid fa-signature';
     if (knoten.heft) return 'fa-solid fa-book';
     if (knoten.mappe) return ART_SYMBOL.scan;
+    if (knoten.malerei) return ART_SYMBOL.malerei;
     if (knoten.kalender) return ART_SYMBOL.kalender;
     return 'fa-regular fa-file-lines';
   }
@@ -88,7 +93,7 @@
   class:neu
   class:kind-erlaubt={kindZiel === 'erlaubt'}
   class:kind-gesperrt={kindZiel === 'gesperrt'}
-  class:menue-offen={menueOffen}
+  class:menue-offen={menueOffen || neuOffen}
   role="treeitem"
   aria-level={zeile.ebene}
   aria-setsize={zeile.anzahl}
@@ -140,13 +145,16 @@
       >
         <i class="fa-solid fa-ellipsis"></i>
       </button>
-      {#if mitOrdner && knoten.art !== 'datei' && !istHandschriftKnoten(knoten)}
+      <!-- Ein Heft, eine Scanmappe und ein gemaltes Bild bekommen Seiten nur über ihre eigenen Handlungen. -->
+      {#if mitOrdner && knoten.art !== 'datei' && !istHandschriftKnoten(knoten) && !knoten.heft && !knoten.mappe && !knoten.malerei}
         <button
+          bind:this={neuKnopf}
           class="kt-symbolknopf klein"
           tabindex="-1"
-          title={T.baum.unterseite}
-          aria-label={T.baum.unterseite}
-          onclick={(e) => { e.stopPropagation(); void aktion.neueSeite(knoten.id); }}
+          title={T.baum.neu}
+          aria-label={T.baum.neu}
+          aria-haspopup="menu"
+          onclick={(e) => { e.stopPropagation(); neuOffen = !neuOffen; }}
         >
           <i class="fa-solid fa-plus"></i>
         </button>
@@ -157,6 +165,9 @@
 
 {#if menueOffen}
   <ZeilenMenue {knoten} anker={menueKnopf} onschliessen={() => onmenue(false)} onsymbol={() => (symbolWahl = true)} />
+{/if}
+{#if neuOffen}
+  <NeuMenue eltern={knoten} anker={neuKnopf} onschliessen={() => (neuOffen = false)} />
 {/if}
 {#if symbolWahl}
   <SymbolWahl anker={symbolOrt} symbol={knoten.symbol} onwahl={(s) => void aktion.symbolSetzen(knoten, s)} onschliessen={() => (symbolWahl = false)} />

@@ -12,6 +12,7 @@ import { T } from '../../texte/huelle';
 import { vorschauText } from '../logik/text';
 import { anzeige, beiSchemaWechsel } from '../zustand/anzeige.svelte';
 import { melden } from '../zustand/meldungen.svelte';
+import { imMalbuch } from './malbuch';
 import { hilfeGliederung, hilfeOeffnen, hilfeSeite, hilfeSeiten } from './zustand.svelte';
 import { hilfeSuchen, hilfeZielAufloesen } from './logik';
 import { mitgelieferteZeichnung } from '../tauri/zeichnung';
@@ -85,7 +86,7 @@ export function hilfeKontext(datei: string): EditorKontext {
       const abschnitt = ziel.anker ? seite.abschnitte.find((a) => a.anker === ziel.anker) : undefined;
       return {
         titel: abschnitt ? `${seite.titel} / ${abschnitt.titel}` : seite.titel,
-        ort: T.hilfe.titel,
+        ort: imMalbuch(seite.datei) ? T.malbuch.titel : T.hilfe.titel,
         text: abschnitt ? abschnitt.text.slice(0, 220) : vorschauText(seite.inhalt),
       };
     },

@@ -8,21 +8,18 @@ Der Notizkalender ist ein Jahreskalender in A5, wie du ihn im Laden kaufst. Du s
 
 ## Kalender anlegen
 
-1. Tippe auf der Startseite, in der Übersicht oder in der Seitenleiste auf "Kalender".
-2. Wähle das Jahr und ob er im Januar oder zum Schuljahr im August beginnt.
-3. Wähle den Aufbau: Woche auf zwei Seiten, ein Tag je Seite, Monat auf zwei Seiten oder nur Jahr und Notizen.
-4. Stell Feiertage, Notizseiten am Ende, Papier der Notizen und den Umschlag ein. Mit den Schaltern kommen Jahresübersicht, Monatsseiten, Gewohnheiten und der Wochenrückblick dazu.
-5. Tippe auf "Anlegen".
+Anlegen musst du keinen Kalender, das macht MarkdownCraft von selbst. Es gibt einen Kalender für alle Bereiche, und jede Übersicht zeigt ihn als Reihe von Büchern, ältere Jahre zuerst. Das laufende Jahr steht immer da, ab dem 1. Oktober auch das nächste. Tippst du zum ersten Mal auf ein Jahr, entsteht sein Kalender mit den Einstellungen des Vorjahrs, den Geburtstagen und allem, was sich jährlich wiederholt. Nur dort findest du den Kalender, in der Seitenleiste unter "Seiten" steht er nicht.
 
-Je Jahr gibt es genau einen Kalender. Geburtstage und Jährliches aus dem letzten Kalender nimmt der neue auf Wunsch mit. Ab dem 1. Oktober legt MarkdownCraft den Kalender des nächsten Jahres von selbst an, bei einem Schuljahr ab dem 1. Mai. Eine Meldung sagt es dir.
+Je Jahr gibt es genau einen Kalender. Die Kalender liegen in einem eigenen Bereich "Kalender", der nicht unter deinen Bereichen steht. Hinein geht es immer über die Übersicht.
 
-Mit "Gestalten" im Menü oben rechts änderst du Aufbau und Aussehen später. Was du geschrieben hast, bleibt dabei erhalten.
+Mit "Gestalten" im Menü oben rechts stellst du Aufbau, Feiertage, Notizseiten, Gewohnheiten, Wochenrückblick und den Umschlag ein. Solange ein Kalender noch leer ist, wählst du dort auch, ob er im Januar oder zum Schuljahr im August beginnt. Was du geschrieben hast, bleibt beim Gestalten erhalten.
+
+Liegt noch ein Kalender von früher in einem deiner Bereiche, zeigt die Übersicht dort einen Hinweis mit "Umziehen ...". Du siehst vorher, welche Dateien umziehen. Erst wenn alle im gemeinsamen Kalender angekommen sind, kommen die alten in den Papierkorb des Bereichs, aus dem du sie zurückholen kannst.
 
 ## Kalender öffnen und verlassen
 
-- In der Seitenleiste steht "Kalender", sobald es einen gibt. Er öffnet den Kalender des laufenden Jahres bei heute.
-- In der Übersicht stehen alle Kalender als Bücher in einer eigenen Reihe, links unter "Arten" findest du sie ebenfalls unter "Kalender".
-- Oben links steht, wo du bist: "Übersicht" und daneben der Name des Kalenders. Ein Tipp auf "Übersicht" führt zurück in die Übersicht deines Bereichs. Das Haus bringt dich zur Startseite, die Taste ganz links öffnet die Seitenleiste. Hochkant bleiben davon nur die Symbole.
+- In jeder Übersicht stehen die Kalender als Bücher in einer eigenen Reihe. Ein Tipp öffnet den Kalender bei heute.
+- Oben links steht, wo du bist: "Übersicht" und daneben der Name des Kalenders. Ein Tipp auf "Übersicht" führt zurück in die Übersicht des Bereichs, aus dem du gekommen bist. Das Haus bringt dich zur Startseite, die Taste ganz links öffnet die Seitenleiste. Hochkant bleiben davon nur die Symbole.
 - Auf dem Telefon blätterst du mit Wischen. Jahr, Monat und Woche findest du dort unter "Mehr", das Haus fehlt, zurück geht es über den Stapel. Die Schrift auf dem Papier ist dort eine Stufe größer und fett.
 
 ## Blättern und Ansichten
@@ -49,10 +46,10 @@ Tippe auf das Plus in einem Tag oder unten auf "Eintrag", auf einer Tastatur geh
 - Termine bekommen Beginn und Ende. Ganztägiges darf über mehrere Tage gehen.
 - "Wiederholen" wiederholt jede Woche, jeden Monat oder jedes Jahr. Geburtstage kommen von selbst jedes Jahr.
 - Aufgaben hakst du direkt im Kalender ab.
-- Unter "Mitschrift" legst du zu einem Termin eine Mitschrift an, etwa für einen Elternabend. Sie liegt in der Mappe, die du wählst, und öffnet sich aus dem Eintrag.
+- Unter "Mitschrift" legst du zu einem Termin eine Mitschrift an, etwa für einen Elternabend. Sie liegt in der Mappe, die du wählst, und öffnet sich aus dem Eintrag. Mitschrift und Mappe gehören zu dem Bereich, aus dem du in den Kalender gekommen bist. Öffnest du sie, bringt MarkdownCraft dich dorthin.
 - Unter "Mappe zu diesem Tag" hängst du eine Mappe aus der Übersicht an den Eintrag, etwa für ein größeres Vorhaben wie einen Umzug oder eine Projektwoche. Im Kalender steht dann rechts im Eintrag ein Ordner in der Farbe der Mappe, ein Tipp darauf öffnet die Mappe mit allen Notizen. "Lösen" nimmt die Mappe wieder vom Eintrag, die Mappe selbst bleibt. Ins neue Jahr wandert sie nicht mit.
 
-Ein Tipp auf einen Eintrag öffnet ihn wieder. "Entfernen" nimmt ihn heraus, die Meldung danach bietet "Rückgängig" an.
+Ein Tipp auf einen Eintrag öffnet ihn wieder. "Entfernen" nimmt ihn heraus, die Meldung danach bietet "Rückgängig" an. Auch die Rückgängig-Taste in der Leiste nimmt getippte Einträge zurück, ob neu, geändert, abgehakt oder entfernt, in der richtigen Reihenfolge mit dem, was du von Hand geschrieben hast. Hat ein anderes Gerät denselben Eintrag inzwischen geändert, bleibt dessen Stand stehen.
 
 <!-- ausgabe: pro -->
 ## Handschrift als Termin

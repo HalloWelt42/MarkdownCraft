@@ -168,15 +168,23 @@ interface HinweisboxTreffer {
  * Programme zeigen sie als Text des Absatzes (kein Codeblock).
  */
 export function findeHinweisbox(src: string): HinweisboxTreffer | null {
-  const zeilen = src.split('\n');
-  let anzahl = 0;
-  while (anzahl < zeilen.length && ZITAT_MARKE.test(zeilen[anzahl])) anzahl++;
-  if (anzahl === 0 || (anzahl < zeilen.length && zeilen[anzahl].trim())) return null;
-  const innen = zeilen.slice(0, anzahl).map((zeile) => zeile.replace(ZITAT_MARKE, ''));
-  if (anzahl > 1 && /^(?: {4}|\t)/.test(innen[1])) return null;
+  // Zeile für Zeile statt die ganze Datei zu teilen: Jeder Block fragt hier.
+  const innen: string[] = [];
+  let ende = 0;
+  while (ende < src.length || innen.length === 0) {
+    const umbruch = src.indexOf('\n', ende);
+    const zeile = src.slice(ende, umbruch < 0 ? src.length : umbruch);
+    if (!ZITAT_MARKE.test(zeile)) {
+      if (innen.length === 0 || zeile.trim()) return null;
+      break;
+    }
+    innen.push(zeile.replace(ZITAT_MARKE, ''));
+    ende = umbruch < 0 ? src.length : umbruch + 1;
+  }
+  if (innen.length > 1 && /^(?: {4}|\t)/.test(innen[1])) return null;
   const kopf = hinweisKopfLesen(innen[0].trim());
   if (!kopf) return null;
-  return { raw: zeilen.slice(0, anzahl).join('\n') + (anzahl < zeilen.length ? '\n' : ''), kopf, inhalt: innen.slice(1).join('\n') };
+  return { raw: src.slice(0, ende), kopf, inhalt: innen.slice(1).join('\n') };
 }
 
 /** Zitat, das eine Hinweisbox erkennt, wenn seine erste Zeile `[!typ]` ist. */

@@ -1,0 +1,18 @@
+/* Spieler einer Tonnotiz: Taste, Wellenform, Zeit; überall gleich hoch, am Finger mindestens die Tippgröße. */
+.kt-tonspieler { display: flex; align-items: center; gap: var(--kt-abstand-3); min-width: 0; }
+.kt-tonspieler-taste {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: max(2.25rem, var(--kt-tippziel)); height: max(2.25rem, var(--kt-tippziel));
+  border: 0; border-radius: 4px; background: var(--kt-akzent); color: var(--kt-akzent-text); font-size: 0.9rem; cursor: pointer;
+}
+.kt-tonspieler-taste:hover:not(:disabled), .kt-tonspieler-taste:focus-visible { filter: brightness(1.12); }
+.kt-tonspieler-taste:disabled { opacity: 0.45; cursor: default; }
+.kt-tonspieler-welle {
+  display: flex; align-items: center; flex: 1; min-width: 2.5rem; height: max(2.25rem, var(--kt-tippziel));
+  overflow: hidden; border-radius: 4px; cursor: pointer; touch-action: none;
+}
+.kt-tonspieler-welle:focus-visible { outline: none; background: var(--kt-flaeche-hover); }
+.kt-tonspieler-welle svg { display: block; flex: none; }
+.kt-tonspieler-welle rect { fill: var(--kt-platzhalter); }
+.kt-tonspieler-welle rect.kt-gespielt { fill: var(--kt-akzent); }
+.kt-tonspieler-zeit { flex: none; color: var(--kt-text-gedimmt); font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }

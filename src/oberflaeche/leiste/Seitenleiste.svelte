@@ -1,6 +1,7 @@
 <!--
-  Seitenleiste (nur bei Bereichen mit Ordner, im Einzeldatei-Modus gibt es sie nicht): oben der Wechsler (Speicher und Bereich) und Einklappen, Suche, Begriffe, Handschrift, "Neue Seite" und "Neue Handschrift-Notiz" (nicht am Telefon);
-  in der Mitte (rollend) Favoriten und Seitenbaum; unten fest Darstellung, Einstellungen und Hilfe. Rechts ein Griff
+  Seitenleiste (nur bei Bereichen mit Ordner, im Einzeldatei-Modus gibt es sie nicht): oben der Wechsler (Speicher und Bereich) und Einklappen, Suche, Übersicht, Begriffe, Handschrift und Importieren;
+  in der Mitte (rollend) Favoriten und Seitenbaum. Neues entsteht über das Plus am Kopf "Seiten" (`NeuMenue`);
+  der Kopf haftet oben, damit es auch tief im Baum zur Hand ist. Unten fest Darstellung, Einstellungen und Hilfe. Rechts ein Griff
   zum Ändern der Breite.
 -->
 <script lang="ts">
@@ -8,6 +9,8 @@
   import { einstellungen } from '../../kern/einstellungen.svelte';
   import { befehl, gueltigesKuerzel } from '../../kern/befehle';
   import { T } from '../../texte/huelle';
+  import { M } from '../../texte/malerei';
+  import { neuesBild } from '../malerei/bilder.svelte';
   import Schwebend from '../bausteine/Schwebend.svelte';
   import Tasten from '../bausteine/Tasten.svelte';
   import { anzeige, LEISTE_BREITE, leisteBreiteBegrenzen } from '../zustand/anzeige.svelte';
@@ -19,13 +22,15 @@
   import { hilfeOeffnen } from '../hilfe/zustand.svelte';
   import { knotenAnzeige } from '../logik/baum';
   import DarstellungsWahl from './DarstellungsWahl.svelte';
+  import NeuMenue from './NeuMenue.svelte';
   import Seitenbaum from './Seitenbaum.svelte';
+  import TonAbschnitt from '../tonnotizen/TonAbschnitt.svelte';
+  import { AUSGABE } from '$ausgabe';
   import Wechsler from './Wechsler.svelte';
   import { istTelefon } from '../schreibseite/geraet';
-  import { istHandschriftKnoten } from '../../kern/seitenbaum';
+  import { istHandschriftKnoten, ohneKalender } from '../../kern/seitenbaum';
+  import { kalenderBereich } from '../kalender/kalenderbereich.svelte';
   import { ART_SYMBOL, artKlasse, artVonKnoten } from '../logik/arten';
-  import { neueScanmappe } from '../scan/mappe.svelte';
-  import { kalender, kalenderZeigen } from '../kalender/kalender.svelte';
   import { meldungenAusweichen, RAHMEN_UNTEN, spalteNeben } from '../bausteine/schicht.svelte';
   import { meldungsplatz } from '../zustand/meldungsplatz.svelte';
 
@@ -34,10 +39,22 @@
 
   const bereich = $derived(arbeitsbereich.zustand.bereich);
   const mitOrdner = $derived(!!bereich?.faehigkeiten.ordner && !!bereich?.faehigkeiten.schreiben);
+  /**
+   * Kalender erscheinen nur in der Übersicht: Im Kalender-Bereich gibt es keinen Abschnitt "Seiten" und nichts
+   * zum Anlegen (es entstünde unsichtbar im Kalender), "Übersicht" führt wie im Kopf des Kalenders zurück in den Bereich,
+   * aus dem man kam. In jedem anderen Bereich fehlen Kalender im Baum und unter den Favoriten.
+   */
+  const imKalender = $derived(kalenderBereich.ist(bereich));
+  const anlegen = $derived(mitOrdner && !imKalender);
+  function uebersicht(): void {
+    if (imKalender) void kalenderBereich.zurueck();
+    else void aktion.uebersichtOeffnen();
+  }
+  const baum = $derived(ohneKalender(arbeitsbereich.zustand.baum));
   const favoriten = $derived(
     arbeitsbereich.zustand.favoriten
       .map((pfad) => ({ pfad, knoten: arbeitsbereich.knoten(pfad) }))
-      .filter((f) => f.knoten)
+      .filter((f) => f.knoten && !f.knoten.kalender)
       // Name wie im Baum: gleichnamige Seiten eines Ordners (`probe.md`, `probe.txt`) mit Endung.
       .map((f) => ({ ...f, name: (f.knoten && knotenAnzeige(arbeitsbereich.zustand.baum, f.knoten.id)) || f.knoten?.titel })),
   );
@@ -47,6 +64,8 @@
 
   let darstellungKnopf = $state<HTMLButtonElement | null>(null);
   let rollfeld = $state<HTMLElement | null>(null);
+  let neuKnopf = $state<HTMLButtonElement | null>(null);
+  let neuOffen = $state(false);
   let griffAktiv = $state(false);
 
   function remJePixel(): number {
@@ -106,42 +125,21 @@
     </button>
     <!-- Übersicht aller Dokumente und Mappen. -->
     <button class="eintrag" class:aktiv={sitzung.sonderansicht?.art === 'uebersicht'} aria-current={sitzung.sonderansicht?.art === 'uebersicht' ? 'page' : undefined}
-      onclick={() => aktion.uebersichtOeffnen()}>
+      onclick={uebersicht}>
       <i class="fa-solid fa-layer-group"></i><span>{T.uebersicht.titel}</span>
     </button>
-    <button class="eintrag" class:aktiv={sitzung.sonderansicht?.art === 'begriffe'} aria-current={sitzung.sonderansicht?.art === 'begriffe' ? 'page' : undefined}
-      onclick={aktion.begriffeOeffnen}>
-      <i class="fa-solid fa-book-bookmark"></i><span>{T.leiste.begriffe}</span>
-    </button>
-    <!-- Bereich Handschrift: lose Blätter und Stapel. -->
-    <button class="eintrag" class:aktiv={sitzung.sonderansicht?.art === 'handschrift'} aria-current={sitzung.sonderansicht?.art === 'handschrift' ? 'page' : undefined}
-      onclick={() => aktion.handschriftOeffnen()}>
-      <i class="{ART_SYMBOL.handschrift} {artKlasse('handschrift')} art"></i><span>{T.handschrift.titel}</span>
-    </button>
-    <!-- Notizkalender: öffnet den des laufenden Jahres, sobald es einen gibt. -->
-    {#if kalender.alle().length > 0}
-      {@const imKalender = !!aktivPfad && !!kalender.umgebung(aktivPfad)}
-      <button class="eintrag" class:aktiv={imKalender} aria-current={imKalender ? 'page' : undefined} onclick={() => void kalenderZeigen()}>
-        <i class="{ART_SYMBOL.kalender} {artKlasse('kalender')} art"></i><span>{T.leiste.kalender}</span>
+    {#if !imKalender}
+      <button class="eintrag" class:aktiv={sitzung.sonderansicht?.art === 'begriffe'} aria-current={sitzung.sonderansicht?.art === 'begriffe' ? 'page' : undefined}
+        onclick={aktion.begriffeOeffnen}>
+        <i class="fa-solid fa-book-bookmark"></i><span>{T.leiste.begriffe}</span>
+      </button>
+      <!-- Bereich Handschrift: lose Blätter und Stapel. -->
+      <button class="eintrag" class:aktiv={sitzung.sonderansicht?.art === 'handschrift'} aria-current={sitzung.sonderansicht?.art === 'handschrift' ? 'page' : undefined}
+        onclick={() => aktion.handschriftOeffnen()}>
+        <i class="{ART_SYMBOL.handschrift} {artKlasse('handschrift')} art"></i><span>{T.handschrift.titel}</span>
       </button>
     {/if}
-    {#if mitOrdner}
-      <button class="eintrag" onclick={() => aktion.neueSeite(null)}>
-        <i class="fa-solid fa-plus {artKlasse('markdown')} art"></i><span>{T.leiste.neueSeite}</span>
-      </button>
-      {#if !telefon}
-        <button class="eintrag" onclick={() => aktion.neueHandschrift(null)}>
-          <i class="fa-solid fa-plus {artKlasse('handschrift')} art"></i><span>{T.schreibseite.neuAnlegen}</span>
-        </button>
-      {/if}
-      <!-- Scanmappe: auch am Telefon, dort scannt die Kamera. -->
-      <button class="eintrag" onclick={() => void neueScanmappe()}>
-        <i class="fa-solid fa-plus {artKlasse('scan')} art"></i><span>{T.scan.neueMappe}</span>
-      </button>
-      <!-- Notizkalender: je Jahr einer, der Dialog bietet das nächste freie Jahr an. -->
-      <button class="eintrag" onclick={() => dialogOeffnen({ art: 'kalender' })}>
-        <i class="fa-solid fa-plus {artKlasse('kalender')} art"></i><span>{T.kalender.neu.titel}</span>
-      </button>
+    {#if anlegen}
       <!-- Importieren: Dateien, Ordner oder ZIP mit Vorschau, nichts wird überschrieben. -->
       <button class="eintrag" onclick={() => dialogOeffnen({ art: 'importieren', eltern: null })}>
         <i class="fa-solid fa-file-import importieren art"></i><span>{T.importieren.leiste}</span>
@@ -169,38 +167,45 @@
       </section>
     {/if}
 
-    <section class="abschnitt">
-      <div class="abschnitt-kopf mit-knopf">
-        <h2>{T.leiste.seiten}</h2>
-        {#if mitOrdner}
-          <button class="kt-symbolknopf mini kt-nebenwerkzeug" title={T.leiste.neueSeite} aria-label={T.leiste.neueSeite} onclick={() => aktion.neueSeite(null)}>
-            <i class="fa-solid fa-plus"></i>
-          </button>
-        {/if}
-      </div>
-      {#if arbeitsbereich.zustand.laedt && arbeitsbereich.zustand.baum.length === 0}
-        <p class="leer">{T.leiste.laedt}</p>
-      {:else if arbeitsbereich.zustand.baum.length === 0}
-        <div class="leer">
-          <p>{T.leiste.keineSeiten}</p>
-          {#if mitOrdner}
-            <!-- Ein leerer Bereich zeigt beide Wege zur ersten Seite, gleichwertig nebeneinander. -->
-            <div class="erste">
-              <button class="kt-wahltaste {artKlasse('markdown')}" onclick={() => aktion.neueSeite(null)}>
-                <i class={ART_SYMBOL.markdown}></i>{T.leiste.ersteSeite}
-              </button>
-              {#if !telefon}
-                <button class="kt-wahltaste {artKlasse('handschrift')}" onclick={() => aktion.neueHandschrift(null)}>
-                  <i class={ART_SYMBOL.handschrift}></i>{T.schreibseite.ersteNotiz}
-                </button>
-              {/if}
-            </div>
+    {#if !imKalender}
+      <section class="abschnitt">
+        <div class="abschnitt-kopf mit-knopf">
+          <h2>{T.leiste.seiten}</h2>
+          {#if anlegen}
+            <button bind:this={neuKnopf} class="kt-symbolknopf neu" title={T.leiste.neu} aria-label={T.leiste.neu} aria-haspopup="menu" aria-expanded={neuOffen}
+              onclick={() => (neuOffen = !neuOffen)}>
+              <i class="fa-solid fa-plus"></i>
+            </button>
           {/if}
         </div>
-      {:else}
-        <Seitenbaum knoten={arbeitsbereich.zustand.baum} {rollfeld} />
-      {/if}
-    </section>
+        {#if arbeitsbereich.zustand.laedt && baum.length === 0}
+          <p class="leer">{T.leiste.laedt}</p>
+        {:else if baum.length === 0}
+          <div class="leer">
+            <p>{T.leiste.keineSeiten}</p>
+            {#if mitOrdner}
+              <!-- Ein leerer Bereich zeigt beide Wege zur ersten Seite, gleichwertig nebeneinander. -->
+              <div class="erste">
+                <button class="kt-wahltaste {artKlasse('markdown')}" onclick={() => aktion.neueSeite(null)}>
+                  <i class={ART_SYMBOL.markdown}></i>{T.leiste.ersteSeite}
+                </button>
+                {#if !telefon}
+                  <button class="kt-wahltaste {artKlasse('handschrift')}" onclick={() => aktion.neueHandschrift(null)}>
+                    <i class={ART_SYMBOL.handschrift}></i>{T.schreibseite.ersteNotiz}
+                  </button>
+                  <button class="kt-wahltaste {artKlasse('malerei')}" onclick={() => neuesBild()}>
+                    <i class={ART_SYMBOL.malerei}></i>{M.erstes}
+                  </button>
+                {/if}
+              </div>
+            {/if}
+          </div>
+        {:else}
+          <Seitenbaum knoten={baum} {rollfeld} />
+        {/if}
+      </section>
+      {#if AUSGABE.faehigkeiten.anbindungen}<TonAbschnitt />{/if}
+    {/if}
   </div>
 
   <div class="unten">
@@ -237,6 +242,9 @@
   {/if}
 </aside>
 
+{#if neuOffen}
+  <NeuMenue anker={neuKnopf} onschliessen={() => (neuOffen = false)} />
+{/if}
 {#if sitzung.darstellungOffen}
   <Schwebend anker={darstellungKnopf} art="popover" lage={anzeige.leisteUeberlagert ? 'oben-links' : 'rechts'} klasse="darstellung"
     beschriftung={T.darstellung.titel} onschliessen={() => (sitzung.darstellungOffen = false)}>
@@ -323,8 +331,11 @@
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: var(--kt-abstand-2) var(--kt-leiste-polster) var(--kt-abstand-4);
+    /* Oben ohne Polster, sonst schiene der Baum über dem haftenden Kopf durch. */
+    padding: 0 var(--kt-leiste-polster) var(--kt-abstand-4);
+    scroll-padding-top: calc(max(1.75rem, var(--kt-tippziel)) + var(--kt-abstand-2));
   }
+  .abschnitt:first-child { padding-top: var(--kt-abstand-2); }
   .abschnitt + .abschnitt { margin-top: var(--kt-abstand-3); }
   .abschnitt-kopf, .abschnitt-kopf h2 {
     margin: 0;
@@ -340,8 +351,15 @@
     margin-bottom: var(--kt-abstand-1);
   }
   .mit-knopf h2 { flex: 1; }
-  .mini { width: 1.375rem; height: 1.375rem; font-size: 0.7rem; }
-  .abschnitt-kopf.mit-knopf { min-height: max(1.5rem, var(--kt-tippziel)); }
+  .neu { width: 1.75rem; height: 1.75rem; margin-right: calc(-1 * var(--kt-abstand-1)); font-size: 0.85rem; }
+  .neu[aria-expanded='true'] { background: var(--kt-flaeche-hover); color: var(--kt-text); }
+  .abschnitt-kopf.mit-knopf {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    min-height: max(1.75rem, var(--kt-tippziel));
+    background: var(--kt-flaeche-leiste);
+  }
   .favoriten { list-style: none; margin: 0; padding: 0; }
   .eintrag > i.art, .fav-symbol.mit-art { color: var(--kt-art); }
   .eintrag > i.importieren { color: var(--kt-akzent); }

@@ -39,6 +39,8 @@ interface Gemeinsam {
   staerke: number;
   /** Entstehung in ms seit 1970 (ganzzahlig); eine geänderte Form behält ihn. */
   beginn: number;
+  /** Kennung der Kachel, auf deren Zettel die Form steht (`buchseite.ts`); fehlt auf der Seite selbst. */
+  zettel?: string;
   /** Stand der letzten Änderung (`stand.ts`); fehlt, solange die Form nicht geändert wurde. */
   stand?: number;
 }

@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
-  import type { Faden } from '../../kern/kommentare/modell';
+  import { istBlockAnker, istSeitenAnker, istTextAnker, type Faden } from '../../kern/kommentare/modell';
   import { T } from '../../texte/huelle';
   import { anzeige } from '../zustand/anzeige.svelte';
   import { kommentareZeigen } from '../zustand/flaechen';
@@ -15,7 +15,8 @@
   import { sitzung } from '../zustand/sitzung.svelte';
   import KommentarEingabe from './KommentarEingabe.svelte';
   import KommentarFaden from './KommentarFaden.svelte';
-  import { fadenWaehlen, kommentarAnsicht, kommentare, kommentarReihenfolge, neuSpeichern, neuVerwerfen } from './kommentare.svelte';
+  import KommentarStelle from './KommentarStelle.svelte';
+  import { fadenWaehlen, kommentarAnsicht, kommentare, kommentarReihenfolge, kommentarSeiteGeht, neuSpeichern, neuVerwerfen, seiteKommentieren } from './kommentare.svelte';
 
   /** CSS-Variable auf der Wurzel: Höhe der Leiste unten, die über dem Text liegt (Seite.svelte rollt den Text darüber). */
   const UEBERLAGERT_UNTEN = '--kt-ueberlagert-unten';
@@ -34,10 +35,13 @@
   function sortiert(liste: readonly Faden[], ids: string[] | null): Faden[] {
     const lage = new Map((ids ?? []).map((id, i) => [id, i]));
     const rang = (f: Faden): [number, number] => {
+      const anker = f.wurzel?.anker;
+      // Fäden zur ganzen Seite stehen oben.
+      if (istSeitenAnker(anker)) return [-1, 0];
       const i = lage.get(f.id);
       if (i !== undefined) return [0, i];
-      const stelle = f.wurzel?.anker?.stelle;
-      return stelle === undefined ? [2, 0] : [1, stelle];
+      if (istTextAnker(anker)) return [1, anker.stelle];
+      return istBlockAnker(anker) ? [1, Number.MAX_SAFE_INTEGER] : [2, 0];
     };
     return [...liste].sort((a, b) => {
       const [ra, sa] = rang(a);
@@ -104,6 +108,11 @@
         <i class="fa-solid fa-check"></i>{T.kommentare.erledigte(erledigte)}
       </button>
     {/if}
+    {#if kommentarSeiteGeht()}
+      <button class="kt-knopf flach klein zur-seite" title={T.kommentare.seiteKommentieren} onclick={seiteKommentieren}>
+        <i class="fa-regular fa-file-lines"></i>{T.kommentare.zurSeite}
+      </button>
+    {/if}
     <button class="kt-symbolknopf" title={T.kommentare.schliessen} aria-label={T.kommentare.schliessen} onclick={() => kommentareZeigen(false)}>
       <i class={anzeige.kommentareUnten ? 'fa-solid fa-chevron-down' : 'fa-solid fa-xmark'}></i>
     </button>
@@ -128,7 +137,7 @@
 
     {#if neu}
       <div class="neu">
-        <div class="stelle"><span class="zitat">{neu.zitat}</span></div>
+        <div class="stelle" class:seite={'seite' in neu}><KommentarStelle anker={neu} /></div>
         {#key neu}
           <KommentarEingabe platzhalter={T.kommentare.platzhalter} beschriftung={T.kommentare.neu} autofokus
             onspeichern={(text) => void neuSpeichern(text)} onabbrechen={neuVerwerfen} />
@@ -137,7 +146,7 @@
     {/if}
 
     {#each sichtbar as f (f.id)}
-      <KommentarFaden faden={f} aktiv={kommentarAnsicht.aktiv === f.id} verloren={!!gefunden && !!f.wurzel?.anker && !gefunden.has(f.id)} {aenderbar} />
+      <KommentarFaden faden={f} aktiv={kommentarAnsicht.aktiv === f.id} verloren={!!gefunden && !!f.wurzel?.anker && !istSeitenAnker(f.wurzel.anker) && !gefunden.has(f.id)} {aenderbar} />
     {/each}
 
     {#if faeden.length === 0 && !neu && (kommentare.lage === 'bereit' || kommentare.lage === 'ohneNetz')}
@@ -235,20 +244,15 @@
     background: var(--kt-flaeche-inhalt);
   }
   .stelle {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     padding: var(--kt-abstand-1) var(--kt-abstand-2);
     border-radius: 2px;
     background: var(--kt-kommentar-aktiv);
     font-size: 0.8rem;
   }
-  .zitat {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    white-space: pre-line;
-  }
+  .stelle.seite { background: var(--kt-flaeche-hover); }
   .leer {
     margin: 0;
     padding: var(--kt-abstand-2) var(--kt-leiste-polster);

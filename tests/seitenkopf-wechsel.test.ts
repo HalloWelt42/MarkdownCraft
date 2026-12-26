@@ -575,7 +575,7 @@ describe('Erst Eingaben abschließen, dann Ziele bestimmen', () => {
     tippen(feld, NEU);
     await aktion.neueSeite('Start.md');
     await ruhe();
-    expect(fs.pfade()).toEqual(['Alpha.md', `${NEU}.md`, `${NEU}/${T.seite.ohneTitel}.md`]);
+    expect(fs.pfade().filter((p) => !p.startsWith('.klartext/'))).toEqual(['Alpha.md', `${NEU}.md`, `${NEU}/${T.seite.ohneTitel}.md`]);
     expect(dokumente.zustand.aktuell?.pfad).toBe(`${NEU}/${T.seite.ohneTitel}.md`);
   });
 

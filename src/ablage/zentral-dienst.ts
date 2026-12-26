@@ -23,6 +23,8 @@ export interface DienstSpeicher {
   name: string;
   erreichbar: boolean;
   meldung: string;
+  /** Gehört einer anderen App; fehlt bei einem älteren Dienst. */
+  fremd?: boolean;
 }
 
 export interface DienstBereich {
@@ -237,19 +239,20 @@ export class SyncDienst {
   }
 
   /**
-   * Höchstens die ersten `bytes` Bytes (`Range: bytes=0-N`) und die Größe der ganzen Datei. Antwortet der Weg
-   * mit der ganzen Datei (Spiegel des Service Workers, ein Dienst ohne Bereiche), gilt deren Anfang.
+   * Höchstens `bytes` Bytes ab `von` (`Range: bytes=von-bis`) und die Größe der ganzen Datei.
+   * Antwortet der Weg mit der ganzen Datei (Spiegel des Service Workers, ein älterer Dienst), gilt das Stück daraus.
+   * Hinter dem Ende (416) kommt nichts.
    */
-  async dateiAnfang(bereich: string, pfad: RelPfad, bytes: number): Promise<Ergebnis<{ daten: Uint8Array; fassung: string; groesse: number }>> {
-    const r = await this.anfrage(this.dateiWeg(bereich, 'datei', pfad), { kopf: { ...FEHLT_ALS_LEER, Range: `bytes=0-${Math.max(0, bytes - 1)}` }, pfad });
+  async dateiStueck(bereich: string, pfad: RelPfad, von: number, bytes: number): Promise<Ergebnis<{ daten: Uint8Array; fassung: string; groesse: number }>> {
+    const r = await this.anfrage(this.dateiWeg(bereich, 'datei', pfad), { kopf: { ...FEHLT_ALS_LEER, Range: `bytes=${von}-${von + Math.max(0, bytes - 1)}` }, pfad });
     if (!r.ok) return r;
     if (fehltLeer(r.wert)) return schlecht('nicht_gefunden', pfad);
     const fassung = fassungAusKopf(r.wert.headers.get('X-Klartext-Fassung') ?? r.wert.headers.get('ETag'));
     const daten = new Uint8Array(await this.lesen(r.wert, (a) => a.arrayBuffer()));
     if (!fassung) return schlecht('unbekannt', pfad, 'Antwort ohne Fassung');
     const gesamt = /\/(\d+)\s*$/.exec(r.wert.headers.get('Content-Range') ?? '')?.[1];
-    const groesse = r.wert.status === 206 && gesamt ? Number(gesamt) : daten.length;
-    return gut({ daten: daten.subarray(0, bytes), fassung, groesse });
+    if (!gesamt) return gut({ daten: daten.subarray(von, von + bytes), fassung, groesse: daten.length });
+    return gut({ daten: daten.subarray(0, bytes), fassung, groesse: Number(gesamt) });
   }
 
   /**
@@ -399,7 +402,8 @@ export class SyncDienst {
       throw new Getrennt(ANMELDUNG, true);
     }
     this.verbindungMelden('verbunden');
-    if (antwort.ok || antwort.status === 304) return gut(antwort);
+    // 416: hinter dem Ende der Datei gibt es nichts zu lesen, die Antwort nennt ihre Größe.
+    if (antwort.ok || antwort.status === 304 || antwort.status === 416) return gut(antwort);
     return fehlerAus(antwort, a.pfad);
   }
 }

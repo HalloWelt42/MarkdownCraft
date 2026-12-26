@@ -9,10 +9,10 @@ Jede Seite ist eine Markdown-Datei. Seiten können Unterseiten haben, in beliebi
 <!-- deckt: befehl:datei.neueSeite -->
 
 <!-- ausgabe: pro -->
-Klick oben in der Seitenleiste auf "Neue Seite". Du kannst auch `Mod+Alt+N` drücken, in der App für den Rechner `Mod+N`, oder in den Befehlen (`Mod+Shift+P`) "Neue Seite" wählen. In einem leeren Bereich stehen in der Seitenleiste und in der Mitte die Tasten "Erste Seite anlegen" und "Erste Handschrift-Notiz".
+Klick in der Seitenleiste auf das Plus neben "Seiten" und wähl "Neue Seite". Im selben Menü legst du auch eine Handschrift-Notiz, ein Bild zum Malen oder eine Scanmappe an. Du kannst auch `Mod+Alt+N` drücken, in der App für den Rechner `Mod+N`, oder in den Befehlen (`Mod+Shift+P`) "Neue Seite" wählen. In einem leeren Bereich stehen in der Seitenleiste und in der Mitte die Tasten "Erste Seite anlegen" und "Erste Handschrift-Notiz".
 <!-- /ausgabe -->
 <!-- ausgabe: basic -->
-Klick oben in der Seitenleiste auf "Neue Seite". Du kannst auch `Mod+Alt+N` drücken oder in den Befehlen (`Mod+Shift+P`) "Neue Seite" wählen. In einem leeren Bereich stehen in der Seitenleiste und in der Mitte die Tasten "Erste Seite anlegen" und "Erste Handschrift-Notiz".
+Klick in der Seitenleiste auf das Plus neben "Seiten" und wähl "Neue Seite". Im selben Menü legst du auch eine Handschrift-Notiz, ein Bild zum Malen oder eine Scanmappe an. Du kannst auch `Mod+Alt+N` drücken oder in den Befehlen (`Mod+Shift+P`) "Neue Seite" wählen. In einem leeren Bereich stehen in der Seitenleiste und in der Mitte die Tasten "Erste Seite anlegen" und "Erste Handschrift-Notiz".
 <!-- /ausgabe -->
 
 Die neue Seite steht auf der obersten Ebene im Seitenbaum, und der Cursor steht gleich im Titel. Tipp einfach los. Der Titel ist zugleich der Dateiname: Aus "Reiseplan" wird `Reiseplan.md`.
@@ -28,7 +28,7 @@ Mit Unterseiten ordnest du deine Seiten wie Kapitel in einem Buch. Im Ordner des
 
 So legst du eine Unterseite an:
 
-- Klick im Seitenbaum auf das Plus an der Zeile der Seite.
+- Klick im Seitenbaum auf das Plus an der Zeile der Seite und wähl "Unterseite anlegen". Eine Handschrift-Notiz legst du dort genauso an.
 - Oder öffne das Menü der Zeile (drei Punkte, Rechtsklick oder mit dem Finger langes Drücken) und wähl "Unterseite anlegen". Diesen Eintrag gibt es auch im Seitenmenü.
 - Oder klick ganz unten auf der Seite auf "Unterseite".
 
@@ -57,6 +57,8 @@ Zieh eine Zeile im Seitenbaum nach oben oder unten, um die Reihenfolge zu änder
 - Wenn du kurz über einer zugeklappten Seite bleibst, klappt sie auf.
 
 Eine Seite kannst du nicht in sich selbst ziehen, dann steht auf dem Schild "Nicht in sich selbst". Wenn Links mit Pfad auf die Seite zeigen, fragt MarkdownCraft vorher nach und nennt sie dir.
+
+Ist dir eine Seite an die falsche Stelle gerutscht, tippst du in der Meldung danach auf "Rückgängig". Dann liegt sie wieder genau dort, wo sie vorher war, unter derselben Seite und an derselben Stelle der Reihe.
 
 ## Seite als Link in den Text ziehen
 <!-- deckt: -->

@@ -257,9 +257,37 @@ def test_begriffe(dienst: httpx.Client) -> None:
     leer = _bereich(dienst, "nas", "Leer", {})
     kopf = _schluessel(dienst, ["lesen"])
     assert dienst.get(f"/programme/bereiche/{bid}/begriffe", headers=kopf).json() == [
-        {"name": "Hochbeet", "ziel": "Projekte/Garten#beete", "varianten": ["Beet", "Hochbeete"], "beschreibung": "Erhöhtes Beet"}
+        {"name": "Hochbeet", "ziel": "Projekte/Garten#beete", "varianten": ["Beet", "Hochbeete"], "beschreibung": "Erhöhtes Beet", "mappe": ""}
     ]
     assert dienst.get(f"/programme/bereiche/{leer}/begriffe", headers=kopf).json() == []
+
+
+def test_begriffe_je_mappe(dienst: httpx.Client) -> None:
+    """Mappe je Begriff, mit `pfad` nur die dort geltenden in Suchreihenfolge, `begriff_links` in seite_lesen."""
+    bid = _bereich(dienst, "nas", "Spiele", {
+        ".klartext/begriffe.md": (
+            "| Begriff | Ziel | Varianten | Beschreibung | Mappe |\n|---|---|---|---|---|\n"
+            "| Runde | Regeln#Runde | | | |\n| Materie | Astrax/Wirtschaft#Materie | Materien | | Astrax |\n"
+            "| Materie | Nebelreich/Rohstoffe | | | Nebelreich |\n"
+        ),
+        "Regeln.md": "# Runde\n",
+        "Astrax/Wirtschaft.md": "# Materie\n",
+        "Astrax/Handelsrouten.md": "Routen bringen [[Materie]] und [[Materien|Materie]], eine [[Runde]], `[[Materie]]` nicht, [[Regeln]].\n",
+        "Nebelreich/Rohstoffe.md": "",
+    })
+    kopf = _schluessel(dienst, ["lesen"])
+    alle = dienst.get(f"/programme/bereiche/{bid}/begriffe", headers=kopf).json()
+    assert [(b["name"], b["mappe"]) for b in alle] == [("Runde", ""), ("Materie", "Astrax"), ("Materie", "Nebelreich")]
+    hier = dienst.get(f"/programme/bereiche/{bid}/begriffe", params={"pfad": "Astrax/Handelsrouten.md"}, headers=kopf).json()
+    assert [(b["name"], b["mappe"]) for b in hier] == [("Materie", "Astrax"), ("Runde", "")]
+    falsch = dienst.get(f"/programme/bereiche/{bid}/begriffe", params={"pfad": "../aussen.md"}, headers=kopf)
+    assert falsch.status_code == 400
+    seite = dienst.get(f"/programme/bereiche/{bid}/seite", params={"pfad": "Astrax/Handelsrouten.md"}, headers=kopf).json()
+    assert seite["begriff_links"] == [
+        {"ziel": "Materie", "begriff": "Materie", "mappe": "Astrax"},
+        {"ziel": "Materien", "begriff": "Materie", "mappe": "Astrax"},
+        {"ziel": "Runde", "begriff": "Runde", "mappe": ""},
+    ]
 
 
 def test_suche_mit_ausschnitt_anker_und_nachfuehrung(dienst: httpx.Client) -> None:
@@ -434,7 +462,9 @@ def test_mcp_werkzeuge(dienst: httpx.Client) -> None:
     assert start["serverInfo"]["name"] == "markdowncraft" and "seite_lesen" in start["instructions"]
     namen = [w["name"] for w in _mcp(dienst, kopf, "tools/list")["tools"]]
     assert namen == [
-        "bereiche", "seiten_suchen", "seite_lesen", "seite_schreiben", "seite_anlegen", "begriffe",
+        "bereiche", "seiten_suchen", "seite_lesen", "seite_schreiben", "seite_anlegen", "anhang_ablegen", "in_papierkorb",
+        "seite_umbenennen", "seite_verschieben",
+        "begriffe",
         "kommentare_lesen", "kommentar_anlegen", "kommentar_antworten", "kommentar_bearbeiten", "kommentar_erledigen",
     ]
 

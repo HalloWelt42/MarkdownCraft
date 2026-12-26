@@ -35,13 +35,16 @@ export interface KartenAngebot {
   oberflaeche: string;
   /** Pfadanfänge, die zu einem Eintrag führen, etwa /watch/. */
   pfade: string[];
+  /** Die Einträge sind Bilder, und der Dienst liefert sie in voller Größe; ohne Angabe nicht. */
+  bilder?: true;
 }
 
 export function angebotAus(roh: unknown): KartenAngebot | null {
-  const r = roh as { oberflaeche?: unknown; pfade?: unknown } | null;
+  const r = roh as { oberflaeche?: unknown; pfade?: unknown; bilder?: unknown } | null;
   if (!r || typeof r !== 'object' || typeof r.oberflaeche !== 'string' || !Array.isArray(r.pfade)) return null;
   const pfade = r.pfade.filter((p): p is string => typeof p === 'string' && p.startsWith('/'));
-  return r.oberflaeche && pfade.length ? { oberflaeche: r.oberflaeche, pfade } : null;
+  if (!r.oberflaeche || !pfade.length) return null;
+  return { oberflaeche: r.oberflaeche, pfade, ...(r.bilder === true ? { bilder: true as const } : {}) };
 }
 
 function urlVon(adresse: string): URL | null {

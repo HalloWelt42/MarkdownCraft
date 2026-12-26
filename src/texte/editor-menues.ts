@@ -4,6 +4,7 @@
  */
 import type { SlashGruppe } from '../editor/vertrag';
 import { katalog } from '../sprachen/katalog';
+import { zahl } from '../sprachen/format';
 
 /** Wortlaut aus den Katalogen src/sprachen/<sprache>/editor-menues.json (tools/sprachen/herausziehen.mjs). */
 const { m, ml } = katalog('editor-menues');
@@ -77,6 +78,8 @@ export const T = {
     keine: m('T.farbe.keine'),
   },
   link: {
+    /** Karte eines Links über einen Begriff. */
+    begriffZeigen: m('T.link.begriffZeigen'),
     fenster: m('T.link.fenster'),
     platzhalter: m('T.link.platzhalter'),
     setzen: (adresse: string) => m('T.link.setzen', { adresse }),
@@ -127,13 +130,20 @@ export const T = {
     nachOben: m('T.griff.nachOben'),
     nachUnten: m('T.griff.nachUnten'),
     alsMarkdown: m('T.griff.alsMarkdown'),
+    kommentieren: m('T.griff.kommentieren'),
     loeschen: m('T.griff.loeschen'),
     kopiert: m('T.griff.kopiert'),
     nurText: m('T.griff.nurText'),
     nichtKopiert: m('T.griff.nichtKopiert'),
   },
+  kommentarBlock: {
+    marke: (n: number) => m('T.kommentarBlock.marke', { n }),
+  },
   kontext: {
     titel: m('T.kontext.titel'),
+    sprache: m('T.kontext.sprache'),
+    auswahlVorlesen: m('T.kontext.auswahlVorlesen'),
+    abHierVorlesen: m('T.kontext.abHierVorlesen'),
     ausschneiden: m('T.kontext.ausschneiden'),
     kopieren: m('T.kontext.kopieren'),
     einfuegen: m('T.kontext.einfuegen'),
@@ -197,6 +207,23 @@ export const T = {
       aufgabeAbhaken: ml('T.befehl.suche.aufgabeAbhaken'),
       codeblockAuswaehlen: ml('T.befehl.suche.codeblockAuswaehlen'),
     },
+  },
+  sprache: {
+    uebersetzen: m('T.sprache.uebersetzen'),
+    vorlesen: m('T.sprache.vorlesen'),
+    karte: m('T.sprache.karte'),
+    zielsprache: m('T.sprache.zielsprache'),
+    schliessen: m('T.sprache.schliessen'),
+    laeuft: m('T.sprache.laeuft'),
+    ersetzen: m('T.sprache.ersetzen'),
+    darunter: m('T.sprache.darunter'),
+    kopieren: m('T.sprache.kopieren'),
+    kopiert: m('T.sprache.kopiert'),
+    kopierenFehler: m('T.sprache.kopierenFehler'),
+    ueberKiZentrale: m('T.sprache.ueberKiZentrale'),
+    sekunden: (s: number) => m('T.sprache.sekunden', { s: zahl(s, { maximumFractionDigits: 1 }) }),
+    teilweise: (n: number) => m('T.sprache.teilweise', { n }),
+    nichts: m('T.sprache.nichts'),
   },
   kuerzel: {
     linkHinweis: m('T.kuerzel.linkHinweis'),

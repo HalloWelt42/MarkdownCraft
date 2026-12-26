@@ -13,6 +13,10 @@
   Mehr und "Fertig". Seitenleiste, Darstellung, Netz und Speicherzustand stehen unter "Mehr" (ein Punkt am Knopf zeigt
   einen Zustand, der Aufmerksamkeit braucht). Eingeklappt meldet die Leiste, wo der Schalter schwebt (`schalter`), damit
   die Menüs auf dem Blatt ihn nicht verdecken.
+
+  Buchseite (`buch`,, Entwurf Buchseiten 01): links "Zurück ins Buch" mit Titel und Seite, rechts der Zettel für
+  mehr Platz, Mehr und "Fertig". Die Werkzeuge stehen in einer zweiten Reihe und nur, solange eine Kachel offen ist. Die
+  Stufen entfallen, die Leiste ist immer normal groß.
 -->
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
@@ -48,6 +52,7 @@
   import { aktiveArt, artWaehlen, stiftNehmen, werteAendern, werteVon } from './stiftbedienung';
   import { gleich, wahlVon, type StiftWahl } from '../../handschrift/stiftwahl';
   import { notizTitel, ruecksprung } from './ruecksprung';
+  import type { BuchSicht } from './buchsicht.svelte';
 
   interface Props {
     flaeche: Schreibflaeche | null;
@@ -61,14 +66,16 @@
     einfuegen: () => void;
     /** Eingeklappt: wo der Schalter schwebt (Pixel der Schreibseite), sonst null; Menüs auf dem Blatt rücken von ihm weg. */
     schalter?: Rahmen | null;
+    /** Das Blatt ist eine Buchseite. */
+    buch?: BuchSicht;
   }
 
-  let { flaeche, lesen, unlesbar, kannZurueck, kannVor, ablageVoll, einfuegen, schalter = $bindable(null) }: Props = $props();
+  let { flaeche, lesen, unlesbar, kannZurueck, kannVor, ablageVoll, einfuegen, schalter = $bindable(null), buch }: Props = $props();
 
   const wahl = einstellungen.schreibseite;
   const ohneWerkzeuge = $derived(lesen || unlesbar);
-  const zu = $derived(wahl.leisteZu);
-  const gross = $derived(wahl.leisteGross && !ohneWerkzeuge);
+  const zu = $derived(wahl.leisteZu && !buch);
+  const gross = $derived(wahl.leisteGross && !ohneWerkzeuge && !buch);
   const pfad = $derived(dokumente.zustand.aktuell?.pfad);
   const ziel = $derived.by(() => {
     void arbeitsbereich.zustand.baum;
@@ -144,21 +151,29 @@
 
   // ---------- Form der Leiste nach Platz ----------
 
-  type Teil = 'app' | 'werkzeuge' | 'kontext' | 'platz' | 'verlauf' | 'seite';
-  type LeistenForm = 'eine' | 'zeilen' | 'gross-zwei' | 'gross-drei';
+  type Teil = 'app' | 'werkzeuge' | 'hilfen' | 'kontext' | 'platz' | 'verlauf' | 'seite';
+  type LeistenForm = 'eine' | 'zeilen' | 'zeilen-hilfen' | 'drei' | 'gross-zwei' | 'gross-drei' | 'kopf';
   const REIHEN: Record<LeistenForm, Teil[][]> = {
     eine: [['app', 'werkzeuge', 'kontext', 'platz', 'verlauf', 'seite']],
     zeilen: [['app', 'platz', 'verlauf', 'seite'], ['werkzeuge', 'kontext']],
+    // iPad mini hochkant: Mit Lineal und Geodreieck wäre die zweite Reihe zu breit; in der ersten ist Platz.
+    'zeilen-hilfen': [['app', 'platz', 'hilfen', 'verlauf', 'seite'], ['werkzeuge', 'kontext']],
+    // Noch schmaler (geteilter Bildschirm): die Eigenschaften in einer eigenen Reihe.
+    drei: [['app', 'platz', 'verlauf', 'seite'], ['werkzeuge'], ['kontext']],
     'gross-zwei': [['app', 'platz', 'verlauf', 'seite'], ['werkzeuge', 'kontext']],
     'gross-drei': [['app', 'platz', 'verlauf', 'seite'], ['werkzeuge'], ['kontext']],
+    // Ganze Buchseite: Geschrieben wird erst in einer Kachel.
+    kopf: [['app', 'platz', 'verlauf', 'seite']],
   };
   const NUR_LESEN: Teil[][] = [['app', 'platz', 'seite']];
-  const kandidaten = $derived<LeistenForm[]>(ohneWerkzeuge ? ['eine'] : gross ? ['gross-zwei', 'gross-drei'] : ['eine', 'zeilen']);
+  const kandidaten = $derived<LeistenForm[]>(ohneWerkzeuge ? ['eine'] : buch ? (buch.kachel ? ['zeilen', 'zeilen-hilfen', 'drei'] : ['kopf']) : gross ? ['gross-zwei', 'gross-drei'] : ['eine', 'zeilen', 'zeilen-hilfen', 'drei']);
 
   let form = $state<LeistenForm>('eine');
   let titelZeigen = $state(true);
   let leisteEl = $state<HTMLDivElement | null>(null);
   const reihen = $derived(ohneWerkzeuge ? NUR_LESEN : REIHEN[form]);
+  /** Lineal und Geodreieck stehen bei den Werkzeugen, außer sie haben in dieser Form einen eigenen Platz. */
+  const hilfenEigen = $derived(reihen.some((r) => r.includes('hilfen')));
 
   /** Passt jede Reihe ohne Rollen, und ragt nichts aus dem Teil mit Schalter und Titel? */
   function passt(el: HTMLElement): boolean {
@@ -259,6 +274,27 @@
   </button>
 {/snippet}
 
+{#snippet buchApp(b: BuchSicht)}
+  <div class="teil app">
+    <button class="taste" title={T.buchseite.zurueck} aria-label={T.buchseite.zurueck} onclick={() => void b.zurueckInsBuch(ziel.gehen)}><i class="fa-solid fa-book-open"></i></button>
+    <span class="titel" title={b.buch?.titel}>{b.buch?.titel} <span class="leise">{b.buch ? T.buchseite.seite(b.buch.gedruckt ?? String(b.buch.seite)) : ''}</span></span>
+  </div>
+{/snippet}
+
+{#snippet buchSeite(b: BuchSicht)}
+  {@const k = b.kachel}
+  {@const voll = b.beschrieben(k)}
+  <div class="teil seite">
+    {#if k && !ohneWerkzeuge}
+      {@const name = k.zettel && !voll ? T.buchseite.zettelWeg : T.buchseite.zettel}
+      <button class="taste" class:aktiv={!!k.zettel} title={name} aria-label={name} aria-pressed={!!k.zettel} disabled={voll}
+        onclick={() => b.zettelUmschalten()}><i class="fa-regular fa-note-sticky"></i></button>
+    {/if}
+    <span class="mehr"><MenueKnopf bind:knopf={menueKnopf} offen={menueOffen} mitZustand onclick={() => (menueOffen = !menueOffen)} /></span>
+    <button class="kt-knopf primaer fertig" onclick={() => void b.zurueckInsBuch(ziel.gehen)}>{T.buchseite.fertig}</button>
+  </div>
+{/snippet}
+
 {#snippet app()}
   <div class="teil app">
     <span class="stufen" role="radiogroup" aria-label={T.schreibseite.leiste}>
@@ -296,11 +332,15 @@
       {#snippet bild()}<i class={symbol}></i>{/snippet}
       {@render taste(name, wahl.werkzeug === id, () => (wahl.werkzeug = id), bild, { beschriftet: gross })}
     {/each}
-    {#each HILFE_ARTEN as id (id)}
-      {#snippet bild()}<i class={HILFE_SYMBOL[id]}></i>{/snippet}
-      {@render taste(T.zeichenhilfe[id], zeichenhilfe.lage?.art === id, () => zeichenhilfe.umschalten(id), bild, { beschriftet: gross })}
-    {/each}
+    {#if !hilfenEigen}{@render hilfsTasten()}{/if}
   </div>
+{/snippet}
+
+{#snippet hilfsTasten()}
+  {#each HILFE_ARTEN as id (id)}
+    {#snippet bild()}<i class={HILFE_SYMBOL[id]}></i>{/snippet}
+    {@render taste(T.zeichenhilfe[id], zeichenhilfe.lage?.art === id, () => zeichenhilfe.umschalten(id), bild, { beschriftet: gross })}
+  {/each}
 {/snippet}
 
 {#snippet kontext()}
@@ -377,11 +417,12 @@
 {/snippet}
 
 {#snippet teil(name: Teil)}
-  {#if name === 'app'}{@render app()}
+  {#if name === 'app'}{#if buch}{@render buchApp(buch)}{:else}{@render app()}{/if}
   {:else if name === 'werkzeuge'}{@render werkzeuge()}
+  {:else if name === 'hilfen'}<div class="teil hilfen">{@render hilfsTasten()}</div>
   {:else if name === 'kontext'}{@render kontext()}
   {:else if name === 'verlauf'}{@render verlauf()}
-  {:else if name === 'seite'}{@render seite()}
+  {:else if name === 'seite'}{#if buch}{@render buchSeite(buch)}{:else}{@render seite()}{/if}
   {:else}<span class="platz" aria-hidden="true"></span>{/if}
 {/snippet}
 
@@ -487,6 +528,7 @@
     font-weight: 600;
     color: var(--kt-text);
   }
+  .leise { font-weight: 400; color: var(--kt-text-gedimmt); }
   .stufen { display: inline-flex; gap: 2px; flex: none; }
   .stufe { width: 1.05em; height: 1.05em; fill: currentColor; }
   .taste, .zeigen, .mehr :global(.menueknopf) {
@@ -509,6 +551,7 @@
   .taste:hover, .taste:focus-visible { background: var(--kt-flaeche-hover); color: var(--kt-text); }
   .taste.aktiv { background: var(--kt-flaeche-aktiv); color: var(--kt-text); }
   .taste:disabled { opacity: 0.4; cursor: default; background: transparent; }
+  .taste.aktiv:disabled { opacity: 1; background: var(--kt-flaeche-aktiv); }
   .farbe {
     display: block;
     width: 1.05rem;

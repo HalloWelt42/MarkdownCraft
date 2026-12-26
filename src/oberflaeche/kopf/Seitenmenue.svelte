@@ -21,7 +21,9 @@
   import * as aktion from '../dienste/aktionen';
   import { drucken, htmlExportieren, htmlExportMoeglich, dateiHerunterladen, ordnerZipExportieren, pdfExportieren, pngExportieren, zipExportMoeglich } from '../dienste/export';
   import { aktuellerText, inhaltsText } from '../dienste/text';
-  import { alleAufklappenGeht, alleKlappen, alleZuklappenGeht, breitenArt, breiteWaehlen, grundBreite, paletteOeffnen, type BreitenArt } from '../befehle';
+  import { alleAufklappenGeht, alleKlappen, alleZuklappenGeht, breitenArt, breiteWaehlen, grundBreite, paletteOeffnen, uebersetzenLage, vorlesenLage, vorlesenUmschalten, type BreitenArt } from '../befehle';
+  import type { AnbindungLage } from '../../kern/anbindungen.svelte';
+  import { vorleser } from '../dienste/vorleser.svelte';
   import { seitenbreite } from '../zustand/seitenbreite.svelte';
   import { hilfeOeffnen } from '../hilfe/zustand.svelte';
   import { dialogOeffnen } from '../zustand/dialoge.svelte';
@@ -34,6 +36,7 @@
   import { textSeiteZuSehen } from '../zustand/schreibansicht';
   import { befehl, gueltigesKuerzel } from '../../kern/befehle';
   import Tasten from '../bausteine/Tasten.svelte';
+  import { kommentarSeiteGeht, seiteKommentieren } from '../kommentare/kommentare.svelte';
 
   interface Props {
     anker: HTMLElement | null;
@@ -45,10 +48,12 @@
     mitHaus?: boolean;
     /** Tasten des Dateikopfs, die im engen Kopf hierher wandern (bekommt `tun`). */
     datei?: Snippet<[(handlung: () => unknown) => void]>;
+    /** Lage zum Anker: unter den drei Punkten rechtsbündig, am Zeiger eines Rechtsklicks nach rechts. */
+    lage?: 'unten-rechts' | 'unten-links';
     onschliessen: () => void;
   }
 
-  let { anker, mitAnsicht = false, eng = false, mitHaus = false, datei, onschliessen }: Props = $props();
+  let { anker, mitAnsicht = false, eng = false, mitHaus = false, datei, lage = 'unten-rechts', onschliessen }: Props = $props();
 
   const dok = $derived(dokumente.zustand.aktuell);
   const bereich = $derived(arbeitsbereich.zustand.bereich);
@@ -62,6 +67,15 @@
     return id && zipExportMoeglich() && arbeitsbereich.knoten(id)?.ordner ? id : null;
   });
   const einzeln = einzelModus();
+  const uebersetzen = $derived(uebersetzenLage());
+  const vorlesen = $derived(vorlesenLage());
+  /** Kurz unter dem Eintrag, warum er gerade nicht geht; der ganze Grund des Dienstes steht beim Überfahren. */
+  function sperrText(lage: AnbindungLage): string {
+    return lage.art === 'gesperrt' ? T.sperre[lage.ursache] : '';
+  }
+  function grundVon(lage: AnbindungLage): string | undefined {
+    return lage.art === 'gesperrt' ? lage.grund || undefined : undefined;
+  }
   const gezeigt = $derived(gezeigteAnsicht(dok));
   // Stand beim Öffnen des Menüs; wörtlicher Text zählt ganz, Markdown ohne Vorspann und Zeichen.
   const text = inhaltsText();
@@ -102,7 +116,7 @@
 <!-- Haken bündig rechts, in derselben Spalte wie der Haken der Schalter (Fokus, Schreibmaschine). -->
 {#snippet haken()}<i class="fa-solid fa-check"></i>{/snippet}
 
-<Schwebend {anker} {onschliessen} lage="unten-rechts" beschriftung={T.kopf.seitenmenue} klasse="seitenmenue">
+<Schwebend {anker} {onschliessen} {lage} beschriftung={T.kopf.seitenmenue} klasse="seitenmenue">
   {#if mitHaus}
     <MenueEintrag symbol="fa-solid fa-house" titel={T.leiste.zurStart} role="menuitem" onclick={() => tun(aktion.bereichSchliessen)} />
     <hr class="kt-trenner" />
@@ -138,6 +152,21 @@
     {/each}
     <hr class="kt-trenner" />
   {/if}
+  {#if dok && (uebersetzen.art !== 'fehlt' || vorlesen.art !== 'fehlt')}
+    <div class="kt-menue-kopf">{T.seiteUebersetzen.gruppe}</div>
+    <!-- Gesperrt mit Grund statt verschwunden, solange ein Dienst nicht antwortet. -->
+    {#snippet uebersetzenSperre()}{sperrText(uebersetzen)}{/snippet}
+    {#snippet vorlesenSperre()}{sperrText(vorlesen)}{/snippet}
+    {#if uebersetzen.art !== 'fehlt'}
+      <MenueEintrag symbol="fa-solid fa-language" titel={T.seiteUebersetzen.menue} role="menuitem" disabled={uebersetzen.art === 'gesperrt'} hinweis={grundVon(uebersetzen)} unter={uebersetzen.art === 'gesperrt' ? uebersetzenSperre : undefined} onclick={() => tun(() => dialogOeffnen({ art: 'uebersetzen' }))} />
+    {/if}
+    {#if vorlesen.art !== 'fehlt'}
+      <MenueEintrag symbol="fa-solid fa-volume-high" titel={vorleser.offen ? T.vorlesen.befehlStopp : T.vorlesen.befehl} role="menuitem" disabled={vorlesen.art === 'gesperrt'} hinweis={grundVon(vorlesen)} unter={vorlesen.art === 'gesperrt' ? vorlesenSperre : undefined} onclick={() => tun(vorlesenUmschalten)}>
+        {#snippet rechts()}<Tasten kuerzel="Mod+Alt+V" />{/snippet}
+      </MenueEintrag>
+    {/if}
+    <hr class="kt-trenner" />
+  {/if}
   {#if schreibfeldMoeglich()}
     <MenueEintrag symbol="fa-solid fa-pen-nib" titel={T.schreibfeld.stift} rechts={stift.offen ? haken : undefined} role="menuitemcheckbox" aria-checked={stift.offen} onclick={() => tun(schreibfeldUmschalten)} />
     <hr class="kt-trenner" />
@@ -150,6 +179,9 @@
     <MenueEintrag symbol="fa-regular fa-clipboard" titel={T.einzel.textKopieren} role="menuitem" onclick={() => tun(textKopieren)} />
   {:else}
     <MenueEintrag symbol="fa-regular fa-clipboard" titel={T.seitenmenue.alsMarkdown} role="menuitem" onclick={() => tun(aktion.alsMarkdownKopieren)} />
+  {/if}
+  {#if dok && kommentarSeiteGeht()}
+    <MenueEintrag symbol="fa-regular fa-file-lines" titel={T.kommentare.seiteKommentieren} role="menuitem" onclick={() => tun(seiteKommentieren)} />
   {/if}
   {#if imBaum && dok?.pfad}
     {@const pfad = dok.pfad}

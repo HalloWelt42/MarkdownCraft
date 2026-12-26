@@ -233,6 +233,9 @@ export function findeWikiLinks(text: string): WikiFund[] {
 
 // ---- Auflösen ----
 
+/** Verweis auf eine Tonnotiz (FORMAT.md): Er nennt eine Kennung, keinen Pfad im Bereich. */
+export const TONNOTIZ_VORSILBE = '~tonnotizen/';
+
 export function istExtern(ziel: string): boolean {
   return /^[a-z][a-z0-9+.-]*:/i.test(ziel) || ziel.startsWith('//') || ziel.startsWith('#') || ziel === '';
 }
@@ -257,7 +260,7 @@ function zerlege(ziel: string): { pfad: string; anker?: string } {
 /** Relatives Ziel eines Markdown-, Bild-, Definitions- oder HTML-Links von der Datei `basis` aus. */
 export function zielAufloesen(basis: RelPfad, roh: string): LinkZiel | null {
   const ziel = ohneSpitzklammern(roh);
-  if (istExtern(ziel)) return null;
+  if (istExtern(ziel) || ziel.startsWith(TONNOTIZ_VORSILBE)) return null;
   const { pfad, anker } = zerlege(ziel);
   const aufgeloest = aufloesen(basis, entschluesseln(pfad.split('?')[0]));
   if (!aufgeloest) return null;
@@ -286,12 +289,15 @@ function ohneEndungPfad(pfad: RelPfad): string {
   return e ? pfad.slice(0, -e.length) : pfad;
 }
 
-/** Löst ein Wiki-Ziel zu einem Pfad im Bereich auf (Seite oder Handschrift), sonst null. */
-export type WikiAufloeser = (ziel: string) => LinkZiel | null;
+/**
+ * Löst ein Wiki-Ziel zu einem Pfad im Bereich auf (Seite oder Handschrift), sonst null. `von` ist die Seite, auf der
+ * der Link steht: Ihre Mappen bestimmen, welche Begriffe gelten.
+ */
+export type WikiAufloeser = (ziel: string, von: RelPfad) => LinkZiel | null;
 
 /** Ziel eines Fundes aus Sicht der Datei `basis`. */
 export function fundAufloesen(fund: LinkFund, basis: RelPfad, wiki: WikiAufloeser): LinkZiel | null {
-  return fund.art === 'wiki' ? wiki(fund.ziel) : zielAufloesen(basis, fund.ziel);
+  return fund.art === 'wiki' ? wiki(fund.ziel, basis) : zielAufloesen(basis, fund.ziel);
 }
 
 // ---- Anpassen ----

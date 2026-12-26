@@ -11,7 +11,9 @@ import { dateienEinfuegen } from './ablegen';
 import type { MedienDienst } from './dienst';
 import { skizzeBearbeiten, zeichnungBearbeiten } from './editoren';
 import { handschriftSlash } from './handschrift-slash';
+import { tonnotizSlash } from './tonnotiz-slash';
 import { dienstkartenSlash } from './dienstkarten';
+import { textstellenSlash } from './textstellen-slash';
 import { KNOTEN } from './knoten/namen';
 import { STATUS_FARBEN, STATUS_VORGABE } from './knoten/status';
 import { spaltenInhalt } from './knoten/spalten';
@@ -107,9 +109,11 @@ export function medienSlash(dienst: MedienDienst): SlashEintrag[] {
       nodeAuswaehlenNach(editor, bereich, { type: KNOTEN.einbettung }),
     ),
     ...dienstkartenSlash(dienst),
+    ...textstellenSlash(dienst),
     editorEintrag(dienst, 'medien-skizze', S.skizze, 'fa-solid fa-pen-nib', skizzeBearbeiten),
     editorEintrag(dienst, 'medien-zeichnung', S.zeichnung, 'fa-solid fa-diagram-project', zeichnungBearbeiten),
     ...handschriftSlash(dienst),
+    ...tonnotizSlash(dienst),
     statusEintrag(),
     eintrag('medien-emoji', 'einfuegen', S.emoji, 'fa-regular fa-face-smile', emojiAuswahlOeffnen, ':', true),
     eintrag('medien-datum', 'einfuegen', S.datum, 'fa-regular fa-calendar', (editor, bereich) => einfuegen(editor, bereich, datumText(new Date())), undefined, true),

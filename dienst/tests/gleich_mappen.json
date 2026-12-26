@@ -1,0 +1,46 @@
+{
+  "_zweck": "Begriffe je Mappe in App und Sync-Dienst gleich. Gelesen von tests/test_begriffe_mappen.py und tests/gleich-mappen.test.ts.",
+  "ketten": [
+    { "von": "Astrax/Wirtschaft.md", "kette": ["Astrax/Wirtschaft", "Astrax", ""] },
+    { "von": "Astrax/Flotten/Schiffe.md", "kette": ["Astrax/Flotten/Schiffe", "Astrax/Flotten", "Astrax", ""] },
+    { "von": "Astrax/index.md", "kette": ["Astrax", ""] },
+    { "von": "Astrax/README.md", "kette": ["Astrax", ""] },
+    { "von": "index.md", "kette": ["index", ""] },
+    { "von": "Oben.md", "kette": ["Oben", ""] },
+    { "von": "Notizen/Liste.txt", "kette": ["Notizen/Liste", "Notizen", ""] },
+    { "von": null, "kette": [""] }
+  ],
+  "datei": "| Begriff | Ziel | Varianten | Beschreibung | Mappe |\n|---|---|---|---|---|\n| Materie | Bereich/Materie | | | |\n| Materie | Astrax/Wirtschaft#Materie | Stoff, Materien | | Astrax |\n| Materie | Nebelreich/Rohstoffe#Materie | | | /Nebelreich/ |\n| Materie | Astrax/Flotten/Ladung | | | Astrax/Flotten |\n| Stoff | Bereich/Stoff | | | |\n| Größe | Maße | | | astrax |\n",
+  "begriffe": [
+    { "name": "Materie", "mappe": "" },
+    { "name": "Materie", "mappe": "Astrax" },
+    { "name": "Materie", "mappe": "Nebelreich" },
+    { "name": "Materie", "mappe": "Astrax/Flotten" },
+    { "name": "Stoff", "mappe": "" },
+    { "name": "Größe", "mappe": "astrax" }
+  ],
+  "finden": [
+    { "von": "Astrax/Handelsrouten.md", "name": "Materie", "begriff": { "name": "Materie", "mappe": "Astrax" } },
+    { "von": "Astrax/Flotten/Schiffe.md", "name": "materie", "begriff": { "name": "Materie", "mappe": "Astrax/Flotten" } },
+    { "von": "Nebelreich/Karte.md", "name": "Materie", "begriff": { "name": "Materie", "mappe": "Nebelreich" } },
+    { "von": "Oben.md", "name": "Materie", "begriff": { "name": "Materie", "mappe": "" } },
+    { "von": "Astrax/Handelsrouten.md", "name": "Stoff", "begriff": { "name": "Materie", "mappe": "Astrax" } },
+    { "von": "Nebelreich/Karte.md", "name": "Stoff", "begriff": { "name": "Stoff", "mappe": "" } },
+    { "von": "Astrax/Handelsrouten.md", "name": "GRÖSSE", "begriff": null },
+    { "von": "Astrax/Handelsrouten.md", "name": "größe", "begriff": { "name": "Größe", "mappe": "astrax" } },
+    { "von": "Nebelreich/Karte.md", "name": "Größe", "begriff": null },
+    { "von": null, "name": "Materie", "begriff": { "name": "Materie", "mappe": "" } }
+  ],
+  "seiten": [
+    {
+      "pfad": "Astrax/Handelsrouten.md",
+      "text": "---\ntitle: \"[[Materie]] im Vorspann\"\n---\nRouten bringen [[Materie]], `[[Stoff]]` nicht, [[Materien|Materie]] und [[Materie#Abbau]].\n\n```\n[[Größe]]\n```\n| a | b |\n|---|---|\n| [[Größe\\|groß]] | [[Unbekannt]] |\n\\[[Stoff]] maskiert, [[Materie]] doppelt.\n",
+      "links": [
+        { "ziel": "Materie", "begriff": "Materie", "mappe": "Astrax" },
+        { "ziel": "Materien", "begriff": "Materie", "mappe": "Astrax" },
+        { "ziel": "Materie#Abbau", "begriff": "Materie", "mappe": "Astrax" },
+        { "ziel": "Größe", "begriff": "Größe", "mappe": "astrax" }
+      ]
+    }
+  ]
+}

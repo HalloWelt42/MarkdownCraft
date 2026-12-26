@@ -387,6 +387,8 @@ export const UNTERSEITEN_ANFANG = '<!-- kt:unterseiten -->';
 export const UNTERSEITEN_ENDE = '<!-- /kt:unterseiten -->';
 
 export function findeUnterseiten(src: string): UnterseitenTreffer | null {
+  // Zuerst nur die erste Zeile: Die Suche unten liefe sonst für jeden Block bis ans Ende der Datei.
+  if (!/^ {0,3}<!-- kt:unterseiten -->/.test(src)) return null;
   const treffer = /^ {0,3}<!-- kt:unterseiten -->[ \t]*\n([\s\S]*?)^ {0,3}<!-- \/kt:unterseiten -->[ \t]*(?:\n|$)/m.exec(src);
   if (!treffer || treffer.index !== 0) return null;
   return { raw: treffer[0], liste: treffer[1].replace(/\n$/, '') };

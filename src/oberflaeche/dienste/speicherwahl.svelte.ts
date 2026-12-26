@@ -5,6 +5,7 @@
  */
 import type { AblageArt, BereichImPapierkorb, RelPfad, SpeicherEintrag } from '../../ablage/schnittstelle';
 import { speicherRegister } from './ablage';
+import { kalenderKennung } from '../kalender/kalenderkennung.svelte';
 
 export interface BereichZeile {
   id: string;
@@ -58,14 +59,24 @@ export async function spalteLaden(eintrag: SpeicherEintrag): Promise<SpeicherSpa
 }
 
 class Speicherwahl {
-  spalten = $state.raw<SpeicherSpalte[]>([]);
+  private gelesen = $state.raw<SpeicherSpalte[]>([]);
   private lauf = 0;
 
-  /** Liest alle Speicher neu; ein späterer Aufruf gewinnt. */
+  /**
+   * Speicher mit ihren Bereichen. Der gemeinsame Kalender ist kein Bereich zum Wählen, hinein geht es über
+   * die Übersicht; er fehlt, sobald MarkdownCraft ihn kennt.
+   */
+  get spalten(): SpeicherSpalte[] {
+    const bekannt = kalenderKennung.bekannt;
+    if (!bekannt.length) return this.gelesen;
+    return this.gelesen.map((s) => ({ ...s, bereiche: s.bereiche.filter((b) => !bekannt.includes(b.id)) }));
+  }
+
+  /** Liest alle Speicher neu, ohne die einer anderen App (Buchseiten aus BücherFreunde); ein späterer Aufruf gewinnt. */
   async laden(): Promise<void> {
     const lauf = ++this.lauf;
-    const spalten = await Promise.all(speicherRegister.liste().map(spalteLaden));
-    if (lauf === this.lauf) this.spalten = spalten;
+    const spalten = await Promise.all(speicherRegister.liste().filter((s) => !s.fremd).map(spalteLaden));
+    if (lauf === this.lauf) this.gelesen = spalten;
   }
 }
 

@@ -4,26 +4,26 @@
  * jede Doppelseite ist eine gewöhnliche Handschrift-Datei darin (`<schlüssel>.handschrift.svg`), angelegt beim ersten
  * Öffnen und geöffnet über die Schreibseite, die im Kalender ihre eigene Gestalt zeigt (`KalenderKopf.svelte`).
  *
- * Je Jahr gibt es genau einen Kalender. Ab drei Monaten vor dem Ende des jüngsten legt MarkdownCraft den nächsten von selbst
- * an (`fortsetzen`), mit denselben Einstellungen, den Geburtstagen und den jährlichen Einträgen.
+ * Je Jahr gibt es genau einen Kalender. Alle liegen im gemeinsamen Kalender-Bereich (`kalenderbereich.svelte.ts`);
+ * dort entsteht ein Jahr beim ersten Öffnen, mit den Einstellungen und jährlichen Einträgen des Vorjahrs.
  */
+import { angabenZurueck, gleicheWerte } from '../../kalender/zuruecknehmen';
+import type { Nebenschritt } from '../../handschrift/nebenverlauf';
 import { SvelteMap } from 'svelte/reactivity';
-import type { RelPfad } from '../../ablage/schnittstelle';
+import type { Arbeitsbereich, RelPfad } from '../../ablage/schnittstelle';
 import { blattSchreiben } from '../../handschrift/format/svg';
 import { neuesBlatt } from '../../handschrift/modell';
-import { folgejahr, fortsetzenAb, jahrName, kalenderLesen, kalenderNeu, kalenderSchreiben, type KalenderAngaben, type KalenderWahl } from '../../kalender/angaben';
+import { jahrName, kalenderLesen, kalenderSchreiben, type KalenderAngaben } from '../../kalender/angaben';
 import { DOPPELSEITE } from '../../kalender/aufbau';
 import { heute, type Tag } from '../../kalender/datum';
 import { doppelseiteFuer, doppelseiten, schluesselAus, seitenDatei, type Doppelseite } from '../../kalender/seiten';
 import { arbeitsbereich } from '../../kern/arbeitsbereich.svelte';
-import { ereignisse } from '../../kern/ereignisse';
 import { dateiName, elternPfad, KALENDER_DATEI, KALENDER_ORDNER, verbinden } from '../../kern/pfade';
 import type { Knoten } from '../../kern/vertrag';
 import { T } from '../../texte/huelle';
 import * as aktion from '../dienste/aktionen';
 import { fehlerText } from '../logik/fehler';
 import { melden } from '../zustand/meldungen.svelte';
-import { dialogOeffnen } from '../zustand/dialoge.svelte';
 
 export function kalenderDatei(ordner: RelPfad): RelPfad {
   return verbinden(ordner, KALENDER_DATEI);
@@ -142,9 +142,42 @@ export const kalender = new Kalender();
  * Liest `kalender.json`, wendet `aendern` an und schreibt mit dem gelesenen Stand; hat ein anderes Gerät inzwischen
  * geschrieben, wird einmal neu gelesen und neu angewandt. Eine unlesbare Datei überschreibt MarkdownCraft nie.
  */
-export async function kalenderAendern(ordner: RelPfad, aendern: (k: KalenderAngaben) => KalenderAngaben): Promise<KalenderAngaben | null> {
+/**
+ * Wohin eine Änderung als Schritt für Rückgängig geht: die offene Kalenderseite meldet sich hier an, damit
+ * ein getippter Eintrag mit derselben Taste zurückgeht wie ein Strich.
+ */
+let schrittZiel: { wer: object; melden: (schritt: Nebenschritt) => void } | null = null;
+
+export function kalenderSchritteAnmelden(wer: object, melden: (schritt: Nebenschritt) => void): () => void {
+  schrittZiel = { wer, melden };
+  return () => {
+    if (schrittZiel?.wer === wer) schrittZiel = null;
+  };
+}
+
+export async function kalenderAendern(ordner: RelPfad, aendern: (k: KalenderAngaben) => KalenderAngaben, merken = true): Promise<KalenderAngaben | null> {
   const bereich = arbeitsbereich.zustand.bereich;
   if (!bereich) return null;
+  const erg = await angabenAendernIn(bereich, ordner, aendern);
+  if (!erg) return null;
+  const { vorher, angaben } = erg;
+  kalender.setzen(ordner, angaben);
+  if (merken && schrittZiel && !gleicheWerte(vorher, angaben)) {
+    schrittZiel.melden({
+      zurueck: () => void kalenderAendern(ordner, (jetzt) => angabenZurueck(jetzt, angaben, vorher), false),
+      tun: () => void kalenderAendern(ordner, (jetzt) => angabenZurueck(jetzt, vorher, angaben), false),
+    });
+  }
+  return angaben;
+}
+
+/**
+ * Ändert `kalender.json` in einem beliebigen Bereich, auch einem, der nicht offen ist (die Mitschrift entsteht
+ * im Bereich, aus dem man kam, und kommt danach an den Eintrag). Bei einem Konflikt einmal neu auf dem frischen Stand.
+ */
+export async function angabenAendernIn(
+  bereich: Arbeitsbereich, ordner: RelPfad, aendern: (k: KalenderAngaben) => KalenderAngaben,
+): Promise<{ vorher: KalenderAngaben; angaben: KalenderAngaben } | null> {
   const datei = kalenderDatei(ordner);
   for (let versuch = 0; versuch < 2; versuch++) {
     const r = await bereich.leseText(datei);
@@ -162,9 +195,7 @@ export async function kalenderAendern(ordner: RelPfad, aendern: (k: KalenderAnga
     const w = await bereich.schreibeText(datei, text, { erwartet: r.wert.fassung, basisText: r.wert.text });
     if (w.ok) {
       const gilt = w.wert.text && w.wert.text !== text ? kalenderLesen(w.wert.text) : { ok: true as const, kalender: neu };
-      const angaben = gilt.ok ? gilt.kalender : neu;
-      kalender.setzen(ordner, angaben);
-      return angaben;
+      return { vorher: k.kalender, angaben: gilt.ok ? gilt.kalender : neu };
     }
     if (w.fehler.art !== 'konflikt') {
       melden(fehlerText(w.fehler, 'speichern'), 'fehler');
@@ -224,11 +255,11 @@ async function anlegen(angaben: KalenderAngaben): Promise<RelPfad | null> {
   return ordner.wert;
 }
 
-/** Neuer Kalender nach der Wahl im Dialog, mit übernommenen Einträgen (Geburtstage des Vorjahrs); er öffnet gleich. */
-export async function kalenderAnlegen(wahl: KalenderWahl, uebernehmen: KalenderAngaben['eintraege'] = {}): Promise<boolean> {
-  const ordner = await anlegen(kalenderNeu(wahl, uebernehmen));
-  return ordner ? kalenderOeffnen(ordner) : false;
+/** Legt einen Kalender an, ohne ihn zu öffnen (das fehlende Jahr entsteht beim ersten Öffnen). */
+export function kalenderAnlegenStill(angaben: KalenderAngaben): Promise<RelPfad | null> {
+  return anlegen(angaben);
 }
+
 
 // ---------- Öffnen und Blättern ----------
 
@@ -250,21 +281,6 @@ async function doppelseiteBereit(ordner: RelPfad, d: Doppelseite): Promise<RelPf
   }
   await arbeitsbereich.neuLaden();
   return datei;
-}
-
-/** Der Kalender, den die Seitenleiste öffnet: der des laufenden Jahres, sonst der jüngere davor, sonst der nächste. */
-export async function aktuellerKalender(jetzt: Date = new Date()): Promise<RelPfad | null> {
-  const jahre = [...(await belegteJahre()).entries()].sort(([a], [b]) => a - b);
-  const jahr = jetzt.getFullYear();
-  const passend = jahre.filter(([j]) => j <= jahr).at(-1) ?? jahre[0];
-  return passend?.[1] ?? null;
-}
-
-/** Öffnet den aktuellen Kalender (Seitenleiste); ohne Kalender den Dialog zum Anlegen. */
-export async function kalenderZeigen(): Promise<void> {
-  const ordner = await aktuellerKalender();
-  if (ordner) await kalenderOeffnen(ordner);
-  else dialogOeffnen({ art: 'kalender' });
 }
 
 /** Öffnet die Doppelseite mit dem Tag `tag` (ohne: heute, außerhalb des Kalenders die erste). */
@@ -290,25 +306,3 @@ export async function blaettern(datei: RelPfad, richtung: 1 | -1): Promise<boole
   const ziel = u?.seiten[u.index + richtung];
   return u && ziel ? doppelseiteOeffnen(u.ordner, ziel) : false;
 }
-
-// ---------- Fortsetzen ----------
-
-/**
- * Ab drei Monaten vor dem Ende des jüngsten Kalenders entsteht der des Folgejahrs von selbst, wenn es ihn nicht schon
- * gibt; eine Meldung sagt es. Läuft beim Öffnen eines Bereichs, in dem geschrieben werden darf.
- */
-export async function fortsetzen(jetzt: Date = new Date()): Promise<void> {
-  const bereich = arbeitsbereich.zustand.bereich;
-  if (!bereich?.faehigkeiten.schreiben) return;
-  const jahre = await belegteJahre();
-  if (!jahre.size) return;
-  const juengstes = Math.max(...jahre.keys());
-  const k = await kalender.laden(jahre.get(juengstes) as RelPfad);
-  if (!k || heute(jetzt) < fortsetzenAb(k) || jahre.has(k.jahr + 1)) return;
-  const neu = folgejahr(k, jetzt.getTime());
-  if (await anlegen(neu)) melden(T.kalender.fortgesetzt(jahrName(neu)), 'erfolg');
-}
-
-ereignisse.an('bereichGeoeffnet', () => {
-  void fortsetzen();
-});

@@ -19,6 +19,7 @@
  *
  * Der Dienst startet beim ersten Zugriff (`starten` ist wiederholbar und ändert den Zustand erst nach dem Laden).
  */
+import { bilderSeiteLesen, sammlungenLesen, sammlungsBildLesen, type BilderSammlung, type BilderSeite, type BildZweck, type SammlungsBild } from './bildsammlung';
 import { APP_KENNUNG, IST_KENNUNG, wegVon, type Anbindung } from '../ablage/anbindung';
 import { anbindungHolen } from '../ablage/index';
 import type { CodeLauf, EditorKontext } from '../editor/vertrag';
@@ -31,7 +32,8 @@ import type { Satzlauf } from '../pdf/satz';
 import { ANBINDUNG_TEXTE as T } from '../texte/kern';
 import type { VorschauArt } from './vorschau';
 import { angebotAus, angebotErkennt, trefferAus, type DienstTreffer, type KartenAngebot } from './dienstkarten';
-import { istNetzMedientyp, type NetzBild } from './netzbild';
+import { textstelleAus, type Textstelle } from './textstellen';
+import { istNetzMedientyp, type DienstBild, type NetzBild } from './netzbild';
 import { gelesenLesen, type Gelesen } from '../scan/text';
 
 export const CODESANDBOX = 'codesandbox';
@@ -41,10 +43,74 @@ export const PDFSATZ = 'pdfsatz';
 export const HANDSCHRIFT = 'handschrift';
 /** Bilder aus dem Netz für den Browser holen. */
 export const NETZBILD = 'netzbild';
+/** Bilder aus der eigenen Bildersammlung: Karten und Sammlungen fürs Malen. */
+export const BILDARCHIV = 'bildarchiv';
 /** Text gescannter Seiten lesen (Stufe E). */
 export const TEXTERKENNUNG = 'texterkennung';
 /** Schulferien für den Notizkalender (Sync-Dienst: markdowncraft_sync/anbindungen/schulferien.py). */
 export const SCHULFERIEN = 'schulferien';
+/** Buchseiten zum Ausfüllen (Sync-Dienst: markdowncraft_sync/anbindungen/buecherfreunde.py). */
+export const BUECHERFREUNDE = 'buecherfreunde';
+/** Übersetzen über die KiZentrale. */
+export const UEBERSETZEN = 'uebersetzen';
+/** Namen für gemalte Bilder vorschlagen (Sync-Dienst: markdowncraft_sync/anbindungen/bildnamen.py). */
+export const BILDNAMEN = 'bildnamen';
+/** Vorlesen mit den Stimmen der Vertonung. */
+export const VORLESEN = 'vorlesen';
+/** Tonaufnahmen und ihr Text aus der Vertonung (Sync-Dienst: markdowncraft_sync/anbindungen/tonnotizen.py). */
+export const TONNOTIZEN = 'tonnotizen';
+
+/** Ein Modell der KiZentrale, das übersetzen kann. */
+export interface Uebersetzer {
+  id: string;
+  name: string;
+  geladen: boolean;
+  erlaubt: boolean;
+  /** Wofür es besonders taugt: schnell, gruendlich, lange_texte, denken. */
+  eignung: string[];
+}
+
+export interface UebersetzenAuftrag {
+  stuecke: string[];
+  nach: string;
+  von?: string;
+  modell: string;
+  ersatz?: string;
+}
+
+export interface Uebersetzt {
+  stuecke: string[];
+  /** Stücke, deren Übersetzung die Platzhalter nicht behielt; sie stehen wie geschickt da. */
+  unveraendert: number[];
+  /** Das Modell, das übersetzt hat. */
+  modell: string;
+  /** Ausgangssprache, wie das Modell sie erkannt hat. */
+  von?: string;
+  ms: number;
+}
+
+/** Eigene, fremde (selbst angelegte anderer) und eingebaute Stimmen der Vertonung. */
+export type StimmBereich = 'katalog' | 'privat' | 'fremd';
+
+/** Eine Stimme der Vertonung. */
+export interface Stimme {
+  id: string;
+  name: string;
+  bereich: StimmBereich;
+}
+
+export interface SprechAuftrag {
+  text: string;
+  stimme: string;
+  tempo: number;
+  sprache?: string;
+}
+
+/** Eine Zeile des Stroms beim Vorlesen: ein gesprochener Satz, das Ende oder ein Fehler. */
+export type SprechZeile =
+  | { art: 'satz'; nr: number; text: string; von: number; bis: number; dauerMs: number; ton: string }
+  | { art: 'ende'; saetze: number }
+  | { art: 'fehler'; meldung: string };
 
 /** Eine Ferienzeit, wie der Sync-Dienst sie liefert. */
 export interface Ferienzeit {
@@ -104,6 +170,18 @@ export interface AnbindungZustand {
 export type DienstZustand = 'unbekannt' | 'fehlt' | 'getrennt' | 'verbunden';
 
 export type AnbindungLampe = 'gruen' | 'gelb' | 'rot' | 'grau';
+
+/**
+ * Ob eine Anbindung gerade etwas kann: bereit, gesperrt mit Ursache und Grund, oder gar nicht eingerichtet.
+ * Menüs zeigen eine gesperrte Anbindung mit ihrem Grund, statt sie verschwinden zu lassen; nur was fehlt, steht nicht da.
+ */
+export type AnbindungLage =
+  | { art: 'bereit' }
+  | { art: 'fehlt' }
+  | { art: 'gesperrt'; ursache: AnbindungSperre; grund: string };
+
+/** Getrennt: kein Sync-Dienst; stumm: der Dienst dahinter antwortet nicht; abgewiesen: er antwortet, lässt MarkdownCraft aber nicht. */
+export type AnbindungSperre = 'getrennt' | 'stumm' | 'abgewiesen';
 
 export const ANBINDUNG_VORGABEN = {
   /** Abstand der regelmäßigen Abfrage, solange das Fenster sichtbar ist. */
@@ -267,8 +345,23 @@ export class AnbindungenDienst {
     this.abmelden = null;
   }
 
+  /** Adresse der Schnittstelle des Sync-Dienstes; leer ohne Anbindung. */
+  get dienstAdresse(): string {
+    return this.schnittstelle ?? '';
+  }
+
   nach(id: string): AnbindungZustand | undefined {
     return this.liste.find((a) => a.id === id);
+  }
+
+  /** Lage einer Anbindung für Menüs; startet die Abfrage, falls nötig. */
+  lage(id: string): AnbindungLage {
+    void this.starten();
+    const a = this.nach(id);
+    if (this.dienst === 'fehlt' || this.dienst === 'unbekannt' || !a?.eingerichtet) return { art: 'fehlt' };
+    if (this.dienst === 'getrennt') return { art: 'gesperrt', ursache: 'getrennt', grund: T.dienstGetrennt };
+    if (a.bereit) return { art: 'bereit' };
+    return { art: 'gesperrt', ursache: a.erreichbar ? 'abgewiesen' : 'stumm', grund: a.meldung };
   }
 
   /** Code ausführen für den Editor: nur vorhanden, wenn die CodeSandbox bereit ist und Sprachen nennt. */
@@ -513,10 +606,206 @@ export class AnbindungenDienst {
     }
   }
 
+  /** Kann der Dienst jetzt übersetzen (verbunden, Anbindung bereit)? */
+  kannUebersetzen(): boolean {
+    void this.starten();
+    return this.dienst === 'verbunden' && !!this.nach(UEBERSETZEN)?.bereit;
+  }
+
+  /** Kann der Dienst jetzt Namen für Bilder vorschlagen (verbunden, Anbindung bereit)? */
+  kannBildnamen(): boolean {
+    void this.starten();
+    return this.dienst === 'verbunden' && !!this.nach(BILDNAMEN)?.bereit;
+  }
+  /** Vorschläge für den Namen eines Bilds, der treffendste zuerst. */
+  async bildnamenHolen(bild: Blob, sprache: string, texte: DienstFehlerTexte, signal?: AbortSignal): Promise<string[]> {
+    const antwort = await this.aufruf(`${BILDNAMEN}/vorschlagen?${new URLSearchParams({ sprache })}`, { method: 'POST', headers: { 'Content-Type': bild.type }, body: bild }, texte, signal);
+    const roh = (await antwort.json().catch(() => null)) as { namen?: unknown } | null;
+    const namen = Array.isArray(roh?.namen) ? roh.namen.filter((n): n is string => typeof n === 'string' && !!n) : [];
+    if (!namen.length) throw new AnbindungsFehler(texte.unlesbar, antwort.status);
+    return [...new Set(namen)];
+  }
+
+  /** Modelle der KiZentrale, die übersetzen können. */
+  async uebersetzerHolen(texte: DienstFehlerTexte, signal?: AbortSignal): Promise<Uebersetzer[]> {
+    const antwort = await this.aufruf(`${UEBERSETZEN}/modelle`, {}, texte, signal);
+    try {
+      const roh = (await antwort.json()) as unknown;
+      return (Array.isArray(roh) ? roh : []).flatMap((m): Uebersetzer[] =>
+        m && typeof m.id === 'string' && typeof m.name === 'string'
+          ? [{ id: m.id, name: m.name, geladen: m.geladen === true, erlaubt: m.erlaubt === true, eignung: Array.isArray(m.eignung) ? m.eignung.filter((e: unknown) => typeof e === 'string') : [] }]
+          : [],
+      );
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      throw new AnbindungsFehler(texte.unlesbar, antwort.status);
+    }
+  }
+
+  /** Übersetzt Stücke; Platzhalter wie ⟦1⟧ bleiben stehen (Prüfung im Dienst). */
+  async uebersetzen(auftrag: UebersetzenAuftrag, texte: DienstFehlerTexte, signal?: AbortSignal): Promise<Uebersetzt> {
+    const antwort = await this.aufruf(`${UEBERSETZEN}/uebersetzen`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(auftrag) }, texte, signal);
+    try {
+      const roh = (await antwort.json()) as Partial<Uebersetzt>;
+      if (!Array.isArray(roh.stuecke) || roh.stuecke.length !== auftrag.stuecke.length || !roh.stuecke.every((x) => typeof x === 'string')) throw new Error('unlesbar');
+      return {
+        stuecke: roh.stuecke,
+        unveraendert: Array.isArray(roh.unveraendert) ? roh.unveraendert.filter((n) => Number.isInteger(n)) : [],
+        modell: typeof roh.modell === 'string' ? roh.modell : auftrag.modell,
+        von: typeof roh.von === 'string' ? roh.von : undefined,
+        ms: typeof roh.ms === 'number' ? roh.ms : 0,
+      };
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      throw new AnbindungsFehler(texte.unlesbar, antwort.status);
+    }
+  }
+
+  /** Kann der Dienst jetzt vorlesen (verbunden, Anbindung bereit)? */
+  kannVorlesen(): boolean {
+    void this.starten();
+    return this.dienst === 'verbunden' && !!this.nach(VORLESEN)?.bereit;
+  }
+
+  /** Stimmen der Vertonung: Katalog und, wenn freigegeben, private. */
+  async stimmenHolen(texte: DienstFehlerTexte, signal?: AbortSignal): Promise<Stimme[]> {
+    const antwort = await this.aufruf(`${VORLESEN}/stimmen`, {}, texte, signal);
+    try {
+      const roh = (await antwort.json()) as unknown;
+      return (Array.isArray(roh) ? roh : []).flatMap((x): Stimme[] =>
+        x && typeof x.id === 'string' && typeof x.name === 'string' ? [{ id: x.id, name: x.name, bereich: x.bereich === 'privat' || x.bereich === 'fremd' ? x.bereich : 'katalog' }] : [],
+      );
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      throw new AnbindungsFehler(texte.unlesbar, antwort.status);
+    }
+  }
+
+  /**
+   * Liest ein Stück Text vor (höchstens 8000 Zeichen): Satz für Satz, wie die Vertonung spricht. Fehler vor dem ersten
+   * Satz wirft es als `AnbindungsFehler`, danach kommen sie als Zeile `fehler`.
+   */
+  async *vorlesen(auftrag: SprechAuftrag, texte: DienstFehlerTexte, signal?: AbortSignal): AsyncGenerator<SprechZeile> {
+    const antwort = await this.aufruf(`${VORLESEN}/strom`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(auftrag) }, texte, signal);
+    const leser = antwort.body?.getReader();
+    if (!leser) throw new AnbindungsFehler(texte.unlesbar, antwort.status);
+    const dekoder = new TextDecoder();
+    let rest = '';
+    try {
+      for (;;) {
+        const { done, value } = await leser.read();
+        rest += done ? dekoder.decode() : dekoder.decode(value, { stream: true });
+        const zeilen = rest.split('\n');
+        rest = done ? '' : (zeilen.pop() ?? '');
+        for (const z of zeilen) {
+          const zeile = sprechZeile(z);
+          if (zeile) yield zeile;
+        }
+        if (done) return;
+      }
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      yield { art: 'fehler', meldung: texte.keineVerbindung };
+    } finally {
+      leser.releaseLock();
+    }
+  }
+
+  /** Ein kurzer Satz als WAV, zum Anhören einer Stimme. */
+  async stimmProbe(auftrag: SprechAuftrag, texte: DienstFehlerTexte, signal?: AbortSignal): Promise<Blob> {
+    const antwort = await this.aufruf(`${VORLESEN}/probe`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(auftrag) }, texte, signal);
+    try {
+      return await antwort.blob();
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      throw new AnbindungsFehler(texte.keineVerbindung, antwort.status);
+    }
+  }
+
+  /**
+   * Ein Aufruf an eine Anbindung (`weg` unter `/anbindungen/`); eine Antwort mit Fehler wird `AnbindungsFehler` mit dem
+   * Satz des Dienstes, ohne Verbindung mit `keineVerbindung`.
+   */
+  private async aufruf(weg: string, init: RequestInit, texte: DienstFehlerTexte, signal?: AbortSignal): Promise<Response> {
+    await this.starten();
+    if (!this.schnittstelle) throw new AnbindungsFehler(texte.keineVerbindung, null);
+    const nummer = this.anbindungNummer;
+    let antwort: Response;
+    try {
+      antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${weg}`, { ...init, signal });
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+      this.getrenntWennGilt(nummer);
+      throw new AnbindungsFehler(texte.keineVerbindung, null);
+    }
+    if (!antwort.ok) {
+      if ([403, 404, 503].includes(antwort.status)) void this.aktualisieren();
+      throw new AnbindungsFehler(await this.meldungAus(antwort, texte.dienstFehler, texte.keineVerbindung), antwort.status);
+    }
+    return antwort;
+  }
+
+  /** Ein Aufruf an Bildarchiv, gelesen mit `lesen`. */
+  private async ausImagevault<X>(weg: string, lesen: (antwort: Response) => Promise<X | null>, texte: DienstFehlerTexte, init: RequestInit = {}, signal?: AbortSignal): Promise<X> {
+    const antwort = await this.aufruf(`${BILDARCHIV}/${weg}`, init, texte, signal);
+    let wert: X | null = null;
+    try {
+      wert = await lesen(antwort);
+    } catch (fehler) {
+      if (istAbbruch(fehler) || signal?.aborted) throw fehler;
+    }
+    if (wert === null) throw new AnbindungsFehler(texte.unlesbar, antwort.status);
+    return wert;
+  }
+  /** Die offenen Sammlungen in Bildarchiv, die eigene zuerst. */
+  sammlungenHolen(texte: DienstFehlerTexte, signal?: AbortSignal): Promise<BilderSammlung[]> {
+    return this.ausImagevault('sammlungen', async (a) => sammlungenLesen(await a.json()), texte, {}, signal);
+  }
+  /** Bilder einer Sammlung, ohne Namen aus allen; mit Suchwort die passendsten zuerst. */
+  sammlungsBilder(sammlung: string, suche: string, seite: number, texte: DienstFehlerTexte, signal?: AbortSignal): Promise<BilderSeite> {
+    const abfrage = new URLSearchParams({ sammlung, q: suche, seite: String(seite) });
+    return this.ausImagevault(`bilder?${abfrage}`, async (a) => bilderSeiteLesen(await a.json()), texte, {}, signal);
+  }
+  /** Ein Bild in voller Größe. */
+  sammlungsBildHolen(id: string, zweck: BildZweck, texte: DienstFehlerTexte): Promise<Blob> {
+    return this.ausImagevault(`original/${encodeURIComponent(id)}?zweck=${zweck}`, (a) => a.blob(), texte);
+  }
+  /** Legt ein Bild in die eigene Sammlung; `eigenes` ordnet es als eigenes, frei nutzbares Bild ein. */
+  inSammlungLegen(datei: File, eigenes: boolean, texte: DienstFehlerTexte): Promise<SammlungsBild> {
+    const abfrage = new URLSearchParams({ name: datei.name.slice(-120), eigenes: String(eigenes) });
+    return this.ausImagevault(`ablegen?${abfrage}`, async (a) => sammlungsBildLesen(await a.json()), texte, { method: 'POST', headers: { 'Content-Type': datei.type }, body: datei });
+  }
+
+  /** Kann der Dienst jetzt Tonnotizen liefern und annehmen (verbunden, Anbindung bereit)? */
+  kannTonnotizen(): boolean {
+    void this.starten();
+    return this.dienst === 'verbunden' && !!this.nach(TONNOTIZEN)?.bereit;
+  }
+
+  /** Ein Aufruf der Tonnotizen (`weg` unter `/anbindungen/tonnotizen/`); wirft `AnbindungsFehler` mit dem Satz des Dienstes. */
+  tonnotizen(weg: string, init: RequestInit, texte: DienstFehlerTexte, signal?: AbortSignal): Promise<Response> {
+    return this.aufruf(`${TONNOTIZEN}/${weg}`, init, texte, signal);
+  }
+
+  /** Adresse des Tons einer Notiz für den Spieler. */
+  tonnotizTon(id: string): string {
+    return `${this.dienstAdresse}/anbindungen/${TONNOTIZEN}/notiz/${encodeURIComponent(id)}/ton`;
+  }
+
   /** Kann der Dienst jetzt Schulferien holen (verbunden, Anbindung bereit)? */
   kannSchulferien(): boolean {
     void this.starten();
     return this.dienst === 'verbunden' && !!this.nach(SCHULFERIEN)?.bereit;
+  }
+
+  /** Bild einer Buchseite in einer der Breiten, die BücherFreunde liefert. */
+  async buchseiteHolen(buch: number, seite: number, breite: number, texte: DienstFehlerTexte): Promise<Blob> {
+    const antwort = await this.aufruf(`${BUECHERFREUNDE}/seite/${buch}/${seite}?breite=${breite}`, {}, texte);
+    try {
+      return await antwort.blob();
+    } catch {
+      throw new AnbindungsFehler(texte.keineVerbindung, antwort.status);
+    }
   }
 
   /** Schulferien eines Bundeslands im Zeitraum; wirft `AnbindungsFehler` mit der Meldung des Dienstes. */
@@ -581,12 +870,52 @@ export class AnbindungenDienst {
     return this.dienst === 'verbunden' && !!a?.bereit && !!a.karten;
   }
 
+  /** Sind die Markierungen aus BücherFreunde jetzt erreichbar? */
+  kannTextstellen(): boolean {
+    void this.starten();
+    return this.dienst === 'verbunden' && !!this.nach(BUECHERFREUNDE)?.bereit;
+  }
+
+  /** Kann der Dienst das Bild unter dieser Adresse jetzt in voller Größe liefern? */
+  kannDienstbild(adresse: string): boolean {
+    void this.starten();
+    const a = this.dienst === 'verbunden' ? this.dienstkarteFuer(adresse) : undefined;
+    return !!a?.bereit && a.karten?.bilder === true;
+  }
+
+  /** Holt ein Bild eines eigenen Dienstes in voller Größe; wirft `AnbindungsFehler` mit der Meldung des Dienstes. */
+  async dienstbildHolen(adresse: string): Promise<DienstBild> {
+    const anbindung = this.dienstkarteFuer(adresse);
+    if (!anbindung) throw new AnbindungsFehler(T.karten.keineVerbindung, null);
+    const antwort = await this.kartenAbruf(`${encodeURIComponent(anbindung.id)}/original`, undefined, true, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adresse }),
+    });
+    const medientyp = (antwort.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
+    if (medientyp !== 'image/svg+xml' && !istNetzMedientyp(medientyp)) throw new AnbindungsFehler(T.netzbild.unlesbar, antwort.status);
+    try {
+      return { daten: new Uint8Array(await antwort.arrayBuffer()), medientyp };
+    } catch {
+      throw new AnbindungsFehler(T.karten.keineVerbindung, antwort.status);
+    }
+  }
+
+  /** Markierungen in BücherFreunde, ohne Suchwort die neuesten; wirft wie `kartenSuchen`. */
+  async textstellenSuchen(text: string, signal?: AbortSignal): Promise<Textstelle[]> {
+    return this.listeLesen(await this.kartenAbruf(`${BUECHERFREUNDE}/textstellen?q=${encodeURIComponent(text)}`, signal), textstelleAus, signal);
+  }
+
   /** Sucht in einem eigenen Dienst; wirft `AnbindungsFehler` mit der Meldung des Dienstes, bei Abbruch den AbortError. */
   async kartenSuchen(id: string, text: string, signal?: AbortSignal): Promise<DienstTreffer[]> {
-    const antwort = await this.kartenAbruf(`${encodeURIComponent(id)}/suche?q=${encodeURIComponent(text)}`, signal);
+    return this.listeLesen(await this.kartenAbruf(`${encodeURIComponent(id)}/suche?q=${encodeURIComponent(text)}`, signal), trefferAus, signal);
+  }
+
+  /** Liest eine Liste und lässt weg, was sich nicht lesen lässt. */
+  private async listeLesen<E>(antwort: Response, lesen: (roh: unknown) => E | null, signal?: AbortSignal): Promise<E[]> {
     try {
-      const roh = (await antwort.json()) as unknown[];
-      return Array.isArray(roh) ? roh.map(trefferAus).filter((t): t is DienstTreffer => t !== null) : [];
+      const roh = (await antwort.json()) as unknown;
+      return Array.isArray(roh) ? roh.map(lesen).filter((e) => e !== null) : [];
     } catch (fehler) {
       if (istAbbruch(fehler) || signal?.aborted) throw fehler;
       throw new AnbindungsFehler(T.karten.unlesbar, antwort.status);
@@ -603,13 +932,13 @@ export class AnbindungenDienst {
   }
 
   /** Abruf eines Kartenwegs; `zustandNachFehler`: bei Ablehnung den Zustand aller Anbindungen neu lesen. */
-  private async kartenAbruf(weg: string, signal?: AbortSignal, zustandNachFehler = true): Promise<Response> {
+  private async kartenAbruf(weg: string, signal?: AbortSignal, zustandNachFehler = true, anfrage: RequestInit = {}): Promise<Response> {
     await this.starten();
     if (!this.schnittstelle) throw new AnbindungsFehler(T.karten.keineVerbindung, null);
     const nummer = this.anbindungNummer;
     let antwort: Response;
     try {
-      antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${weg}`, { signal });
+      antwort = await this.abrufen(`${this.schnittstelle}/anbindungen/${weg}`, { ...anfrage, signal });
     } catch (fehler) {
       if (istAbbruch(fehler) || signal?.aborted) throw fehler;
       this.getrenntWennGilt(nummer);
@@ -745,3 +1074,23 @@ export class AnbindungenDienst {
 
 /** Die Anbindungen der App. */
 export const anbindungen = new AnbindungenDienst();
+
+/** Eine Zeile des Stroms der Vertonung, geprüft; null bei Unlesbarem. */
+export function sprechZeile(zeile: string): SprechZeile | null {
+  if (!zeile.trim()) return null;
+  let roh: Record<string, unknown>;
+  try {
+    roh = JSON.parse(zeile) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const zahl = (w: unknown) => (typeof w === 'number' && Number.isFinite(w) ? w : null);
+  if (roh.art === 'satz') {
+    const nr = zahl(roh.nr), von = zahl(roh.von_zeichen), bis = zahl(roh.bis_zeichen);
+    if (nr === null || von === null || bis === null || typeof roh.ton !== 'string' || typeof roh.text !== 'string') return null;
+    return { art: 'satz', nr, text: roh.text, von, bis, dauerMs: zahl(roh.dauer_ms) ?? 0, ton: roh.ton };
+  }
+  if (roh.art === 'ende') return { art: 'ende', saetze: zahl(roh.saetze) ?? 0 };
+  if (roh.art === 'fehler') return { art: 'fehler', meldung: typeof roh.meldung === 'string' ? roh.meldung : '' };
+  return null;
+}

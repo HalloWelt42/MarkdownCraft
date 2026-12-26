@@ -1,5 +1,5 @@
 {
-  "stand": "2026-12-12T21:38:31.951Z",
+  "stand": "2026-12-24T00:58:33.592Z",
   "bilder": [
     {
       "kennung": "abschnitt-eingeklappt",
@@ -15,7 +15,7 @@
         "breite": 1714,
         "hoehe": 566
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "begriffe-seite",
@@ -24,14 +24,14 @@
       "hell": {
         "datei": "begriffe-seite-hell.png",
         "breite": 1730,
-        "hoehe": 716
+        "hoehe": 780
       },
       "dunkel": {
         "datei": "begriffe-seite-dunkel.png",
         "breite": 1730,
-        "hoehe": 716
+        "hoehe": 780
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "bereich-wechseln",
@@ -51,7 +51,7 @@
     },
     {
       "kennung": "bild-auswahl",
-      "beschreibung": "ausgewähltes Bild mit Leiste darüber und Griffen an beiden Seiten",
+      "beschreibung": "ausgewähltes Bild mit Leiste darüber und Griffen in den Ecken",
       "dichte": 2,
       "hell": {
         "datei": "bild-auswahl-hell.png",
@@ -63,7 +63,7 @@
         "breite": 1030,
         "hoehe": 734
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "blasenmenue",
@@ -79,7 +79,7 @@
         "breite": 1828,
         "hoehe": 214
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "blockmenue",
@@ -88,14 +88,14 @@
       "hell": {
         "datei": "blockmenue-hell.png",
         "breite": 1816,
-        "hoehe": 696
+        "hoehe": 780
       },
       "dunkel": {
         "datei": "blockmenue-dunkel.png",
         "breite": 1816,
-        "hoehe": 696
+        "hoehe": 780
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "darstellung-fenster",
@@ -104,14 +104,14 @@
       "hell": {
         "datei": "darstellung-fenster-hell.png",
         "breite": 1324,
-        "hoehe": 1334
+        "hoehe": 1486
       },
       "dunkel": {
         "datei": "darstellung-fenster-dunkel.png",
         "breite": 1324,
-        "hoehe": 1334
+        "hoehe": 1486
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "einbetten-knopf",
@@ -119,15 +119,15 @@
       "dichte": 2,
       "hell": {
         "datei": "einbetten-knopf-hell.png",
-        "breite": 1236,
-        "hoehe": 130
+        "breite": 1708,
+        "hoehe": 128
       },
       "dunkel": {
         "datei": "einbetten-knopf-dunkel.png",
-        "breite": 1236,
-        "hoehe": 130
+        "breite": 1708,
+        "hoehe": 128
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "einstellungen-editor",
@@ -143,7 +143,7 @@
         "breite": 1768,
         "hoehe": 1438
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "farbpalette",
@@ -151,15 +151,15 @@
       "dichte": 2,
       "hell": {
         "datei": "farbpalette-hell.png",
-        "breite": 1076,
+        "breite": 1148,
         "hoehe": 620
       },
       "dunkel": {
         "datei": "farbpalette-dunkel.png",
-        "breite": 1076,
+        "breite": 1148,
         "hoehe": 620
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "formel-werkstatt",
@@ -175,7 +175,7 @@
         "breite": 2448,
         "hoehe": 1500
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "formel-werkstatt-tablet",
@@ -191,7 +191,7 @@
         "breite": 1640,
         "hoehe": 2360
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "hilfe-seitenleiste",
@@ -207,7 +207,7 @@
         "breite": 596,
         "hoehe": 236
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "hilfe-suche",
@@ -223,7 +223,7 @@
         "breite": 584,
         "hoehe": 1040
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "hinweisbox-typ",
@@ -232,18 +232,18 @@
       "hell": {
         "datei": "hinweisbox-typ-hell.png",
         "breite": 1698,
-        "hoehe": 802
+        "hoehe": 816
       },
       "dunkel": {
         "datei": "hinweisbox-typ-dunkel.png",
         "breite": 1698,
-        "hoehe": 802
+        "hoehe": 816
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "konflikt",
-      "beschreibung": "Dialog \"Die Datei wurde außerhalb geändert\" mit beiden Fassungen und den Knöpfen Meine behalten, Datei übernehmen, Später",
+      "beschreibung": "Dialog \"Die Datei wurde außerhalb geändert\" mit beiden Versionen und den Knöpfen Meine behalten, Datei übernehmen, Später",
       "dichte": 2,
       "hell": {
         "datei": "konflikt-hell.png",
@@ -255,7 +255,7 @@
         "breite": 1768,
         "hoehe": 1180
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "kuerzel-liste",
@@ -271,7 +271,7 @@
         "breite": 1768,
         "hoehe": 1438
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "papierkorb-rueckfrage",
@@ -287,7 +287,7 @@
         "breite": 1224,
         "hoehe": 688
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "schnellsuche",
@@ -296,14 +296,14 @@
       "hell": {
         "datei": "schnellsuche-hell.png",
         "breite": 1360,
-        "hoehe": 726
+        "hoehe": 764
       },
       "dunkel": {
         "datei": "schnellsuche-dunkel.png",
         "breite": 1360,
-        "hoehe": 726
+        "hoehe": 764
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "seitenbaum-ziehen",
@@ -319,7 +319,7 @@
         "breite": 584,
         "hoehe": 580
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "skizze-vollbild",
@@ -335,7 +335,7 @@
         "breite": 2560,
         "hoehe": 1600
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "slash-menue",
@@ -351,7 +351,7 @@
         "breite": 1730,
         "hoehe": 658
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "spalten-leiste",
@@ -367,7 +367,7 @@
         "breite": 1682,
         "hoehe": 258
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "speichern-unter",
@@ -383,7 +383,7 @@
         "breite": 1920,
         "hoehe": 526
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "startseite",
@@ -403,19 +403,19 @@
     },
     {
       "kennung": "status-feld",
-      "beschreibung": "Status-Plakette mit geöffnetem Feld für Text und Farbe",
+      "beschreibung": "Status-Marke mit geöffnetem Feld für Text und Farbe",
       "dichte": 2,
       "hell": {
         "datei": "status-feld-hell.png",
-        "breite": 688,
+        "breite": 686,
         "hoehe": 292
       },
       "dunkel": {
         "datei": "status-feld-dunkel.png",
-        "breite": 688,
+        "breite": 686,
         "hoehe": 292
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "suchen-ersetzen",
@@ -431,7 +431,7 @@
         "breite": 1224,
         "hoehe": 166
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "tabelle-griffe",
@@ -440,14 +440,14 @@
       "hell": {
         "datei": "tabelle-griffe-hell.png",
         "breite": 1714,
-        "hoehe": 1080
+        "hoehe": 1242
       },
       "dunkel": {
         "datei": "tabelle-griffe-dunkel.png",
         "breite": 1714,
-        "hoehe": 1080
+        "hoehe": 1242
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "tablet-blockgriff",
@@ -455,15 +455,15 @@
       "dichte": 2,
       "hell": {
         "datei": "tablet-blockgriff-hell.png",
-        "breite": 1522,
-        "hoehe": 944
+        "breite": 1502,
+        "hoehe": 1056
       },
       "dunkel": {
         "datei": "tablet-blockgriff-dunkel.png",
-        "breite": 1522,
-        "hoehe": 944
+        "breite": 1502,
+        "hoehe": 1056
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "tablet-quer-hoch",
@@ -479,7 +479,7 @@
         "breite": 4072,
         "hoehe": 2364
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "telefon-langes-druecken",
@@ -495,11 +495,11 @@
         "breite": 780,
         "hoehe": 1688
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "verschieben-dialog",
-      "beschreibung": "Dialog \"Verschieben\" mit Suche, Baum, \"Oberste Ebene\" und Folgenvorschau",
+      "beschreibung": "Dialog \"Verschieben\" mit Suche, Baum, \"Oberste Ebene\" und Vorschau, was mitkommt",
       "dichte": 2,
       "hell": {
         "datei": "verschieben-dialog-hell.png",
@@ -511,7 +511,7 @@
         "breite": 952,
         "hoehe": 1346
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "vorschaukarte",
@@ -520,14 +520,14 @@
       "hell": {
         "datei": "vorschaukarte-hell.png",
         "breite": 1934,
-        "hoehe": 474
+        "hoehe": 446
       },
       "dunkel": {
         "datei": "vorschaukarte-dunkel.png",
         "breite": 1934,
-        "hoehe": 474
+        "hoehe": 446
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "werkzeugleiste",
@@ -543,7 +543,7 @@
         "breite": 1966,
         "hoehe": 632
       },
-      "stand": "2026-12-02T22:57:34.640Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     },
     {
       "kennung": "zeichnung-vollbild",
@@ -559,7 +559,7 @@
         "breite": 2560,
         "hoehe": 1536
       },
-      "stand": "2026-12-02T19:51:16.139Z"
+      "stand": "2026-12-24T00:58:33.592Z"
     }
   ]
 }

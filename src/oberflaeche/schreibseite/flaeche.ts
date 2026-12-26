@@ -35,14 +35,21 @@
  * Radierer, Lasso und das Wählen einer Form wirken nur auf der offenen Seite: Was sie treffen, muss die Seite
  * berühren, und auf dem Tisch daneben (auch dem Bereich der nächsten Seite unter ihr, den der Beschnitt verbirgt) tun sie
  * nichts und zeigen dort auch keinen Radiererkreis und kein Lasso.
+ *
+ * Buchseite (`handschrift/buchseite.ts`): Das Papier ist das Bild der Seite, die Tinte trägt immer die Farben
+ * des Schemas Hell. Die Fläche zeigt die ganze Seite oder so groß wie möglich eine Kachel (`kachelZeigen`). Hat diese
+ * einen Zettel, liegt er über der Seite: Was dort entsteht, gehört auf ihn, was unter ihm auf der Seite steht, ist weder
+ * zu sehen noch zu treffen (`zuSehen`).
  */
 import {
   aufSeiteGehalten, auswahlRahmen, einfuegeVersatz, formenImLasso, formenStaerkePaare, formenUmfaerbenPaare, formenVerschiebenPaare, formKopien,
   gewaehlteFormen, gewaehlteStriche, imLassoGewaehlt, kopien, staerkePaare, umfaerbenPaare, verschiebenPaare,
 } from '../../handschrift/auswahl';
+import { sichtRahmen, zugeordnet, zuSehen, type Bereich, type Ding, type Kachel } from '../../handschrift/buchseite';
 import { Gesten, type Absichten, type Zeiger } from '../../handschrift/eingabe/gesten';
 import { punktAus, strichAbschliessen, strichBeginnen, zeigerAnbinden, type LaufenderStrich, type ZeigerBruecke } from '../../handschrift/eingabe/zeiger';
-import { aufMarke, endLagen, lageAuf, punktAuf, schnittLagen, streckenVereint, type Anlage, type Strecke } from '../../handschrift/zeichenhilfe';
+import { aufMarke, endLagen, lageAuf, punktAuf, schnittLagen, streckenVereint, type Anlage, type HilfeLage, type Strecke } from '../../handschrift/zeichenhilfe';
+import { Nebenverlauf, type Nebenschritt } from '../../handschrift/nebenverlauf';
 import { MM } from '../../handschrift/papier/katalog';
 import { formErkennen } from '../../handschrift/formen/erkennen';
 import { formTrifft, linienzuege } from '../../handschrift/formen/geometrie';
@@ -52,13 +59,13 @@ import { massAusweichen, massNachbarnAusweichen } from '../../handschrift/formen
 import { radiererTrifft, sichtbareBreite } from '../../handschrift/geometrie';
 import { farbName, rahmenVon, STRICHARTEN, type Blatt, type Gefuehl, type Papier, type Punkt, type Rahmen, type Strich, type StrichArt } from '../../handschrift/modell';
 import {
-  befehlBuendel, befehlEntfernen, befehlErsetzen, befehlFormenEntfernen, befehlFormenErsetzen, befehlFormenHinzu, befehlHinzu, befehlPapier,
+  befehlBuendel, befehlEntfernen, befehlErsetzen, befehlFormenEntfernen, befehlFormenErsetzen, befehlFormenHinzu, befehlHinzu, befehlKacheln, befehlPapier,
   befehlSeiteAnfuegen, befehlSeitenBis, Verlauf, type Befehl,
 } from '../../handschrift/verlauf';
 import { amRechtenRand, aufSeite, hoeheAllerSeiten, punktAufSeite, seiteAnfuegbar, seiteBegrenzt, seitenHoehe, seitenRahmen, seitenZahl } from '../../handschrift/seiten';
 import { formRahmen } from '../../handschrift/formen/geometrie';
 import { zeilenRaster } from '../../handschrift/papier/papier';
-import { APP_VARIABLEN, blattPapierSvg, sorteDunkel, tintenVariablen } from '../../handschrift/papier/zeichnung';
+import { APP_VARIABLEN, blattPapierSvg, sorteDunkel, tintenVariablen, type TintenSchema } from '../../handschrift/papier/zeichnung';
 import { VORGABEN } from '../../handschrift/vorgaben';
 import { ablageInhalt, zwischenablage } from '../../handschrift/zwischenablage';
 import type { NeuGeladenAnlass } from '../../kern/vertrag';
@@ -71,6 +78,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const A = VORGABEN.ansicht;
 const L = VORGABEN.lasso;
 const FV = VORGABEN.formen;
+const BV = VORGABEN.buchseite;
 
 export type Werkzeug = StrichArt | 'radierer' | 'lasso' | 'formen';
 
@@ -117,6 +125,8 @@ export interface FlaechenRueckmeldung {
   form?(wahl: { form: Form; rahmen: Rahmen; verbunden: boolean } | null): void;
   /** Ein Strich mit dem gewählten Stift ist fertig ("zuletzt benutzt"). */
   gezeichnet?(art: StrichArt): void;
+  /** Doppeltippen mit dem Stift: wechselt zum Radierer und zurück; false, wenn es abgeschaltet ist. */
+  radiererWechsel?(): boolean;
   /** Ein Finger drückt lange auf einen Strich (Farbe vom Blatt): true, wenn seine Farbe übernommen wurde. */
   vomBlatt?(strich: Strich): boolean;
   /**
@@ -124,6 +134,8 @@ export interface FlaechenRueckmeldung {
    * liegen am Rand des Buchs), null ohne eigenes Papier.
    */
   papierLage?(rahmen: Rahmen | null): void;
+  /** Buchseite: wie viel größer als in der Ansicht der ganzen Seite sie steht, und die offene Kachel in Pixeln der Fläche. */
+  buchAnsicht?(sicht: { fach: number; kachel: Rahmen | null }): void;
 }
 
 /** Freier Rand um eigenes Papier in Pixeln der Fläche (der Tisch, auf dem das Buch liegt). */
@@ -172,7 +184,14 @@ function vereinen<T>(neu: Strecke, kandidaten: readonly T[], strecke: (x: T) => 
  * Lineal oder Geodreieck über der Fläche (`zeichenhilfe.svelte.ts`): Finger und Maus bewegen es, ein Strich,
  * der an einer Kante beginnt, läuft an ihr entlang. Orte in CSS-Pixeln der Fläche.
  */
+/** Meldet eine Änderung an Lage oder Sichtbarkeit der Hilfe; `buendel` fasst kurze Folgen zusammen. */
+export type HilfeAenderung = (vorher: HilfeLage | null, nachher: HilfeLage | null, buendel?: string) => void;
+
 export interface HilfeZugang {
+  /** Wer die Änderungen bekommt; null meldet ab, aber nur, wenn `wer` gerade angemeldet ist. */
+  beobachten(wer: object, melden: HilfeAenderung | null): void;
+  /** Setzt die Lage aus dem Rückgängig-Stapel, ohne es als neue Änderung zu melden. */
+  lageSetzen(lage: HilfeLage | null): void;
   greifen(id: number, p: { x: number; y: number }): boolean;
   weiter(id: number, p: { x: number; y: number }): void;
   los(id: number): void;
@@ -210,10 +229,23 @@ export function einpassMassstab(flaecheBreite: number, bildschirm: { width: numb
   return Math.min(sichtbar / breite, A.einpassenHoechstens);
 }
 
+/** Zettel einer Kachel wie im Entwurf: Schatten, heller Grund, Karo (im dunklen Modus wie die Buchseite gedämpft). */
+function zettelSvg(z: Bereich | undefined): string {
+  if (!z) return '';
+  const karo = BV.zettelKaro;
+  let linien = '';
+  for (let x = z.x + karo; x < z.x + z.w; x += karo) linien += `M${x} ${z.y}v${z.h}`;
+  for (let y = z.y + karo; y < z.y + z.h; y += karo) linien += `M${z.x} ${y}h${z.w}`;
+  const flaeche = (dx: number, dy: number, stil: string) => `<rect x="${z.x + dx}" y="${z.y + dy}" width="${z.w}" height="${z.h}" rx="3" style="${stil}"/>`;
+  return `${flaeche(3, 5, 'fill:#000;opacity:.16')}${flaeche(0, 0, 'fill:light-dark(#fffdf2, #e0dfd5)')}<path d="${linien}" style="fill:none;stroke:light-dark(#c9dbe6, #b1c1ca);stroke-width:.8"/>`;
+}
+
 let instanzen = 0;
 
 export class Schreibflaeche implements Absichten {
   readonly verlauf = new Verlauf();
+  /** Lineal, Geodreieck und Einträge im Kalender lassen sich mit derselben Taste zurücknehmen wie Striche. */
+  readonly nebenVerlauf = new Nebenverlauf();
   readonly gesten: Gesten;
   blatt: Blatt;
   wahl: Wahl;
@@ -234,14 +266,18 @@ export class Schreibflaeche implements Absichten {
   private haelfteSicht: 'links' | 'rechts' | null = null;
   /** Ebene über dem Blatt in Blattpixeln (bewegt sich mit Zoom und Rollen), etwa getippte Einträge. */
   private ebeneEl: HTMLElement | null = null;
+  /** Offene Kachel einer Buchseite; null zeigt die ganze Seite. */
+  private kachelId: string | null = null;
+  /** Bild der Buchseite; liegt als eigene Schicht unter Zettel und Tinte. */
+  private readonly buchEl: HTMLDivElement | null = null;
   /** Offene Seite des Blatts (0 die erste). */
   private seiteIndex = 0;
   private readonly seiteEl: HTMLDivElement;
   private readonly welt: HTMLDivElement;
   private readonly blattEl: HTMLDivElement;
   private readonly fertig: SVGSVGElement;
-  /** Gilt für das Papier gerade die Tinte des Schemas Dunkel (`tintenFarbenSetzen`)? */
-  private dunklesPapier = false;
+  /** Schema, dessen Tinte das Papier gerade braucht (`tintenFarbenSetzen`); null: das der App. */
+  private tintenSchema: TintenSchema | null = null;
   private readonly papierEl: SVGGElement;
   private readonly live: SVGSVGElement;
   private readonly hilfe: SVGSVGElement;
@@ -253,7 +289,37 @@ export class Schreibflaeche implements Absichten {
   private bruecke: ZeigerBruecke | null = null;
   private laufend: LaufenderStrich | null = null;
   /** Lineal oder Geodreieck. */
-  zeichenhilfe: HilfeZugang | null = null;
+  private hilfeZugang: HilfeZugang | null = null;
+
+  get zeichenhilfe(): HilfeZugang | null {
+    return this.hilfeZugang;
+  }
+
+  set zeichenhilfe(h: HilfeZugang | null) {
+    if (h === this.hilfeZugang) return;
+    this.hilfeZugang?.beobachten(this, null);
+    this.hilfeZugang = h;
+    h?.beobachten(this, (vorher, nachher, buendel) => this.hilfeGeaendert(vorher, nachher, buendel));
+  }
+
+  /** Rückgängig hat etwas zurückzunehmen, im Blatt oder bei Lineal und Geodreieck. */
+  get kannRueckgaengig(): boolean {
+    return this.verlauf.kannRueckgaengig || this.nebenVerlauf.kannRueckgaengig;
+  }
+
+  get kannWiederholen(): boolean {
+    return this.verlauf.kannWiederholen || this.nebenVerlauf.kannWiederholen;
+  }
+
+  /** Ein Schritt neben dem Blatt, der sich mit Rückgängig zurücknehmen lässt (Kalender, Lineal). */
+  nebenSchritt(schritt: Nebenschritt): void {
+    this.nebenVerlauf.merken(schritt, this.verlauf.tiefe);
+    this.melde.zustand();
+  }
+
+  private hilfeGeaendert(vorher: HilfeLage | null, nachher: HilfeLage | null, buendel?: string): void {
+    this.nebenSchritt({ zurueck: () => this.hilfeZugang?.lageSetzen(vorher), tun: () => this.hilfeZugang?.lageSetzen(nachher), buendel });
+  }
   /** Linie, die gerade an einer Kante der Hilfe entsteht; fest wird sie erst beim Absetzen. */
   private linealZug: LinealZug | null = null;
   /** Der laufende Strich wird beim Halten zur Form (`haltbar`) bzw. beim Absetzen begradigt (Werkzeug Formen). */
@@ -284,6 +350,7 @@ export class Schreibflaeche implements Absichten {
     private readonly melde: FlaechenRueckmeldung,
     einstellung: { lesen: boolean; mausZeichnet: boolean; blaettern?: boolean },
   ) {
+    this.verlauf.nachNeuemSchritt = () => this.nebenVerlauf.vorVerwerfen();
     this.blatt = blatt;
     this.wahl = wahl;
     this.gesten = new Gesten(this, einstellung);
@@ -304,6 +371,12 @@ export class Schreibflaeche implements Absichten {
     this.radiererEl = el.querySelector('.sf-radierer') as SVGCircleElement;
     this.lassoEl = el.querySelector('.sf-lasso') as SVGPathElement;
     this.auswahlEl = el.querySelector('.sf-auswahl') as SVGRectElement;
+    if (blatt.buch) {
+      this.buchEl = document.createElement('div');
+      this.buchEl.className = 'sf-buch';
+      this.blattEl.prepend(this.buchEl);
+      this.blattEl.classList.add('sf-mit-buch');
+    }
     this.formen = new FormBedienung(this.formGastgeber(), this.hilfe);
     const vorne = el.querySelector('.sf-vorne') as HTMLCanvasElement;
     if (kachelnMoeglich()) {
@@ -322,6 +395,7 @@ export class Schreibflaeche implements Absichten {
   }
 
   zerstoeren(): void {
+    this.zeichenhilfe = null;
     this.haltenAus();
     cancelAnimationFrame(this.bildAngefordert);
     cancelAnimationFrame(this.ausrollenBild);
@@ -339,19 +413,19 @@ export class Schreibflaeche implements Absichten {
 
   /** Das Farbschema hat gewechselt (Kacheln in den neuen Farben). */
   farbenNeu(): void {
-    this.tinte.farbenNeu(this.dunklesPapier);
+    this.tinte.farbenNeu(this.tintenSchema);
   }
 
-  /** Auf dunklem Papier schreibt die Tinte in den Farben des Schemas Dunkel (SVG über Variablen, Kacheln neu). */
+  /** Auf dunklem Papier schreibt die Tinte in den Farben des Schemas Dunkel, im Buch in denen von Hell (SVG über Variablen, Kacheln neu). */
   private tintenFarbenSetzen(): void {
-    const dunkel = sorteDunkel(this.blatt.papier.sorte);
-    if (dunkel === this.dunklesPapier) return;
-    this.dunklesPapier = dunkel;
-    for (const [name, wert] of tintenVariablen()) {
-      if (dunkel) this.blattEl.style.setProperty(name, wert);
+    const schema: TintenSchema | null = this.blatt.buch ? 'hell' : sorteDunkel(this.blatt.papier.sorte) ? 'dunkel' : null;
+    if (schema === this.tintenSchema) return;
+    this.tintenSchema = schema;
+    for (const [name, wert] of tintenVariablen(schema ?? 'hell')) {
+      if (schema) this.blattEl.style.setProperty(name, wert);
       else this.blattEl.style.removeProperty(name);
     }
-    this.tinte.farbenNeu(dunkel);
+    this.tinte.farbenNeu(schema);
   }
 
   // ---------- Blatt und Darstellung ----------
@@ -366,6 +440,7 @@ export class Schreibflaeche implements Absichten {
     if (anlass === 'verworfen') this.verlauf.zurSpeichermarke(blatt);
     else this.verlauf.anpassen(blatt);
     this.formen.pruefen();
+    this.kachelPruefen();
     this.alles();
     this.klemmen();
     this.anwenden();
@@ -413,7 +488,10 @@ export class Schreibflaeche implements Absichten {
 
   /** Offene Seite in Blattpixeln. */
   private seiteR(): Rahmen {
-    return seitenRahmen(this.blatt, this.seiteIndex);
+    const buch = this.blatt.buch;
+    if (!buch) return seitenRahmen(this.blatt, this.seiteIndex);
+    const kachel = this.kachel;
+    return { x0: 0, y0: 0, x1: this.blatt.breite, y1: Math.max(buch.hoehe, kachel?.zettel ? sichtRahmen(kachel).y1 : 0) };
   }
 
   /** Offene Seite (0 die erste) und Anzahl der Seiten. */
@@ -435,7 +513,8 @@ export class Schreibflaeche implements Absichten {
     this.blattEl.style.clipPath = `inset(${s.y0}px 0 ${Math.max(0, h - s.y1)}px 0)`;
     this.seiteEl.style.top = `${s.y0}px`;
     this.seiteEl.style.width = `${s.x1 - s.x0}px`;
-    this.seiteEl.style.height = `${s.y1 - s.y0}px`;
+    this.seiteEl.style.height = `${this.blatt.buch?.hoehe ?? s.y1 - s.y0}px`;
+    if (this.buchEl) this.buchEl.style.height = `${this.blatt.buch?.hoehe ?? 0}px`;
     this.el.dataset.seite = String(this.seiteIndex + 1);
     this.el.dataset.seiten = String(this.seiten);
     this.blattEl.classList.toggle('sf-fest', this.blatt.fest);
@@ -447,7 +526,9 @@ export class Schreibflaeche implements Absichten {
     }
     // Linien bleiben bei jedem Zoom einen Bildschirmpixel stark (sonst verschwimmen sie klein gezoomt).
     const staerke = Math.round((1 / this.ansicht.z) * 100) / 100;
-    this.papierEl.innerHTML = this.papierEigen
+    this.papierEl.innerHTML = this.blatt.buch
+      ? zettelSvg(this.kachel?.zettel)
+      : this.papierEigen
       ? this.papierEigen(b, h)
       : blattPapierSvg({ ...this.blatt, breite: b, hoehe: h }, { ziel: 'ansicht', app: APP_VARIABLEN, grund: true, mindestensPx: staerke, kennung: this.kennung });
     if (this.ebeneEl) {
@@ -474,9 +555,15 @@ export class Schreibflaeche implements Absichten {
   private alles(): void {
     this.seitePruefen();
     this.groesseSetzen();
-    this.tinte.setzen(this.blatt.striche, this.blatt.formen);
+    this.tinteSetzen();
     this.zaehlen();
     if (this.auswahl.size) this.auswahlZeigen();
+  }
+
+  private tinteSetzen(): void {
+    const { buch, striche, formen } = this.blatt;
+    if (!buch) this.tinte.setzen(striche, formen);
+    else this.tinte.setzen(striche.filter((s) => this.zuSehen(s)), formen.filter((f) => this.zuSehen(f)));
   }
 
   /** Anzahl der Striche und Formen an der Fläche (für Messungen und Prüfungen). */
@@ -518,6 +605,93 @@ export class Schreibflaeche implements Absichten {
     this.laufendAbschliessen();
     this.ausfuehren(befehlSeiteAnfuegen());
     this.seiteZeigen(this.seiten - 1);
+  }
+
+  // ---------- Buchseite ----------
+
+  /** Die offene Kachel, wie sie gerade auf dem Blatt steht. */
+  get kachel(): Kachel | null {
+    return this.kachelId === null ? null : (this.blatt.buch?.kacheln.find((k) => k.id === this.kachelId) ?? null);
+  }
+
+  /** Auf einer Buchseite: gehört das Ding zu dem, was offen ist? Sonst ist alles auf der Seite zu sehen. */
+  private zuSehen(d: Ding): boolean {
+    return !this.blatt.buch || zuSehen(d, this.kachel);
+  }
+
+  /** Neues und Verschobenes gehört dorthin, wo es liegt: auf den Zettel oder auf die Seite. */
+  private zugeordnet<T extends Ding>(d: T): T {
+    return this.blatt.buch ? zugeordnet(d, this.kachel) : d;
+  }
+
+  /** Eine Kachel so groß wie möglich zeigen; null zeigt die ganze Seite. */
+  kachelZeigen(id: string | null): void {
+    if (!this.blatt.buch) return;
+    this.laufendAbschliessen();
+    this.ausrollenAnhalten();
+    this.auswahlAufheben();
+    this.formen.abwaehlen();
+    this.kachelId = id;
+    this.einpassen(true);
+    this.alles();
+    this.melde.zustand();
+  }
+
+  /** Kacheln oder Zettel ändern: ein Schritt mit Rückgängig. */
+  kachelnSetzen(kacheln: readonly Kachel[]): void {
+    if (!this.blatt.buch) return;
+    this.laufendAbschliessen();
+    this.ausfuehren(befehlKacheln(kacheln));
+    if (this.eingepasst) this.einpassen(true);
+  }
+
+  /** Bild der Buchseite; ein größeres löst das kleinere ab, sobald es fertig ist (nichts blinkt). */
+  async buchbildSetzen(adresse: string): Promise<void> {
+    const ort = this.buchEl;
+    if (!ort) return;
+    const bild = new Image();
+    bild.alt = '';
+    bild.draggable = false;
+    bild.src = adresse;
+    await bild.decode();
+    ort.append(bild);
+    while (ort.childElementCount > 1) ort.firstElementChild?.remove();
+  }
+
+  /** Feld der Fläche über der Fußleiste, in dem die Buchseite steht. */
+  private buchFeld(): { breite: number; hoehe: number } {
+    return { breite: this.el.clientWidth, hoehe: this.el.clientHeight - BV.fussPlatz };
+  }
+
+  /** Maßstab, in dem die ganze Buchseite zu sehen ist. */
+  private buchseiteGanz(): number {
+    const feld = this.buchFeld();
+    const z = Math.min((feld.breite - 2 * BV.seitenRand) / this.blatt.breite, (feld.hoehe - 1.5 * BV.seitenRand) / (this.blatt.buch?.hoehe ?? 1));
+    return z > 0 ? z : 1;
+  }
+
+  /** Was eingepasst wird: die offene Kachel mit etwas Rand, sonst die ganze Seite. */
+  private buchPassend(): { z: number; mitte: { x: number; y: number } } {
+    const kachel = this.kachel;
+    if (!kachel) return { z: this.buchseiteGanz(), mitte: { x: this.blatt.breite / 2, y: (this.blatt.buch?.hoehe ?? 0) / 2 } };
+    const r = sichtRahmen(kachel);
+    const feld = this.buchFeld();
+    const z = Math.min(feld.breite / (r.x1 - r.x0 + 2 * BV.kachelRand), feld.hoehe / (r.y1 - r.y0 + 2 * BV.kachelRand), A.zoomMax);
+    return { z: z > 0 ? z : 1, mitte: { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 } };
+  }
+
+  /** Die ganze Seite steht mittig, eine Kachel darf bis an ihren Rand in die Mitte rücken (Aufgaben am Seitenrand). */
+  private buchKlemmen(): void {
+    const a = this.ansicht;
+    const s = this.seiteR();
+    const feld = this.buchFeld();
+    const achse = (lage: number, von: number, bis: number, platz: number): number => {
+      const groesse = (bis - von) * a.z;
+      if (this.kachel) return klemme(lage, platz / 2 - bis * a.z, platz / 2 - von * a.z);
+      return groesse <= platz ? (platz - groesse) / 2 - von * a.z : klemme(lage, platz - bis * a.z, -von * a.z);
+    };
+    a.x = achse(a.x, s.x0, s.x1, feld.breite);
+    a.y = achse(a.y, s.y0, s.y1, feld.hoehe);
   }
 
   // ---------- Ansicht ----------
@@ -567,6 +741,7 @@ export class Schreibflaeche implements Absichten {
   /** Eingepasster Maßstab; eine Seite, die breiter wäre als die Fläche, passt in die Breite. */
   private passend(): number {
     const vw = this.el.clientWidth;
+    if (this.blatt.buch) return this.buchPassend().z;
     if (this.papierEigen) {
       // Eigenes Papier: die ganze Seite (oder Hälfte) sichtbar, im freien Rand des Tischs und über dem Platz unten.
       const { breite: fb, hoehe: fh } = this.papierFeld();
@@ -585,6 +760,7 @@ export class Schreibflaeche implements Absichten {
   private ganzerMassstab(): number {
     const vw = this.el.clientWidth;
     const vh = this.el.clientHeight - this.untenRaum;
+    if (this.blatt.buch) return this.buchseiteGanz();
     if (vw <= 0 || vh <= 0) return this.passend();
     return Math.min(this.passend(), vw / this.blatt.breite, vh / seitenHoehe(this.blatt));
   }
@@ -630,6 +806,11 @@ export class Schreibflaeche implements Absichten {
     const z = this.passend();
     const blattOben = oben ? this.seiteR().y0 : -this.ansicht.y / this.ansicht.z;
     this.ansicht = { z, x: this.haelfteSicht === 'rechts' ? -(this.blatt.breite / 2) * z : 0, y: -blattOben * z };
+    if (this.blatt.buch) {
+      const { mitte } = this.buchPassend();
+      const feld = this.buchFeld();
+      this.ansicht = { z, x: feld.breite / 2 - mitte.x * z, y: feld.hoehe / 2 - mitte.y * z };
+    }
     this.eingepasst = true;
     if (weich) this.weich();
     this.klemmen();
@@ -654,6 +835,7 @@ export class Schreibflaeche implements Absichten {
   }
 
   private klemmen(): void {
+    if (this.blatt.buch) return this.buchKlemmen();
     const vw = this.el.clientWidth;
     const vh = this.el.clientHeight;
     const a = this.ansicht;
@@ -690,9 +872,18 @@ export class Schreibflaeche implements Absichten {
     this.welt.style.clipPath = this.haelfteSicht === 'links' ? 'inset(0 50% 0 0)' : this.haelfteSicht === 'rechts' ? 'inset(0 0 0 50%)' : '';
     this.el.dataset.klein = a.z < 0.5 ? 'ja' : 'nein';
     this.papierLageMelden();
+    this.buchAnsichtMelden();
     this.tinteAnsicht(false);
     if (this.auswahl.size && !this.ziehen) this.melde.auswahl?.(this.auswahlAufSchirm());
     this.formen?.melden();
+  }
+
+  private buchAnsichtMelden(): void {
+    if (!this.blatt.buch) return;
+    const a = this.ansicht;
+    const r = this.kachel && sichtRahmen(this.kachel);
+    const kachel = r && { x0: a.x + r.x0 * a.z, y0: a.y + r.y0 * a.z, x1: a.x + r.x1 * a.z, y1: a.y + r.y1 * a.z };
+    this.melde.buchAnsicht?.({ fach: a.z / this.buchseiteGanz(), kachel });
   }
 
   /** Lage des sichtbaren eigenen Papiers auf der Fläche an die Ansicht (ohne eigenes Papier null). */
@@ -872,7 +1063,7 @@ export class Schreibflaeche implements Absichten {
 
   /** Berührt ein Strich oder eine Form die offene Seite (nur dort wirken Radierer und Lasso)? */
   private aufOffenerSeite(x: Strich | Form): boolean {
-    return aufSeite('punkte' in x ? rahmenVon(x) : formRahmen(x), this.seiteR());
+    return this.zuSehen(x) && aufSeite('punkte' in x ? rahmenVon(x) : formRahmen(x), this.seiteR());
   }
 
   strichWeiter(punkte: readonly Zeiger[], vorhersage: readonly Zeiger[]): void {
@@ -906,7 +1097,30 @@ export class Schreibflaeche implements Absichten {
     this.bild();
   }
 
+  /** Schritt, den der letzte Strich hinterließ; war er der erste Tipp eines Doppeltipps, verschwindet er wieder. */
+  private strichSchritt: Befehl | null = null;
+
+  stiftDoppelt(): boolean {
+    const w = this.wahl.werkzeug;
+    if (this.formen.zugLaeuft || (w !== 'radierer' && !istStift(w)) || !this.melde.radiererWechsel?.()) return false;
+    this.strichVerwerfen();
+    if (this.strichSchritt && this.verlauf.oberster === this.strichSchritt) {
+      this.verlauf.verwerfen(this.blatt);
+      this.alles();
+      this.nachBefehl();
+    }
+    this.strichSchritt = null;
+    return true;
+  }
+
   strichEnde(): void {
+    const vorher = this.verlauf.oberster;
+    this.strichBeenden();
+    const jetzt = this.verlauf.oberster;
+    this.strichSchritt = jetzt && jetzt !== vorher ? jetzt : null;
+  }
+
+  private strichBeenden(): void {
     this.haltenAus();
     if (this.formen.zugLaeuft) {
       this.formen.zugEnde(true);
@@ -951,7 +1165,7 @@ export class Schreibflaeche implements Absichten {
   /** Einen fertigen Strich auf das Blatt legen. */
   private strichUebernehmen(strich: Strich): void {
     // Ganz auf dem Tisch neben der Seite: kein Strich. Rechts über den Rand hinaus endet er an der Kante.
-    const teile = strich.punkte.some((p) => this.aufDerSeite(p)) ? amRechtenRand(strich, this.seiteR().x1) : [];
+    const teile = strich.punkte.some((p) => this.aufDerSeite(p)) ? amRechtenRand(strich, this.seiteR().x1).map((s) => this.zugeordnet(s)) : [];
     if (!teile.length) {
       this.tinte.live(null);
       return;
@@ -962,7 +1176,7 @@ export class Schreibflaeche implements Absichten {
     this.verlauf.ausfuehren(this.blatt, nachbarn.length ? befehlBuendel([befehlHinzu(teile), befehlFormenErsetzen(nachbarn)]) : befehlHinzu(teile));
     if (istStift(this.wahl.werkzeug)) this.melde.gezeichnet?.(strich.werkzeug);
     if (this.blatt.hoehe !== vorher.hoehe || this.blatt.breite !== vorher.breite) this.groesseSetzen();
-    this.tinte.setzen(this.blatt.striche, this.blatt.formen);
+    this.tinteSetzen();
     // Erst als frischen Strich zeigen, dann den laufenden leeren, sonst blinkt er.
     this.tinte.frisch(teile);
     this.tinte.live(null);
@@ -1024,7 +1238,8 @@ export class Schreibflaeche implements Absichten {
     this.eingepasst = Math.abs(z - zFit) < 0.001;
     this.klemmen();
     this.anwenden();
-    this.melde.hinweis(`${Math.round((z / zFit) * 100)} %`);
+    // Auf einer Buchseite steht der Zoom ständig da (`buchAnsicht`).
+    if (!this.blatt.buch) this.melde.hinweis(`${Math.round((z / zFit) * 100)} %`);
     // Nach dem Zoomen (Ruhe) Papier und Höhe zum neuen Maßstab; während der Geste bleibt es reine Transformation.
     clearTimeout(this.zoomUhr);
     this.zoomUhr = setTimeout(() => this.groesseSetzen(), 150);
@@ -1049,18 +1264,34 @@ export class Schreibflaeche implements Absichten {
   }
 
   rueckgaengig(): void {
+    if (this.nebenVerlauf.zuerstZurueck(this.verlauf.tiefe)) {
+      this.nebenVerlauf.rueckgaengig(this.verlauf.vorTiefe);
+      this.melde.zustand();
+      this.melde.hinweis(T.schreibseite.rueckgaengig);
+      return;
+    }
     if (!this.verlauf.rueckgaengig(this.blatt)) return;
     this.auswahlAufheben();
     this.formen.abwaehlen();
+    this.kachelPruefen();
+    if (this.blatt.buch && this.eingepasst) this.einpassen(true);
     this.alles();
     this.nachBefehl();
     this.melde.hinweis(T.schreibseite.rueckgaengig);
   }
 
   wiederholen(): void {
+    if (this.nebenVerlauf.zuerstVor(this.verlauf.vorTiefe)) {
+      this.nebenVerlauf.wiederholen(this.verlauf.tiefe);
+      this.melde.zustand();
+      this.melde.hinweis(T.schreibseite.wiederholen);
+      return;
+    }
     if (!this.verlauf.wiederholen(this.blatt)) return;
     this.auswahlAufheben();
     this.formen.abwaehlen();
+    this.kachelPruefen();
+    if (this.blatt.buch && this.eingepasst) this.einpassen(true);
     this.alles();
     this.nachBefehl();
     this.melde.hinweis(T.schreibseite.wiederholen);
@@ -1113,6 +1344,8 @@ export class Schreibflaeche implements Absichten {
         this.ausfuehren(befehl);
         if (neu.length) this.tinte.frisch([], neu);
       },
+      zuSehen: (f) => this.zuSehen(f),
+      zugeordnet: (f) => this.zugeordnet(f),
       vorschau: (f, verborgen) => this.tinte.formVorschau(f, verborgen),
       aufSchirm: (r) => this.aufSchirm(r),
       neueForm: (umriss, vorbild) => this.neueForm(umriss, vorbild),
@@ -1285,7 +1518,9 @@ export class Schreibflaeche implements Absichten {
   }
 
   /** Striche und Formen in einem Schritt ersetzen. */
-  private ersetzen(striche: readonly (readonly [Strich, Strich])[], gewaehlt: readonly (readonly [Form, Form])[]): Befehl {
+  private ersetzen(roheStriche: readonly (readonly [Strich, Strich])[], roheFormen: readonly (readonly [Form, Form])[]): Befehl {
+    const striche = roheStriche.map(([a, n]) => [a, this.zugeordnet(n)] as const);
+    const gewaehlt = roheFormen.map(([a, n]) => [a, this.zugeordnet(n)] as const);
     // Linien außerhalb der Auswahl, die an einem bewegten Ende hängen, ziehen mit.
     const formen = [...gewaehlt, ...mitziehenAlle(gewaehlt, this.blatt.formen)];
     if (!formen.length) return befehlErsetzen(striche);
@@ -1294,7 +1529,9 @@ export class Schreibflaeche implements Absichten {
   }
 
   /** Striche und Formen in einem Schritt hinzufügen. */
-  private hinzufuegen(striche: readonly Strich[], formen: readonly Form[]): Befehl {
+  private hinzufuegen(roheStriche: readonly Strich[], roheFormen: readonly Form[]): Befehl {
+    const striche = roheStriche.map((s) => this.zugeordnet(s));
+    const formen = roheFormen.map((f) => this.zugeordnet(f));
     if (!formen.length) return befehlHinzu(striche);
     if (!striche.length) return befehlFormenHinzu(formen);
     return befehlBuendel([befehlHinzu(striche), befehlFormenHinzu(formen)]);
@@ -1444,11 +1681,7 @@ export class Schreibflaeche implements Absichten {
   /** Alles auf der offenen Seite wählen: jeden Strich und jede Form, die sie berühren. */
   allesWaehlen(): void {
     this.formen.abwaehlen();
-    const s = this.seiteR();
-    this.auswahlSetzen([
-      ...this.blatt.striche.filter((x) => aufSeite(rahmenVon(x), s)).map((x) => x.id),
-      ...this.blatt.formen.filter((f) => aufSeite(formRahmen(f), s)).map((f) => f.id),
-    ]);
+    this.auswahlSetzen([...this.blatt.striche, ...this.blatt.formen].filter((x) => this.aufOffenerSeite(x)).map((x) => x.id));
   }
 
   /** Sichtbarer Teil der offenen Seite (Blattpixel) und die Seite. */
@@ -1489,8 +1722,16 @@ export class Schreibflaeche implements Absichten {
     this.anwenden();
   }
 
+  /** Gibt es die offene Kachel nicht mehr (Rückgängig, ein Stand von außen), steht wieder die ganze Seite da. */
+  private kachelPruefen(): void {
+    if (this.kachelId === null || this.kachel) return;
+    this.kachelId = null;
+    this.einpassen(true);
+  }
+
   private ausfuehren(befehl: Befehl): void {
     this.verlauf.ausfuehren(this.blatt, befehl);
+    this.kachelPruefen();
     this.alles();
     this.nachBefehl();
   }

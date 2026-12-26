@@ -23,6 +23,10 @@ export const SCAN_ORDNER = 'Scans';
 export const KALENDER_DATEI = 'kalender.json';
 /** Ordner, in dem neue Kalender entstehen. */
 export const KALENDER_ORDNER = 'Kalender';
+/** Datei, die einen Ordner zum gemalten Bild macht (FORMAT.md, Abschnitt Malerei). */
+export const MALEREI_DATEI = 'malerei.json';
+/** Ordner, in dem neue Bilder entstehen. */
+export const MALEREI_ORDNER = 'Malerei';
 /** Bilddateien, die als Seite einer Scanmappe zählen. */
 export const SCAN_BILD_ENDUNGEN = ['.jpg', '.jpeg', '.png', '.webp'] as const;
 export const SEITEN_ENDUNGEN = ['.md', '.markdown', '.txt', HANDSCHRIFT_ENDUNG] as const;

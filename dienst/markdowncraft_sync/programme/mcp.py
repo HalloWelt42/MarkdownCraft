@@ -8,6 +8,8 @@ nennt `fehler` (die Art), `meldung` und, wo es hilft, die `fassung`, die jetzt g
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -24,6 +26,7 @@ from ..fehler import MarkdownCraftFehler
 from ..zugang.pruefung import SCHLUESSEL_DER_ANFRAGE, schluessel_pflicht
 from ..zugang.schluessel import Schluessel
 from .dienst import Programmzugriff
+from .kommentare import BlockWahl
 
 HINWEIS = (
     "MarkdownCraft ist eine Sammlung von Markdown-Seiten in Bereichen. Beginne mit `bereiche`, mit einem Bereich liefert es "
@@ -32,8 +35,13 @@ HINWEIS = (
     "Version, lies sie neu und schreib dann. Neue Seiten legst du mit `seite_anlegen` an (Pfad mit .md, Unterseiten im "
     "Ordner der Seite). `begriffe` nennt die Fachbegriffe eines Bereichs. Anmerkungen gehören nicht in den Text: "
     "`kommentare_lesen` zeigt die Fäden einer Seite, `kommentar_anlegen` setzt einen Kommentar an eine Textstelle "
-    "(Zitat), dazu `kommentar_antworten`, `kommentar_bearbeiten` und `kommentar_erledigen`. Was der Schlüssel darf, "
-    "legt der Besitzer fest."
+    "(Zitat), an einen ganzen Block aus `bloecke` von `seite_lesen` oder an die ganze Seite, dazu "
+    "`kommentar_antworten`, `kommentar_bearbeiten` und `kommentar_erledigen`. Links auf Abschnitte "
+    "nimmst du aus `abschnitte` von `seite_lesen`. Bilder, Töne und Zeichnungen legst du mit `anhang_ablegen` in den "
+    "Anhangordner neben der Seite, `in_papierkorb` räumt Seiten und Anhänge weg. Umbenennen und Verschieben geht "
+    "mit `seite_umbenennen` und `seite_verschieben`, nicht durch Anlegen und Wegräumen: Nur so ziehen Links, Anhänge, "
+    "Kommentare und Begriffe mit. Schau mit `vorschau` erst nach, was sich ändert. Was der Schlüssel darf, legt der "
+    "Besitzer fest."
 )
 
 
@@ -72,7 +80,13 @@ class AnlegenEingabe(LesenEingabe):
 
 
 class KommentarNeuEingabe(LesenEingabe):
-    zitat: str = Field(min_length=1, max_length=2000, description="Die Textstelle, wie sie lesbar in der Seite steht (ohne Markdown-Zeichen)")
+    zitat: str | None = Field(
+        None, min_length=1, max_length=2000, description="Die Textstelle, wie sie lesbar in der Seite steht (ohne Markdown-Zeichen)"
+    )
+    block: BlockWahl | None = Field(
+        None, description="Statt `zitat`: ein ganzer Block wie Diagramm oder Formel, Art und Nummer aus `bloecke` von `seite_lesen`"
+    )
+    seite: bool = Field(False, description="Statt `zitat`: der Kommentar gilt der ganzen Seite")
     text: str = Field(min_length=1, max_length=20000, description="Text des Kommentars (reiner Text, Adressen und [[Seite#Abschnitt]] werden Links)")
     vorkommen: int = Field(1, ge=1, le=1000, description="Steht das Zitat mehrmals in der Seite: das wievielte (ab 1)")
 
@@ -92,8 +106,36 @@ class KommentarErledigenEingabe(LesenEingabe):
     erledigt: bool = Field(True, description="false öffnet den Faden wieder")
 
 
+class AnhangEingabe(BaseModel):
+    bereich: str
+    pfad: str = Field(description="Pfad im Anhangordner neben der Seite, etwa Triarch/assets/Karte.png")
+    daten_base64: str = Field(description="Inhalt der Datei, Base64")
+    fassung: str | None = Field(None, description="Version aus dem Lesen (Feld fassung); ohne sie wird nur angelegt")
+
+
+class PapierkorbEingabe(BaseModel):
+    bereich: str
+    pfad: str = Field(description="Seite oder Anhang")
+    fassung: str = Field(description="Version aus dem Lesen (Feld fassung)")
+
+
+class UmbenennenEingabe(BaseModel):
+    bereich: str
+    pfad: str = Field(description="Seite wie im Seitenbaum (datei, bei einer Seite ohne Text ihr ordner)")
+    titel: str = Field(description="Neuer Titel")
+    vorschau: bool = Field(default=False, description="Nur die Folgen nennen, nichts ändern")
+
+
+class VerschiebenEingabe(BaseModel):
+    bereich: str
+    pfad: str = Field(description="Seite wie im Seitenbaum (datei, bei einer Seite ohne Text ihr ordner)")
+    unter: str = Field(default="", description="Seite, unter die sie kommt; leer: oberste Ebene")
+    vorschau: bool = Field(default=False, description="Nur die Folgen nennen, nichts ändern")
+
+
 class BegriffeEingabe(BaseModel):
     bereich: str = Field(description="Kennung des Bereichs")
+    pfad: str | None = Field(default=None, description="Pfad einer Seite: nur die Begriffe, die dort gelten, innerste Mappe zuerst")
 
 
 def _json(daten: Any) -> str:
@@ -140,13 +182,13 @@ def werkzeuge(z: Programmzugriff) -> list[Werkzeug]:
         return await z.seite_anlegen(s, e.bereich, e.pfad, e.text)
 
     async def begriffe(e: BegriffeEingabe, s: Schluessel) -> Any:
-        return await z.begriffe(s, e.bereich)
+        return await z.begriffe(s, e.bereich, e.pfad)
 
     async def kommentare_lesen(e: LesenEingabe, s: Schluessel) -> Any:
         return await z.kommentare(s, e.bereich, e.pfad)
 
     async def kommentar_anlegen(e: KommentarNeuEingabe, s: Schluessel) -> Any:
-        return await z.kommentar_anlegen(s, e.bereich, e.pfad, e.zitat, e.text, e.vorkommen)
+        return await z.kommentar_anlegen(s, e.bereich, e.pfad, e.zitat, e.text, e.vorkommen, e.block, e.seite)
 
     async def kommentar_antworten(e: KommentarAntwortEingabe, s: Schluessel) -> Any:
         return await z.kommentar_antworten(s, e.bereich, e.pfad, e.zu, e.text)
@@ -156,6 +198,22 @@ def werkzeuge(z: Programmzugriff) -> list[Werkzeug]:
 
     async def kommentar_erledigen(e: KommentarErledigenEingabe, s: Schluessel) -> Any:
         return await z.kommentar_erledigen(s, e.bereich, e.pfad, e.kommentar, e.erledigt)
+
+    async def anhang_ablegen(e: AnhangEingabe, s: Schluessel) -> Any:
+        try:
+            daten = base64.b64decode(e.daten_base64, validate=True)
+        except (binascii.Error, ValueError):
+            raise MarkdownCraftFehler("ungueltiger_name", "daten_base64 ist kein gültiges Base64. Es hat sich nichts geändert.", e.pfad) from None
+        return await z.anhang_ablegen(s, e.bereich, e.pfad, daten, e.fassung)
+
+    async def papierkorb(e: PapierkorbEingabe, s: Schluessel) -> Any:
+        return await z.in_papierkorb(s, e.bereich, e.pfad, e.fassung)
+
+    async def umbenennen(e: UmbenennenEingabe, s: Schluessel) -> Any:
+        return await z.seite_umbenennen(s, e.bereich, e.pfad, e.titel, e.vorschau)
+
+    async def verschieben(e: VerschiebenEingabe, s: Schluessel) -> Any:
+        return await z.seite_verschieben(s, e.bereich, e.pfad, e.unter or None, e.vorschau)
 
     return [
         _werkzeug(
@@ -174,7 +232,9 @@ def werkzeuge(z: Programmzugriff) -> list[Werkzeug]:
         ),
         _werkzeug(
             "seite_lesen",
-            "Liest eine Seite als Markdown, mit Titel und `fassung` (für seite_schreiben).",
+            "Liest eine Seite als Markdown, mit Titel, `fassung` (für seite_schreiben), `adresse` der Seite in der App "
+            "und `abschnitte` (Titel, Ebene, Anker und Adresse jeder Überschrift, für Links in Kommentaren und Karten). "
+            "`begriff_links` nennt je Wiki-Link über einen Begriff den Begriff und seine Mappe, wie sie auf dieser Seite gelten.",
             LesenEingabe,
             lesen,
         ),
@@ -192,22 +252,59 @@ def werkzeuge(z: Programmzugriff) -> list[Werkzeug]:
             anlegen,
         ),
         _werkzeug(
+            "anhang_ablegen",
+            "Legt ein Bild, einen Ton, ein Video, ein PDF oder eine Zeichnung (.excalidraw.svg, .drawio.svg) in einen "
+            "Anhangordner neben einer Seite (etwa Triarch/assets/). Ohne `fassung` legt es nur neu an, mit `fassung` "
+            "ersetzt es genau diese Version. Recht Anhänge.",
+            AnhangEingabe,
+            anhang_ablegen,
+        ),
+        _werkzeug(
+            "in_papierkorb",
+            "Legt eine Seite (Recht Schreiben) oder einen Anhang (Recht Anhänge) in den Papierkorb, nur in der gelesenen "
+            "`fassung`. Eine Seite mit Unterseiten bleibt liegen. Aus dem Papierkorb holt man sie in der App zurück.",
+            PapierkorbEingabe,
+            papierkorb,
+        ),
+        _werkzeug(
+            "seite_umbenennen",
+            "Benennt eine Seite um wie in der App: Datei, Unterseiten und Anhänge ziehen mit, Links mit Pfad auf allen "
+            "Seiten werden angepasst, Kommentare ziehen mit, ein Titel im Vorspann wird gesetzt. Wiki-Links auf den alten "
+            "Titel führt eine Weiterleitung in den Begriffen weiter, die alte Adresse der Seite führt weiter. Mit "
+            "`vorschau` kommen nur die Folgen (Dateien, Links, Begriffe), nichts ändert sich. Recht Schreiben.",
+            UmbenennenEingabe,
+            umbenennen,
+        ),
+        _werkzeug(
+            "seite_verschieben",
+            "Verschiebt eine Seite samt Unterseiten unter eine andere Seite (`unter`, leer: oberste Ebene), wie in der App: "
+            "Anhänge, die nur sie nutzt, ziehen mit, Links mit Pfad werden angepasst, Kommentare ziehen mit, die alte "
+            "Adresse führt weiter. `begriff_wechsel` nennt Wiki-Links, die danach über einen anderen Begriff gehen, weil "
+            "dort andere Mappen gelten. Mit `vorschau` kommen nur die Folgen. Recht Schreiben.",
+            VerschiebenEingabe,
+            verschieben,
+        ),
+        _werkzeug(
             "begriffe",
-            "Die Fachbegriffe eines Bereichs mit Ziel, Varianten und Beschreibung.",
+            "Die Fachbegriffe eines Bereichs mit Ziel, Varianten, Beschreibung und Mappe (leer: ganzer Bereich). "
+            "Mit `pfad` nur die Begriffe, die auf dieser Seite gelten, in der Reihenfolge der Suche.",
             BegriffeEingabe,
             begriffe,
         ),
         _werkzeug(
             "kommentare_lesen",
-            "Die Kommentarfäden einer Seite: Zitat der Stelle, Autor, Zeit, Text, erledigt und Antworten, je mit Kennung.",
+            "Die Kommentarfäden einer Seite: Zitat der Stelle oder der Block (`block`) oder die ganze Seite (`seite`), "
+            "Autor, Zeit, Text, erledigt und Antworten, je mit Kennung.",
             LesenEingabe,
             kommentare_lesen,
         ),
         _werkzeug(
             "kommentar_anlegen",
             "Setzt einen Kommentar an eine Textstelle der Seite. `zitat` ist die Stelle so, wie sie lesbar dasteht "
-            "(ohne **, Links nur mit ihrem Text). Steht sie mehrmals da, wähl sie mit `vorkommen`. Autor ist der Name "
-            "des Schlüssels. Liefert die Kennung des Kommentars.",
+            "(ohne **, Links nur mit ihrem Text). Steht sie mehrmals da, wähl sie mit `vorkommen`. Für einen ganzen "
+            "Block wie Diagramm, Formel oder Bild gib statt `zitat` den `block` mit Art und Nummer aus `bloecke` von "
+            "`seite_lesen` an, für die ganze Seite `seite`. Autor ist der Name des Schlüssels. Liefert die Kennung des "
+            "Kommentars.",
             KommentarNeuEingabe,
             kommentar_anlegen,
         ),

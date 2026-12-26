@@ -10,11 +10,13 @@
  *   04.12.2026); er steht genau einmal da, an seiner Stelle in der Datei. Radieren gewinnt immer gegen Ändern, egal
  *   was jünger ist.
  * - Formen genauso über ihre Kennungen.
+ * - Kacheln und Zettel einer Buchseite über ihre Kennungen (`buchZusammengefuehrt`).
  * - Papier: das eigene, wenn es hier geändert wurde, sonst das der Datei. Breite und Höhe: die größeren. Fremde Elemente: die der
  *   Datei (MarkdownCraft ändert sie nie).
  *
  * Reine Textarbeit über `format/svg.ts`; null, wenn ein Stand sich nicht lesen lässt (dann bleibt der Konfliktdialog).
  */
+import { buchZusammengefuehrt } from './buchseite';
 import { formInhalt } from './format/formen';
 import { blattLesen, blattSchreiben, strichInhalt } from './format/svg';
 import type { Form } from './formen/modell';
@@ -144,6 +146,7 @@ export function handschriftZusammenfuehren(basis: string, eigen: string, fremd: 
     striche: vereint(b.striche, e.striche, f.striche, STRICHE),
     formen: vereint(b.formen, e.formen, f.formen, FORMEN),
   };
+  if (b.buch && e.buch && f.buch) ergebnis.buch = buchZusammengefuehrt(b.buch, e.buch, f.buch, ergebnis);
   ergebnis.hoehe = noetigeHoehe(ergebnis, ergebnis.striche, ergebnis.formen);
   ergebnis.breite = noetigeBreite(ergebnis, ergebnis.striche, ergebnis.formen);
   return blattSchreiben(ergebnis);

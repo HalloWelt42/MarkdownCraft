@@ -1,12 +1,12 @@
 /**
- * Baugruppe Medien: Bild, Video, Audio, PDF, Anhang, Einbettung, Karten aus eigenen Diensten, Skizze, Zeichnung,
+ * Baugruppe Medien: Bild, Video, Audio, PDF, Anhang, Tonnotiz, Einbettung, Karten aus eigenen Diensten, Skizze, Zeichnung,
  * Handschrift, Status, Emoji, Datum und Spalten. Stellt Schema, Markdown, Ansichten, Ablegen und Slash-Einträge zusammen.
  */
 import type { EditorKontext, ErweiterungsPaket } from '../vertrag';
 import './medien/medien.css';
 import { MedienDienst } from './medien/dienst';
 import { Medienzeile } from './medien/knoten/medienzeile';
-import { AnhangKnoten, AudioKnoten, BildImTextKnoten, BildKnoten, EinbettungKnoten, PdfKnoten, VideoKnoten } from './medien/knoten/medienknoten';
+import { AnhangKnoten, AudioKnoten, BildImTextKnoten, BildKnoten, EinbettungKnoten, PdfKnoten, TonnotizKnoten, VideoKnoten } from './medien/knoten/medienknoten';
 import { StatusHtmlLeser, StatusKnoten } from './medien/knoten/status';
 import { SpalteKnoten, SpaltenKnoten } from './medien/knoten/spalten';
 import { bildAnsicht } from './medien/ansichten/bild';
@@ -15,6 +15,7 @@ import './medien/handschrift.css';
 import { audioAnsicht, videoAnsicht } from './medien/ansichten/abspieler';
 import { pdfAnsicht } from './medien/ansichten/pdf';
 import { anhangAnsicht } from './medien/ansichten/anhang';
+import { tonnotizAnsicht } from './medien/ansichten/tonnotiz';
 import { einbettungAnsicht } from './medien/ansichten/einbettung';
 import { bildImTextAnsicht } from './medien/ansichten/bild-im-text';
 import { statusAnsicht } from './medien/ansichten/status';
@@ -39,6 +40,7 @@ export function medienPaket(kontext: EditorKontext): ErweiterungsPaket {
       AudioKnoten.configure({ ansicht: audioAnsicht(dienst) }),
       PdfKnoten.configure({ ansicht: pdfAnsicht(dienst) }),
       AnhangKnoten.configure({ ansicht: anhangAnsicht(dienst) }),
+      TonnotizKnoten.configure({ ansicht: tonnotizAnsicht(dienst) }),
       EinbettungKnoten.configure({ ansicht: einbettungAnsicht(dienst) }),
       StatusKnoten.configure({ ansicht: statusAnsicht(dienst) }),
       StatusHtmlLeser,

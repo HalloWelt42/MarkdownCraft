@@ -10,10 +10,13 @@ import { sprache, spracheFuer, type SprachWahl } from '../../sprachen/sprachen';
 import { T } from '../../texte/huelle';
 import { melden } from '../zustand/meldungen.svelte';
 
+/** Unter diesem Grund halten die Einstellungen ein Neuladen auf; die Wahl der Sprache steht selbst darin. */
+export const RUHE_EINSTELLUNGEN = 'einstellungen';
+
 export function spracheWaehlen(wahl: SprachWahl, neuLaden: () => void = () => location.reload()): void {
   if (wahl === einstellungen.sprache) return;
   const wechselt = spracheFuer(wahl) !== sprache();
-  if (wechselt && !ruhig({ eingabeEgal: true })) {
+  if (wechselt && !ruhig({ eingabeEgal: true, trotz: RUHE_EINSTELLUNGEN })) {
     melden(T.netz.erstSpeichern, 'info');
     return;
   }

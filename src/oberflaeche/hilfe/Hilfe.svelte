@@ -5,7 +5,8 @@
   Navigation über den Text. Breit ist sie eine feste Leiste neben dem Inhalt, schmal eine überlagernde Fläche; beides
   meldet sich beim Meldungsplatz an, damit keine Meldung auf ihren Einträgen liegt. Im Kopf öffnet
   "Darstellung" dieselbe Wahl wie in der Seitenleiste, damit sich die Schrift auch beim Lesen der Hilfe ohne Tastatur
-  größer stellen lässt.
+  größer stellen lässt. Dieselbe Ansicht zeigt das Malbuch (`/~malbuch/<kapitel>`) als eigenen
+  Bereich: Gliederung und Suche kennen dann nur seine Kapitel, und eine Taste zieht eine bearbeitbare Kopie.
 -->
 <script lang="ts">
   import { tastatur } from '../../kern/tastaturart';
@@ -21,17 +22,33 @@
   import { anzeige } from '../zustand/anzeige.svelte';
   import { meldungsplatz } from '../zustand/meldungsplatz.svelte';
   import { hintergrundSchliesst, meldungenAusweichen, RAHMEN_UNTEN, spalteNeben } from '../bausteine/schicht.svelte';
-  import { hilfeGliederung, hilfeOeffnen, hilfeSchliessen, hilfeSeite, hilfeSeiten } from './zustand.svelte';
+  import { hilfeGliederung, hilfeOeffnen, hilfeSchliessen, hilfeSeite, hilfeSeiten, malbuchLaden } from './zustand.svelte';
   import HilfeInhalt from './HilfeInhalt.svelte';
+  import { kopieMoeglich, kopieZiehen } from './kopieren';
+  import { imMalbuch } from './malbuch';
   import { hilfeSuchen, type HilfeSeite, type HilfeTreffer, type HilfeZiel } from './logik';
 
   let { ziel, sprung }: { ziel: HilfeZiel; sprung: number } = $props();
 
-  const seiten = hilfeSeiten();
-  const gliederung = hilfeGliederung();
+  const buch = $derived(imMalbuch(ziel.datei));
+  const namen = $derived(buch ? T.malbuch : T.hilfe);
+  const seiten = $derived(hilfeSeiten().filter((s) => imMalbuch(s.datei) === buch));
+  const gliederung = $derived(hilfeGliederung().filter((k) => imMalbuch(k.seite.datei) === buch));
   const seite = $derived(hilfeSeite(ziel.datei) ?? seiten[0]);
   let suche = $state('');
   const treffer = $derived(hilfeSuchen(seiten, suche));
+  // Das Malbuch lädt seine Texte erst, wenn jemand ein Kapitel öffnet oder sucht.
+  $effect(() => {
+    if (buch && (seite.ausstehend || suche.trim())) void malbuchLaden();
+  });
+  /** Stand beim Kopieren aus dem Malbuch, null in Ruhe. */
+  let kopiert = $state<{ fertig: number; gesamt: number } | null>(null);
+  const kopieGeht = $derived(buch && kopieMoeglich());
+  const kopieText = $derived(
+    kopiert ? T.malbuch.kopieLaeuft(kopiert.fertig, kopiert.gesamt)
+      : !kopieGeht ? T.malbuch.kopieOhneBereich
+        : (seite.teil ? T.malbuch.kopieKapitel : T.malbuch.kopieGanz)(arbeitsbereich.zustand.bereich?.name ?? ''),
+  );
   let navigationOffen = $state(false);
   let navigation = $state<HTMLElement | undefined>();
   /** Bis zu dieser Fensterbreite in px liegt die Navigation über dem Text (48 rem der Grundschrift des Browsers). */
@@ -55,6 +72,20 @@
     if (!untrack(() => ziel.anker)) rollbereich?.scrollTo({ top: 0 });
   });
 
+  // Die offene Seite steht in der langen Liste immer im Blick.
+  $effect(() => {
+    void seite.datei;
+    void navigationOffen;
+    if (!suche.trim()) navigation?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' });
+  });
+
+  /** Kapitel davor und danach, nur im Malbuch. */
+  const nachbarn = $derived.by(() => {
+    const liste = seite.teil ? (gliederung.find((k) => k.seite.datei === seite.kapitel)?.unterseiten ?? []) : [];
+    const i = liste.indexOf(seite);
+    return { davor: liste[i - 1], danach: liste[i + 1] };
+  });
+
   function zeigen(datei: string, anker?: string): void {
     navigationOffen = false;
     hilfeOeffnen(datei, anker);
@@ -62,6 +93,13 @@
 
   function trefferOeffnen(t: HilfeTreffer): void {
     zeigen(t.seite.datei, t.abschnitt?.anker);
+  }
+
+  async function kopieren(): Promise<void> {
+    if (kopiert || !kopieGeht) return;
+    kopiert = { fertig: 0, gesamt: 0 };
+    await kopieZiehen(seite.datei, (fertig, gesamt) => (kopiert = { fertig, gesamt }));
+    kopiert = null;
   }
 
   function sucheTasten(e: KeyboardEvent): void {
@@ -103,12 +141,12 @@
   <nav
     class="navigation kt-nicht-drucken"
     class:offen={navigationOffen}
-    aria-label={T.hilfe.seiten}
+    aria-label={namen.seiten}
     bind:this={navigation}
     use:meldungenAusweichen={{ aktiv: schmal ? navigationOffen : meldungsplatz.spaltenWeichen, unten: RAHMEN_UNTEN }}
     use:spalteNeben={!schmal}
   >
-    <input use:tastatur={'suche'} class="kt-eingabe suche" type="search" bind:value={suche} placeholder={T.hilfe.suche} aria-label={T.hilfe.suche}
+    <input use:tastatur={'suche'} class="kt-eingabe suche" type="search" bind:value={suche} placeholder={namen.suche} aria-label={namen.suche}
       onkeydown={sucheTasten} />
     <div class="rollfeld">
       {#if suche.trim()}
@@ -135,7 +173,8 @@
               {@render seitenEintrag(k.seite, false)}
               {#if k.unterseiten.length > 0}
                 <ul class="unterseiten">
-                  {#each k.unterseiten as u (u.datei)}
+                  {#each k.unterseiten as u, i (u.datei)}
+                    {#if u.teil && u.teil !== k.unterseiten[i - 1]?.teil}<li class="teil">{u.teil}</li>{/if}
                     <li>{@render seitenEintrag(u, true)}</li>
                   {/each}
                 </ul>
@@ -153,23 +192,35 @@
         onclick={() => (navigationOffen = !navigationOffen)}>
         <i class="fa-solid fa-bars"></i>
       </button>
-      <p class="bereich"><i class="fa-solid fa-circle-question" aria-hidden="true"></i>{T.hilfe.titel}</p>
+      <p class="bereich"><i class="fa-solid {buch ? 'fa-book-open' : 'fa-circle-question'}" aria-hidden="true"></i>{namen.titel}</p>
+      {#if buch}
+        {#if kopiert}<span class="stand" aria-live="polite">{kopieText}</span>{/if}
+        <button class="kt-symbolknopf" title={kopieText} aria-label={kopieText} disabled={!kopieGeht || !!kopiert} onclick={kopieren}>
+          <i class="fa-solid {kopiert ? 'fa-spinner fa-spin' : 'fa-copy'}"></i>
+        </button>
+      {/if}
       <button bind:this={darstellungKnopf} class="kt-symbolknopf" class:aktiv={darstellungOffen} title={T.leiste.darstellung}
         aria-label={T.leiste.darstellung} aria-haspopup="dialog" aria-expanded={darstellungOffen} onclick={() => (darstellungOffen = !darstellungOffen)}>
         <i class="fa-solid fa-palette"></i>
       </button>
-      <button class="kt-symbolknopf" title={T.hilfe.schliessen} aria-label={T.hilfe.schliessen} onclick={hilfeSchliessen}>
+      <button class="kt-symbolknopf" title={namen.schliessen} aria-label={namen.schliessen} onclick={hilfeSchliessen}>
         <i class="fa-solid fa-xmark"></i>
       </button>
     </header>
     <div class="rollbereich" id="inhalt" tabindex="-1" bind:this={rollbereich}>
       <article class="spalte">
         <h1 class="seitentitel">{#if seite.icon}<span class="seitensymbol" aria-hidden="true">{seite.icon}</span>{/if}{seite.titel}</h1>
-        {#key seite.datei}
+        {#key seite}
           <HilfeInhalt {seite} anker={ziel.anker} {sprung} />
         {/key}
         {#if seite.datei === HILFE_KUERZEL}
           <div class="kuerzel"><KuerzelListe /></div>
+        {/if}
+        {#if nachbarn.davor || nachbarn.danach}
+          <nav class="blaettern kt-nicht-drucken" aria-label={namen.seiten}>
+            {#if nachbarn.davor}<button class="kt-knopf" onclick={() => zeigen(nachbarn.davor.datei)}><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>{nachbarn.davor.titel}</button>{/if}
+            {#if nachbarn.danach}<button class="kt-knopf danach" onclick={() => zeigen(nachbarn.danach.datei)}>{nachbarn.danach.titel}<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>{/if}
+          </nav>
         {/if}
       </article>
     </div>
@@ -235,6 +286,7 @@
   .symbol { display: inline-flex; justify-content: center; width: 1.2rem; flex: none; }
   /* Lange Titel brechen um, auch bei großer Schrift auf dem Telefon wird nichts abgeschnitten. */
   .titel { flex: 1; min-width: 0; overflow-wrap: break-word; padding: var(--kt-abstand-1) 0; line-height: 1.3; }
+  .teil { padding: var(--kt-abstand-3) var(--kt-abstand-2) var(--kt-abstand-1) calc(var(--kt-abstand-2) + 1.2rem + var(--kt-abstand-2)); color: var(--kt-text-gedimmt); font-size: 0.8125rem; font-weight: 600; }
   .abschnitte { margin: 1px 0 var(--kt-abstand-1); }
   /* Einrückung je Ebene: so weit wie Symbol und Abstand der Ebene darüber. */
   .unterseite { padding-left: calc(var(--kt-abstand-2) + 1.2rem + var(--kt-abstand-2)); }
@@ -268,6 +320,7 @@
     min-height: var(--kt-kopf);
     padding: var(--kt-abstand-1) var(--kt-abstand-3);
   }
+  .stand { flex: none; color: var(--kt-text-gedimmt); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
   .bereich {
     display: flex;
     align-items: center;
@@ -304,6 +357,8 @@
   }
   .seitensymbol { flex: none; }
   .kuerzel { margin-top: var(--kt-abstand-5); }
+  .blaettern { display: flex; flex-wrap: wrap; gap: var(--kt-abstand-2); margin-top: var(--kt-abstand-5); }
+  .danach { margin-left: auto; }
   .abdunkeln { display: none; }
   /* Fest neben dem Inhalt, der für die Meldungen zu schmal ist: Sie weicht unten wie eine Schicht. */
   .hilfe:not(.schmal) .navigation { padding-bottom: var(--kt-meldungen-frei, 0px); }

@@ -17,9 +17,9 @@ describe('Begriffe: Ziele und Liste', () => {
 
   it('sortiert ohne Suche alphabetisch und findet über Varianten', () => {
     const liste: Begriff[] = [
-      { name: 'Zebra', ziel: 'Tiere/Zebra', varianten: [], beschreibung: '' },
-      { name: 'Projekt Alpha', ziel: 'Projekte/Alpha', varianten: ['Alphas'], beschreibung: 'Unser erstes Projekt' },
-      { name: 'Ärger', ziel: 'x', varianten: [], beschreibung: '' },
+      { name: 'Zebra', ziel: 'Tiere/Zebra', varianten: [], beschreibung: '', mappe: '' },
+      { name: 'Projekt Alpha', ziel: 'Projekte/Alpha', varianten: ['Alphas'], beschreibung: 'Unser erstes Projekt', mappe: '' },
+      { name: 'Ärger', ziel: 'x', varianten: [], beschreibung: '', mappe: '' },
     ];
     expect(begriffeFiltern(liste, '').map((b) => b.name)).toEqual(['Ärger', 'Projekt Alpha', 'Zebra']);
     expect(begriffeFiltern(liste, 'alphas').map((b) => b.name)).toEqual(['Projekt Alpha']);

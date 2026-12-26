@@ -20,10 +20,10 @@ Mehr zur Handschrift steht auf diesen Seiten:
 <!-- deckt: befehl:datei.neuHandschrift -->
 
 <!-- ausgabe: pro -->
-Tippe oben in der Seitenleiste auf "Neue Handschrift-Notiz". Du kannst auch in den Befehlen (`Mod+Shift+P`) "Neue Handschrift-Notiz" wählen. In der App für den Rechner steht der Befehl im Menü Ablage unter "Neue Seite". In einem leeren Bereich steht in der Seitenleiste und in der Mitte "Erste Handschrift-Notiz", gleich neben "Erste Seite anlegen".
+Tippe in der Seitenleiste auf das Plus neben "Seiten" und wähl "Neue Handschrift-Notiz". Du kannst auch in den Befehlen (`Mod+Shift+P`) "Neue Handschrift-Notiz" wählen. In der App für den Rechner steht der Befehl im Menü Ablage unter "Neue Seite". In einem leeren Bereich steht in der Seitenleiste und in der Mitte "Erste Handschrift-Notiz", gleich neben "Erste Seite anlegen".
 <!-- /ausgabe -->
 <!-- ausgabe: basic -->
-Tippe oben in der Seitenleiste auf "Neue Handschrift-Notiz". Du kannst auch in den Befehlen (`Mod+Shift+P`) "Neue Handschrift-Notiz" wählen. In einem leeren Bereich steht in der Seitenleiste und in der Mitte "Erste Handschrift-Notiz", gleich neben "Erste Seite anlegen".
+Tippe in der Seitenleiste auf das Plus neben "Seiten" und wähl "Neue Handschrift-Notiz". Du kannst auch in den Befehlen (`Mod+Shift+P`) "Neue Handschrift-Notiz" wählen. In einem leeren Bereich steht in der Seitenleiste und in der Mitte "Erste Handschrift-Notiz", gleich neben "Erste Seite anlegen".
 <!-- /ausgabe -->
 
 Wenn die Notiz unter einer bestimmten Seite stehen soll, öffnest du im Seitenbaum das Menü dieser Seite und wählst "Handschrift-Notiz anlegen".
@@ -48,6 +48,7 @@ Auf dem Blatt schreibst du nur mit dem Stift. Der Finger zeichnet nicht, und dei
 
 - Mit einem Finger rollst du das Blatt, mit zwei Fingern zoomst du.
 - Wenn du mit einem Finger doppelt tippst, passt die Seite wieder in die Breite.
+- Wenn du mit dem Stift doppelt tippst, wechselst du zum Radierer und mit dem nächsten Doppeltippen zurück. Im Menü mit den drei Punkten schaltest du das aus.
 - Wenn du mit zwei Fingern tippst, nimmst du den letzten Schritt zurück. Mit drei Fingern holst du ihn wieder. Direkt nach dem Schreiben mit dem Stift zählt dieses Tippen nicht, damit eine abgelegte Hand nichts zurücknimmt.
 - Am Rechner rollst du das Blatt mit der Maus. Mit `Strg` und dem Mausrad zoomst du, auf dem Trackpad mit zwei Fingern. Wenn du mit der Maus zeichnen willst, schaltest du im Menü mit den drei Punkten "Mit der Maus zeichnen" ein.
 
@@ -165,6 +166,8 @@ Du bewegst sie nur mit den Fingern, so wie ein echtes Lineal auf dem Tisch:
 
 Der Stift bewegt das Lineal nie. Er schreibt auch über dem Lineal einfach weiter.
 
+Ist das Lineal verrutscht, holt Rückgängig es an die alte Stelle zurück. Jedes Verschieben, Drehen, Auflegen und Weglegen ist ein eigener Schritt, in der richtigen Reihenfolge mit deinen Strichen. Drehst du mit dem Mausrad, zählt eine Drehung am Stück als ein Schritt.
+
 In der Mitte steht immer, wie schräg das Lineal liegt. Rastet es ein, färbt sich die Zahl. In der kleinen Leiste unten wählst du, wie es einrastet: "Frei" dreht in Zehntelgrad, "1°" rastet auf ganze Grad, "15°" auf 0, 15, 30, 45 Grad und so weiter. "0°" legt es gerade hin, das Kreuz nimmt es weg.
 
 Beginnst du einen Strich an einer Kante, wird er eine schnurgerade Linie an ihr entlang, auch wenn deine Hand wackelt. Solange der Stift aufliegt, siehst du die Linie als Vorschau vom Ansatz bis zum Stift; fest wird sie erst, wenn du absetzt, und genau so, wie du sie zuletzt gesehen hast. Sie ist so breit, wie dein Stift gerade zeichnet. Das Lineal hat zwei Kanten, das Geodreieck die lange Kante mit der Skala. Wie lang der Strich wird, wählst du daneben: "mm" setzt Anfang und Ende auf ganze Millimeter der Skala, "cm" auf ganze Zentimeter, bei "Frei" endet er genau dort, wo du abhebst. Kreuzt die Kante eine Linie oder eine Form, die schon auf dem Blatt ist, setzt MarkdownCraft Anfang und Ende dorthin, sobald du nah daran bist. Dasselbe gilt für das Ende einer Linie, die schon an dieser Stelle liegt. So treffen sich zwei Linien genau. Setzt du eine neue Linie am Ende einer gleichen Linie an und ziehst in dieselbe Richtung weiter, wachsen beide zu einer zusammen.
@@ -230,6 +233,19 @@ Liegt die Notiz in der Cloud oder auf dem NAS, schreibst du auf jedem Gerät dar
 - Kommt der Stand des anderen Geräts an, während die Notiz offen ist, nimmt Rückgängig weiter nur deine eigenen Schritte zurück. Die Striche des anderen Geräts bleiben stehen. Hat das andere Gerät einen Strich nach dir geändert, lässt Rückgängig ihn so. Rückgängig und Wiederholen zählen selbst als Änderung, beim nächsten Abgleich also als die jüngste.
 - Hängen beide Geräte an ein Blatt eine Seite an, hat es danach eine Seite mehr, und auf ihr steht das Geschriebene beider Geräte.
 - Bei Heften und Stapeln ist es genauso. Neue Seiten beider Geräte stehen danach im Heft. Legt ein Gerät eine Seite in den Papierkorb, die das andere inzwischen beschrieben hat, kommt sie mit dem Geschriebenen hinten ins Heft zurück.
+
+## Buchseiten ausfüllen
+<!-- deckt: -->
+
+Seiten aus einem PDF in BücherFreunde füllst du hier mit dem Stift aus, etwa in einem Übungsheft. Öffne dort die Seite und tippe auf "Ausfüllen". Was du schreibst, liegt danach im Buch über der Seite, die Datei des Buchs bleibt unverändert.
+
+- Zuerst siehst du die ganze Seite. Jede Aufgabe hat einen Rahmen, blau heißt offen, grün ausgefüllt. Ein Tipp zeigt die Aufgabe bildschirmfüllend. "Los" öffnet die erste, in der noch nichts steht.
+- Unten blätterst du von Aufgabe zu Aufgabe oder tippst direkt auf ihre Nummer. Die Taste ganz links zeigt wieder die ganze Seite.
+- Reicht der Platz nicht, legst du mit "Zettel für mehr Platz" ein kariertes Blatt unter die Aufgabe. Im Buch erscheint es als gelbe Marke am Rand.
+- Passt ein Rahmen nicht, tippe auf der ganzen Seite auf "Rahmen ändern". Du kannst Rahmen verschieben, an den Ecken ziehen, auf freier Fläche neu aufziehen und entfernen. Steht auf dem Zettel einer Aufgabe etwas, bleibt ihr Rahmen.
+- "Fertig" bringt dich zurück ins Buch.
+
+Zum erneuten Üben beginnst du in BücherFreunde einen neuen Durchgang.
 <!-- /ausgabe -->
 
 ## Am Telefon
@@ -238,6 +254,18 @@ Liegt die Notiz in der Cloud oder auf dem NAS, schreibst du auf jedem Gerät dar
 Am Telefon kannst du Handschrift-Notizen nur lesen. Du kannst rollen, zoomen, blättern, den Link kopieren und die Datei herunterladen. Die Leiste hat dort nur den Schalter, den Weg zurück, den Titel und das Menü. Im Bereich Handschrift siehst du alle Blätter, Stapel und Hefte und kannst darin blättern. Du kannst dort nichts anlegen, keine Seiten einfügen und nichts ziehen oder wegwischen.
 
 Ein Tablet bleibt auch im geteilten Bildschirm ein Tablet. Du kannst dort also mit dem Stift schreiben, auch wenn das Fenster schmal ist.
+
+## Als PDF oder Bilder
+
+Im Menü der Notiz mit den drei Punkten stehen unter "Exportieren" auch "PDF" und "PNG". Jede Seite des Blatts wird eine eigene Seite im PDF, im Verhältnis des Blatts und so groß, wie das gewählte Format es erlaubt. Das Papier füllt die Seite mit seinen Linien, ohne Rand, Titel und Seitenzahl. Eine quer liegende Heftseite steht auch im PDF quer.
+
+- Wähl das Format: A4, A5 oder Letter. Auf A4 ist eine Seite eines Blatts 198 x 297 mm groß.
+- In einem Stapel oder Heft wählst du unter "Umfang", ob nur "Dieses Blatt" ins PDF kommt oder "Ganzer Stapel". Im Heft heißt die Wahl "Diese Seite" oder "Ganzes Heft". Die Seiten stehen in der Reihenfolge, in der du blätterst.
+- Jede Seite trägt einen Text zum Vorlesen, etwa "Skizze, Seite 2 von 3". Im Heft zählen die Seiten durchgehend.
+- Auf dunklem Papier wie Tafel steht die Schrift in den hellen Farben, wie du sie beim Schreiben siehst.
+- Was du noch nicht gespeichert hast, kommt mit ins PDF.
+
+Erstellen, Vorschau und Speichern gehen wie bei einer Textseite, siehe [[Export und Drucken#pdf-exportieren|PDF exportieren]]. Mit "PNG" wird jede Seite ein Bild, mehrere Seiten kommen als ZIP, siehe [[Export und Drucken#seiten-als-png|Seiten als PNG]].
 
 ## Datei und InkML
 <!-- deckt: befehl:datei.exportInkml -->

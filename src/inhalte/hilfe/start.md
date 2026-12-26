@@ -14,7 +14,7 @@ Hier in der Hilfe ist jede Funktion erklärt, meistens mit einem Beispiel. Das B
 
 Wenn du einen Bereich geöffnet hast, sieht das Fenster so aus:
 
-- Links ist die Seitenleiste. Oben findest du dort die Suche, die Begriffe, die Handschrift und "Neue Seite", darunter deine Favoriten und den Seitenbaum mit allen Seiten. Ganz unten stehen Darstellung, Einstellungen und Hilfe.
+- Links ist die Seitenleiste. Oben findest du dort die Suche, die Begriffe und die Handschrift, darunter deine Favoriten und den Seitenbaum mit allen Seiten. Mit dem Plus neben "Seiten" legst du etwas Neues an. Ganz unten stehen Darstellung, Einstellungen und Hilfe.
 - Oben über dem Text ist der Kopf der Seite. Mit dem Haus kommst du zur Startseite, daneben steht der Pfad der Seite. Rechts siehst du den Speicherzustand, die drei Ansichten Bearbeiten, Lesen und Quelltext, die Gliederung und das Seitenmenü mit den drei Punkten.
 - In der Mitte schreibst du. Wenn du Text markierst, erscheint darüber ein kleines Menü zum Formatieren.
 
@@ -24,6 +24,7 @@ Ohne offenen Bereich siehst du die Startseite mit deinen Speichern und Bereichen
 
 - [[Schreiben]] erklärt Text, Listen, Blöcke, Tabellen, Formeln, Diagramme, Bilder, Links und Begriffe.
 - [[Handschrift]] zeigt, wie du mit dem Stift Notizen schreibst und sie zu Stapeln sortierst.
+- [[Malen und Konstruieren]] zeigt die Malfläche mit Pinseln, Ebenen und genauen Formen.
 - [[Seiten ordnen]] zeigt, wie du Seiten anlegst, umbenennst, verschiebst und in den Papierkorb legst.
 - [[Suchen und Springen]] erklärt die Schnellsuche, die Befehle, die Gliederung und die Adressen der Seiten.
 - [[Speicher und Bereiche]] erklärt, wo deine Seiten liegen, wie Speichern funktioniert und wie du ohne Netz weiterschreibst.

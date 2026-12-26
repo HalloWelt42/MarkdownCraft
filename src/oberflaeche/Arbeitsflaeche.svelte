@@ -17,6 +17,8 @@
   import { dokumente } from '../kern/dokument.svelte';
   import { einstellungen } from '../kern/einstellungen.svelte';
   import { T } from '../texte/huelle';
+  import { M } from '../texte/malerei';
+  import { neuesBild } from './malerei/bilder.svelte';
   import { anzeige } from './zustand/anzeige.svelte';
   import { sitzung } from './zustand/sitzung.svelte';
   import { gliederungSichtbar, gliederungZeigen, kommentareSichtbar, leisteSichtbar, leisteZeigen, ganzseitig } from './zustand/flaechen';
@@ -27,11 +29,13 @@
   import Gliederung from './seite/Gliederung.svelte';
   import Kommentarspalte from './kommentare/Kommentarspalte.svelte';
   import Seite from './seite/Seite.svelte';
+  import GrosseDatei from './seite/GrosseDatei.svelte';
   import Statusleiste from './seite/Statusleiste.svelte';
   import FesterEditor from './bausteine/FesterEditor.svelte';
   import Begriffe from './begriffe/Begriffe.svelte';
   import HandschriftUebersicht from './handschrift/Uebersicht.svelte';
   import ScanMappe from './scan/ScanMappe.svelte';
+  import Tonnotizen from './tonnotizen/Tonnotizen.svelte';
   import Uebersicht from './uebersicht/Uebersicht.svelte';
   import Tastaturleiste from './seite/Tastaturleiste.svelte';
   import Schreibfeld from './seite/Schreibfeld.svelte';
@@ -103,6 +107,9 @@
                 <button class="kt-wahltaste {artKlasse('handschrift')}" onclick={() => aktion.neueHandschrift(null)}>
                   <i class={ART_SYMBOL.handschrift}></i>{leer ? T.schreibseite.ersteNotiz : T.schreibseite.neuAnlegen}
                 </button>
+                <button class="kt-wahltaste {artKlasse('malerei')}" onclick={() => neuesBild()}>
+                  <i class={ART_SYMBOL.malerei}></i>{leer ? M.erstes : M.neu}
+                </button>
               {/if}
             </div>
           {/if}
@@ -132,7 +139,8 @@
     <Seitenleiste />
   {/if}
 
-  <main class="haupt" class:fokus>
+  <!-- Rechtsklick auf die Fläche einer offenen Seite öffnet das Seitenmenü; Sonderansichten haben ihr eigenes. -->
+  <main class="haupt" class:fokus data-rechtsklick={dok && !handschrift && !sitzung.sonderansicht ? 'seite' : undefined}>
     {#if !schlank && !ganzseitig()}
       <TabLeiste />
     {/if}
@@ -142,11 +150,24 @@
       {#key sitzung.sonderansicht.pfad}
         <HandschriftUebersicht pfad={sitzung.sonderansicht.pfad} />
       {/key}
+    {:else if sitzung.sonderansicht?.art === 'grosseDatei'}
+      {#key sitzung.sonderansicht.pfad}
+        <GrosseDatei pfad={sitzung.sonderansicht.pfad} />
+      {/key}
+    {:else if sitzung.sonderansicht?.art === 'tonnotizen'}
+      <Tonnotizen id={sitzung.sonderansicht.id} ordner={sitzung.sonderansicht.ordner} />
     {:else if sitzung.sonderansicht?.art === 'uebersicht'}
       <Uebersicht mappe={sitzung.sonderansicht.mappe} />
     {:else if sitzung.sonderansicht?.art === 'scan'}
       {#key sitzung.sonderansicht.pfad}
         <ScanMappe pfad={sitzung.sonderansicht.pfad} />
+      {/key}
+    {:else if sitzung.sonderansicht?.art === 'malerei'}
+      {#key sitzung.sonderansicht.nr}
+        <!-- Der Malkern lädt erst, wenn jemand malt. -->
+        {#await import('./malerei/Malerei.svelte') then { default: Malerei }}
+          <Malerei pfad={sitzung.sonderansicht.pfad} />
+        {/await}
       {/key}
     {:else if handschrift}
       <!-- Handschrift-Notiz: nur die Schreibseite mit ihrer eigenen Kopfleiste, ohne Seitenkopf. -->

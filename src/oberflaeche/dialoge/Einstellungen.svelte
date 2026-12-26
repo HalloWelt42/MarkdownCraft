@@ -10,7 +10,7 @@
   import { kommentarAutorStandard } from '../kommentare/kommentare.svelte';
   import { version } from '../../../package.json';
   import { arbeitsbereich } from '../../kern/arbeitsbereich.svelte';
-  import { einstellungen, LESETEMPO_STUFEN, OHNE_NETZ_STUFEN, PDF_GRENZEN, START_ANZAHL_STUFEN, SVG_BLOCK_STUFEN, VORGABEN, zuruecksetzen } from '../../kern/einstellungen.svelte';
+  import { AUSSCHNITT_STUFEN, einstellungen, LESETEMPO_STUFEN, OHNE_NETZ_STUFEN, PDF_GRENZEN, START_ANZAHL_STUFEN, SVG_BLOCK_STUFEN, VORGABEN, zuruecksetzen } from '../../kern/einstellungen.svelte';
   import { machbar } from '../../kern/netz.svelte';
   import { paketBereit, vorrat } from '../../vorrat/anschluss.svelte';
   import { appAktualisieren } from '../dienste/ohne-netz.svelte';
@@ -26,12 +26,14 @@
   import { LOKAL } from '../dienste/ablage';
   import { sitzung } from '../zustand/sitzung.svelte';
   import { LEISTE_BREITE } from '../zustand/anzeige.svelte';
+  import { RUHE_EINSTELLUNGEN } from '../dienste/sprache';
   import DarstellungsWahl from '../leiste/DarstellungsWahl.svelte';
   import KuerzelListe from './KuerzelListe.svelte';
   import Anbindungen from './einstellungen/Anbindungen.svelte';
   import Lizenzen from './einstellungen/Lizenzen.svelte';
   import KalenderKennwort from './einstellungen/KalenderKennwort.svelte';
   import Sicherung from './einstellungen/Sicherung.svelte';
+  import SpracheStimme from './einstellungen/SpracheStimme.svelte';
   import { sicherungMoeglich } from '../sicherung/sicherung.svelte';
   import { mitteilungErlaubt } from '../kalender/erinnern.svelte';
   import type { Snippet } from 'svelte';
@@ -73,10 +75,11 @@
     { id: 'editor', symbol: 'fa-solid fa-pen' },
     { id: 'speichern', symbol: 'fa-regular fa-floppy-disk' },
     { id: 'dateien', symbol: 'fa-regular fa-folder' },
+    { id: 'sprache', symbol: 'fa-solid fa-language' },
+    { id: 'anbindungen', symbol: 'fa-solid fa-plug' },
     { id: 'sicherung', symbol: 'fa-solid fa-box-archive' },
     { id: 'kalender', symbol: 'fa-regular fa-calendar' },
     { id: 'drucken', symbol: 'fa-solid fa-print' },
-    { id: 'anbindungen', symbol: 'fa-solid fa-plug' },
     { id: 'kuerzel', symbol: 'fa-regular fa-keyboard' },
     { id: 'info', symbol: 'fa-solid fa-circle-info' },
   ];
@@ -105,6 +108,7 @@
   let lizenzenOffen = $state(false);
   const quelltextStufen = $derived([...new Set([...QUELLTEXT_STUFEN, einstellungen.quelltextAbBytes])].sort((a, b) => a - b));
   const lesetempoStufen = $derived([...new Set([...LESETEMPO_STUFEN, einstellungen.woerterJeMinute])].sort((a, b) => a - b));
+  const ausschnittStufen = $derived([...new Set([...AUSSCHNITT_STUFEN, einstellungen.ausschnittAbBytes])].sort((a, b) => a - b));
   const svgBlockStufen = $derived([...new Set([...SVG_BLOCK_STUFEN, einstellungen.svgBlockBisBytes])].sort((a, b) => a - b));
 
   // ---- Speichern ----
@@ -197,7 +201,7 @@
   </select>
 {/snippet}
 
-<Dialog titel={T.einstellungen.titel} onschliessen={dialogSchliessen} breite="breit" voll>
+<Dialog titel={T.einstellungen.titel} onschliessen={dialogSchliessen} breite="breit" voll ruheGrund={RUHE_EINSTELLUNGEN}>
   <div class="aufbau">
     <div class="tabs" role="tablist" aria-orientation="vertical" tabindex="-1" onkeydown={tabTasten}>
       {#each TABS as t (t.id)}
@@ -368,6 +372,12 @@
             </select>
           {/snippet}
           {@render zeile(T.einstellungen.quelltextAb, T.einstellungen.quelltextAbText, quelltext)}
+          {#snippet ausschnitt()}
+            <select class="kt-eingabe auswahl" bind:value={einstellungen.ausschnittAbBytes} aria-label={T.einstellungen.ausschnittAb}>
+              {#each ausschnittStufen as b (b)}<option value={b}>{b === 0 ? T.einstellungen.ausschnittNie : T.einstellungen.groesse(b)}</option>{/each}
+            </select>
+          {/snippet}
+          {@render zeile(T.einstellungen.ausschnittAb, T.einstellungen.ausschnittAbText, ausschnitt)}
           {#snippet svgBlock()}
             <select class="kt-eingabe auswahl" bind:value={einstellungen.svgBlockBisBytes} aria-label={T.einstellungen.svgBlockBis}>
               {#each svgBlockStufen as b (b)}<option value={b}>{b === 0 ? T.einstellungen.svgBlockNie : T.einstellungen.groesse(b)}</option>{/each}
@@ -382,6 +392,8 @@
           {/snippet}
           {@render zeile(T.einstellungen.startAnzahl, T.einstellungen.startAnzahlText, startAnzahl)}
         </div>
+      {:else if aktiv === 'sprache'}
+        <SpracheStimme />
       {:else if aktiv === 'sicherung'}
         <Sicherung />
       {:else if aktiv === 'kalender'}

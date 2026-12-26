@@ -25,6 +25,9 @@ MarkdownCraft comes in two editions:
 - **Wiki:** pages with subpages, wiki links between pages, terms that redirect links in one place, tags and properties
 - **Handwriting:** notes written with the pen, sheets and stacks, notebooks with pages, handwriting inside pages; the
   hand may rest on the screen while you write
+- **Painting and drawing:** a canvas with brushes, layers, masks, shapes, guides and grids, with separate handling for
+  pen and mouse; the German handbook "Malen und Konstruieren" (652 pages) is built into the help and
+  [free to download](https://hallowelt42.github.io/en/buecher/) as PDF and EPUB
 - **Storage:** workspaces in the browser or in a folder on your computer, single documents without a workspace
 - **Offline:** once opened, the app starts and saves without a network
 - **Export:** PDF, PNG, HTML, Markdown and ZIP, or hand a page to another app through the system's share sheet
@@ -61,10 +64,10 @@ docker compose up -d --build          # then at http://<server>:8597
 
 Put a proxy with HTTPS and a login in front of it before you reach it from outside your network.
 
-The app for the Mac:
+The app for the Mac, as an app and a DMG in `src-tauri/target/release/bundle/`:
 
 ```bash
-npm run paket -- --bundles app
+npm run paket
 ```
 
 Checks: `npm run check`, `npm test`, and `pytest` in `dienst/`. The file format is described in

@@ -16,6 +16,8 @@ import { vorschauLesen, type DienstVorschau, type VorschauAblage, type VorschauA
 import { AnbindungenDienst, anbindungen } from '../src/kern/anbindungen.svelte';
 import DienstkarteWahl from '../src/oberflaeche/dialoge/DienstkarteWahl.svelte';
 import { warten } from './medien-hilfen';
+import { dienstbildEinsetzen } from '../src/editor/erweiterungen/medien/dienstbild';
+import { dienstbildName } from '../src/kern/netzbild';
 
 const TUBE = 'https://tube.example.org';
 const VIDEO = `${TUBE}/watch/aB3dE5fG7hJ`;
@@ -401,6 +403,101 @@ describe('Einfügen über "/"', () => {
     await warten();
     expect(e.markdown()).toContain(`[Vortrag](${VIDEO})`);
     expect(e.markdown()).not.toContain('kt:vorschau');
+  });
+});
+
+describe('Bilder in voller Größe', () => {
+  const BILDER = 'https://bilder.example.org';
+  const BILD = `${BILDER}/suche/7b0c1d2e-0000-4000-8000-000000000001`;
+
+  function mitBildern(speichern = vi.fn(async () => ({ verweis: 'assets/Sonnenblumen.jpg', schonDa: false }))) {
+    const anbindung: DienstkartenAnbindung = {
+      bereit: (d) => d === 'bildarchiv',
+      erkennen: (adresse) => (adresse.startsWith(BILDER) ? { dienst: 'bildarchiv', name: 'Bildarchiv' } : null),
+      waehlen: async () => ({ adresse: BILD, titel: 'Sonnenblumen' }),
+      bilder: { liefert: (adresse) => adresse.startsWith(BILDER), speichern },
+    };
+    return { anbindung, speichern };
+  }
+
+  it('"/bildarchiv" legt das Bild selbst in die Seite, mit Griffen und ohne Karte', async () => {
+    const { anbindung, speichern } = mitBildern();
+    const e = editor('Vorher\n\n\n', testKontext({ vorschauen: ablageAttrappe(), dienstkarten: anbindung }));
+    const ende = e.tiptap.state.doc.content.size - 1;
+    e.tiptap.commands.setTextSelection(ende);
+    slashEintrag(e, 'medien-dienstkarte-bildarchiv')!.ausfuehren(e.tiptap, { from: ende, to: ende });
+    await warten();
+    expect(speichern).toHaveBeenCalledWith({ adresse: BILD, titel: 'Sonnenblumen' });
+    expect(e.markdown()).toContain('![Sonnenblumen](assets/Sonnenblumen.jpg)');
+    expect(e.markdown()).not.toContain('kt:vorschau');
+    expect(e.tiptap.view.dom.querySelector('.kt-griff, [class*="griff"]')).not.toBeNull();
+  });
+
+  it('eine vorhandene Karte wird mit einem Schritt zum Bild, Rückgängig bringt sie zurück', async () => {
+    const { anbindung } = mitBildern();
+    const e = editor(`[Sonnenblumen](${BILD}) <!-- kt:vorschau -->\n`, testKontext({ vorschauen: ablageAttrappe([{ ...DIENSTKARTE, adresse: BILD, anbindung: 'bildarchiv' }]), dienstkarten: anbindung }));
+    await warten();
+    const taste = e.tiptap.view.dom.querySelector<HTMLButtonElement>('.kt-linkvorschau [aria-label="Als Bild einbetten"]')!;
+    expect(taste.hidden).toBe(false);
+    taste.click();
+    await warten();
+    expect(e.markdown().trim()).toBe('![Sonnenblumen](assets/Sonnenblumen.jpg)');
+    e.tiptap.commands.undo();
+    expect(e.markdown()).toContain('kt:vorschau');
+  });
+
+  it('Karten anderer Dienste haben die Taste nicht', async () => {
+    const { anbindung } = mitBildern();
+    const e = editor(`[Vortrag](${VIDEO}) <!-- kt:vorschau -->\n`, testKontext({ vorschauen: ablageAttrappe([DIENSTKARTE]), dienstkarten: anbindung }));
+    await warten();
+    expect(e.tiptap.view.dom.querySelector<HTMLButtonElement>('[aria-label="Als Bild einbetten"]')!.hidden).toBe(true);
+  });
+
+  it('scheitert das Holen, bleibt die Seite, wie sie ist, und die Meldung nennt den Grund', async () => {
+    const grund = 'Dieses Bild ist größer als 50 MB.';
+    const { anbindung } = mitBildern(vi.fn(async () => Promise.reject(new Error(grund))));
+    const kontext = testKontext({ vorschauen: ablageAttrappe(), dienstkarten: anbindung });
+    const quelle = `[Sonnenblumen](${BILD}) <!-- kt:vorschau -->`;
+    const e = editor(`${quelle}\n`, kontext);
+    await warten();
+    const taste = e.tiptap.view.dom.querySelector<HTMLButtonElement>('[aria-label="Als Bild einbetten"]')!;
+    taste.click();
+    await warten();
+    expect(kontext.melden).toHaveBeenCalledWith(grund, 'fehler');
+    expect(e.markdown().trim()).toBe(quelle);
+    expect(taste.disabled).toBe(false);
+  });
+
+  it('wird während des Holens weiter oben geschrieben, landet das Bild an seiner Stelle und die Schreibmarke bleibt', async () => {
+    let fertig!: (v: { verweis: string; schonDa: boolean }) => void;
+    const { anbindung } = mitBildern(vi.fn(() => new Promise<{ verweis: string; schonDa: boolean }>((r) => (fertig = r))));
+    const e = editor(`Erster Absatz\n\n[Sonnenblumen](${BILD}) <!-- kt:vorschau -->\n`, testKontext({ vorschauen: ablageAttrappe(), dienstkarten: anbindung }));
+    await warten();
+    e.tiptap.view.dom.querySelector<HTMLButtonElement>('[aria-label="Als Bild einbetten"]')!.click();
+    e.tiptap.commands.insertContentAt(1, 'Mein ');
+    e.tiptap.commands.setTextSelection(6);
+    fertig({ verweis: 'assets/a.png', schonDa: false });
+    await warten();
+    expect(e.markdown().trim()).toBe('Mein Erster Absatz\n\n![Sonnenblumen](assets/a.png)');
+    expect(e.tiptap.state.selection.from).toBe(6);
+  });
+
+  it('in einer Tabellenzelle kommt es als Bild im Text', async () => {
+    const { anbindung } = mitBildern();
+    const e = editor('| A | B |\n| --- | --- |\n| x |  |\n', testKontext({ vorschauen: ablageAttrappe(), dienstkarten: anbindung }));
+    let leer = -1;
+    e.tiptap.state.doc.descendants((k, p) => {
+      // Die erste Fundstelle ist die leere Zelle; hinter der Tabelle steht noch die leere Schlusszeile.
+      if (leer < 0 && k.type.name === 'paragraph' && k.content.size === 0) leer = p + 1;
+    });
+    await dienstbildEinsetzen(e.tiptap, { bilder: anbindung.bilder!, melden: vi.fn() }, { adresse: BILD, titel: 'Sonnenblumen' }, { art: 'stelle', pos: leer });
+    expect(e.markdown()).toMatch(/\| x +\| !\[Sonnenblumen\]\(assets\/Sonnenblumen\.jpg\) \|/);
+  });
+
+  it('der Dateiname kommt aus dem Titel, die Endung aus dem Inhalt', () => {
+    expect(dienstbildName('Beet im Mai.jpg', 'image/webp', 'Bild')).toBe('Beet im Mai.webp');
+    expect(dienstbildName('Symbol', 'image/svg+xml', 'Bild')).toBe('Symbol.svg');
+    expect(dienstbildName('  ', 'image/png', 'Bild')).toBe('Bild.png');
   });
 });
 

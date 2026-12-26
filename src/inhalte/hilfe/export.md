@@ -43,6 +43,8 @@ MarkdownCraft setzt die Seite selbst zu einem PDF in Buchqualität, mit Silbentr
 
 Wenn du danach noch Format oder Ränder änderst, zeigt die Vorschau weiter den alten Stand. Mit "Neu erstellen" setzt MarkdownCraft das PDF neu.
 
+Eine Handschrift-Notiz exportierst du aus ihrem Menü. Dort wird jede Seite des Blatts eine eigene Seite, siehe [[Handschrift#als-pdf-oder-bilder|Als PDF oder Bilder]].
+
 ### Der Exportbericht
 
 Der Exportbericht nennt alles, was MarkdownCraft nicht genau wie in der Seite setzen konnte, jeweils mit der Anzahl. Mit "Alle zeigen" (etwa "Alle 5 zeigen") siehst du jede einzelne Stelle. Dazu gehören Formeln, die als LaTeX-Text dastehen, Bilder, Grafiken und Diagramme ohne Beschreibung, fehlende Bilder, Zeichen, die in keiner Schrift vorkommen, und Diagramme, die so stark verkleinert werden mussten, dass ihre Schrift kleiner als 7 pt ist. Es fehlt also nie etwas, ohne dass du davon erfährst.

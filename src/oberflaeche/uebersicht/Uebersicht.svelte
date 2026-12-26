@@ -26,8 +26,8 @@
   import { anzeige } from '../zustand/anzeige.svelte';
   import * as aktion from '../dienste/aktionen';
   import { uebersichtAdresse, seitenAdresse } from '../dienste/adresse.svelte';
+  import { bildAusDatei, neuesBild } from '../malerei/bilder.svelte';
   import { neueScanmappe } from '../scan/mappe.svelte';
-  import { dialogOeffnen } from '../zustand/dialoge.svelte';
   import { onMount } from 'svelte';
   import { LOKAL } from '../dienste/ablage';
   import { vorschauen } from '../handschrift/vorschauen.svelte';
@@ -39,8 +39,8 @@
   import Karte from './Karte.svelte';
   import MappeGestalten from './MappeGestalten.svelte';
   import KalenderBuch from '../kalender/KalenderBuch.svelte';
-  import { kalender } from '../kalender/kalender.svelte';
-  import type { RelPfad } from '../../ablage/schnittstelle';
+  import { kalenderBereich } from '../kalender/kalenderbereich.svelte';
+  import { jahrName } from '../../kalender/angaben';
 
   interface Props {
     /** Ordner einer Mappe; ohne: die ganze Übersicht. */
@@ -49,7 +49,7 @@
 
   let { mappe }: Props = $props();
 
-  type Filter = 'zuletzt' | 'favoriten' | 'ohne' | 'markdown' | 'handschrift' | 'scan' | 'kalender';
+  type Filter = 'zuletzt' | 'favoriten' | 'ohne' | 'markdown' | 'handschrift' | 'scan' | 'kalender' | 'malerei';
   let filter = $state<Filter>('zuletzt');
   let suche = $state('');
   let register = $state<string | null>(null);
@@ -107,16 +107,22 @@
   });
   const archiv = $derived(mappen.filter((m) => m.u.archiv));
 
-  /** Notizkalender als eigene Reihe im Regal (Entwurf Kalender 01): je Jahr ein Buch, nach dem Jahr. */
-  const kalenderReihe = $derived(
-    bestand.dokumente
-      .filter((d) => d.art === 'kalender')
-      .map((d) => ({ d, angaben: kalender.von(d.oeffnen.pfad as RelPfad) }))
-      .sort((a, b) => (a.angaben?.jahr ?? 0) - (b.angaben?.jahr ?? 0)),
-  );
+  /**
+   * Notizkalender als eigene Reihe im Regal (Entwurf Kalender 01): je Jahr ein Buch, ältere zuerst. Es ist in
+   * jeder Übersicht derselbe gemeinsame Kalender; das laufende Jahr steht immer da und entsteht beim ersten
+   * Öffnen.
+   */
+  const kalenderReihe = $derived(kalenderBereich.buecher);
+  /** Kalender, die noch in diesem Bereich liegen (vor angelegt): ein Hinweis bietet den Umzug an. */
+  const kalenderHier = $derived(arbeitsbereich.zustand.baumGelesen ? kalenderBereich.liegenHier() : []);
   $effect(() => {
-    for (const k of kalenderReihe) if (k.angaben === undefined) void kalender.laden(k.d.oeffnen.pfad as RelPfad);
+    if (arbeitsbereich.zustand.bereich) void kalenderBereich.lesen();
   });
+  function kalenderOeffnen(e: MouseEvent, jahr: number): void {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    void kalenderBereich.oeffnen(jahr);
+  }
 
   /** Bild für die Startseite (`startbild.svelte.ts`): folgt dem Bestand, solange die Übersicht offen ist. */
   $effect(() => {
@@ -157,7 +163,7 @@
     } else if (filter === 'favoriten') l = l.filter(istFavorit);
     else if (filter === 'ohne') l = l.filter((d) => !d.mappe);
     else if (filter === 'markdown') l = l.filter((d) => d.art === 'markdown' || d.art === 'text');
-    else if (filter === 'handschrift' || filter === 'scan' || filter === 'kalender') l = l.filter((d) => d.art === filter);
+    else if (filter === 'handschrift' || filter === 'scan' || filter === 'kalender' || filter === 'malerei') l = l.filter((d) => d.art === filter);
     if (s) l = l.filter((d) => passt(d, s));
     return l.sort(nachZeit);
   });
@@ -176,8 +182,8 @@
   const ARTEN: { id: Filter; art: Dok['art'] }[] = [
     { id: 'markdown', art: 'markdown' },
     { id: 'handschrift', art: 'handschrift' },
+    { id: 'malerei', art: 'malerei' },
     { id: 'scan', art: 'scan' },
-    { id: 'kalender', art: 'kalender' },
   ];
 
   function filterWaehlen(f: Filter): void {
@@ -213,15 +219,20 @@
   function neuesDokument(): void {
     void aktion.neueSeite(ortFuerNeues());
   }
-  function scannen(): void {
+  /** Ordner für Scans und Bilder hier; ohne offene Mappe ihr Sammelordner. */
+  function ordnerFuerNeues(): string | undefined {
     const ort = ortFuerNeues();
-    void neueScanmappe(ort ? (arbeitsbereich.knoten(ort)?.ordner ?? offen?.pfad) : undefined);
+    return ort ? (arbeitsbereich.knoten(ort)?.ordner ?? offen?.pfad) : undefined;
+  }
+  function scannen(): void {
+    void neueScanmappe(ordnerFuerNeues());
   }
   function neuWaehlen(wahl: NeuWahl): void {
     if (wahl === 'mitschrift') neueMitschrift();
     else if (wahl === 'dokument') neuesDokument();
     else if (wahl === 'scanmappe') scannen();
-    else if (wahl === 'kalender') dialogOeffnen({ art: 'kalender' });
+    else if (wahl === 'bild') void neuesBild(ordnerFuerNeues());
+    else if (wahl === 'bildAusDatei') bildAusDatei(ordnerFuerNeues());
     else gestalten = { mappe: null };
   }
 
@@ -491,12 +502,19 @@
           {/each}
           {#if kalenderReihe.length}
             <div class="abschnitt"><h2>{T.uebersicht.filter.kalender}</h2><span class="angabe">{T.uebersicht.kalenderAnzahl(kalenderReihe.length)}</span></div>
+            {#if kalenderHier.length}
+              <div class="umzug" role="note">
+                <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+                <span><b>{T.kalender.umzug.hinweis(kalenderHier.length)}</b> {T.kalender.umzug.erklaerung}</span>
+                <button class="kt-knopf" onclick={() => void kalenderBereich.umziehen(kalenderHier)}>{T.kalender.umzug.oeffnen}</button>
+              </div>
+            {/if}
             <div class="mappen">
-              {#each kalenderReihe as k (k.d.id)}
-                <a class="mappe" href={seitenAdresse(k.d.id)} title={k.d.titel}
-                  onclick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); void aktion.seiteOeffnen(k.d.id); }}>
-                  {#if k.angaben}<KalenderBuch angaben={k.angaben} />{:else}<span class="leer-umschlag buch"></span>{/if}
-                  <span class="unter"><span>{k.d.titel}</span><span>{k.d.geaendert ? wannKurz(k.d.geaendert) : ''}</span></span>
+              {#each kalenderReihe as k (k.jahr)}
+                {@const name = T.kalender.ordnerName(jahrName(k.angaben))}
+                <a class="mappe" href={k.ordner ? seitenAdresse(k.ordner) : uebersichtAdresse()} title={name} onclick={(e) => kalenderOeffnen(e, k.jahr)}>
+                  <KalenderBuch angaben={k.angaben} />
+                  <span class="unter"><span>{name}</span><span></span></span>
                 </a>
               {/each}
             </div>
@@ -552,7 +570,7 @@
   .taste.haupt:hover, .taste.haupt:focus-visible { background: color-mix(in srgb, var(--kt-akzent) 88%, #000); }
   .leiser { opacity: 0.8; font-weight: 400; }
   .wahl { display: inline-flex; background: var(--kt-flaeche-hover); border-radius: 5px; padding: 3px; gap: 2px; flex: none; }
-  .wahl .taste { height: max(30px, calc(var(--kt-tippziel) - 6px)); min-width: max(30px, calc(var(--kt-tippziel) - 6px)); color: var(--kt-text-gedimmt); padding: 0 9px; }
+  .wahl .taste { height: max(30px, var(--kt-tippziel)); min-width: max(30px, var(--kt-tippziel)); color: var(--kt-text-gedimmt); padding: 0 9px; }
   .wahl .taste.an { background: var(--kt-flaeche-inhalt); color: var(--kt-text); font-weight: 500; }
   .trenn { width: 1px; height: 22px; background: var(--kt-linie); margin: 0 4px; flex: none; }
 
@@ -613,6 +631,9 @@
   .abschnitt { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 10px; flex-wrap: wrap; }
   .abschnitt:first-child { margin-top: 0; }
   .abschnitt h2 { font-size: 1.05em; font-weight: 600; margin: 0; }
+  .umzug { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 8px 10px; border-radius: 4px; background: var(--kt-flaeche-hover); }
+  .umzug span { flex: 1 1 16em; min-width: 0; }
+  .umzug .kt-knopf { flex: none; }
   .abschnitt .angabe { color: var(--kt-text-gedimmt); font-size: 0.9em; }
   .abschnitt .taste { margin-left: auto; align-self: center; }
   .hinweis { color: var(--kt-text-gedimmt); }
@@ -675,6 +696,11 @@
     .suche { height: 34px; }
     .eintrag { min-height: 32px; }
     .register button { min-height: 34px; }
+  }
+  /* Mit dem Finger reicht das Tippziel über den Rand der Gruppe; gezeichnet bleibt die kleinere Fläche. */
+  @media (pointer: coarse) {
+    .wahl { padding-block: 0; }
+    .wahl .taste { border-block: 3px solid transparent; background-clip: padding-box; }
   }
   /* Wird der Kopf eng, weichen erst das Kürzel, dann die Wörter neben den Symbolen; die Suche schrumpft auf ihr Symbol. */
   @container uebersicht (max-width: 64rem) {

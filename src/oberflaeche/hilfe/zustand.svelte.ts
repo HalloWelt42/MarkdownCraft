@@ -7,27 +7,50 @@
  * Einstieg für andere Stellen (Menüs, "Hilfe zu dieser Funktion"): `hilfeOeffnen(datei, anker)`.
  */
 import { HILFE_START, hilfeQuellen } from '../../inhalte/hilfe/index';
+import { MALBUCH, malbuchInhalt } from '../../inhalte/malbuch/index';
 import { T } from '../../texte/huelle';
 import { dialoge, type Dialog } from '../zustand/dialoge.svelte';
 import { melden } from '../zustand/meldungen.svelte';
 import { AUSGABE } from '$ausgabe';
+import { malbuchSeiten, malbuchVerzeichnis } from './malbuch';
 import { ankerFinden, hilfeFuerAusgabe, hilfeKapitel, hilfeSeitenBauen, type HilfeKapitel, type HilfeSeite, type HilfeZiel } from './logik';
 
-/** Die Seiten werden einmal gelesen: sie sind Teil der ausgelieferten App und ändern sich nicht. */
-let seitenSpeicher: HilfeSeite[] | null = null;
-
-export function hilfeSeiten(): HilfeSeite[] {
-  seitenSpeicher ??= hilfeSeitenBauen(hilfeFuerAusgabe(hilfeQuellen(), AUSGABE.faehigkeiten.syncDienst));
-  return seitenSpeicher;
+function mitMalbuch(kapitel: HilfeSeite[]): HilfeSeite[] {
+  const seiten = hilfeSeitenBauen(hilfeFuerAusgabe(hilfeQuellen(), AUSGABE.faehigkeiten.syncDienst));
+  return [...seiten.map((s) => (s.datei === MALBUCH ? { ...s, inhalt: `${s.inhalt}\n${malbuchVerzeichnis()}` } : s)), ...kapitel];
 }
 
-let kapitelSpeicher: HilfeKapitel[] | null = null;
+/** Die Seiten werden einmal gelesen: sie sind Teil der ausgelieferten App; nur die Texte des Malbuchs kommen nach. */
+class Bestand {
+  private geladen = $state.raw<HilfeSeite[] | null>(null);
+  private grund: HilfeSeite[] | null = null;
+  private kapitel: { von: HilfeSeite[]; liste: HilfeKapitel[] } | null = null;
 
+  get seiten(): HilfeSeite[] {
+    return this.geladen ?? (this.grund ??= mitMalbuch(malbuchSeiten(null)));
+  }
+  get gliederung(): HilfeKapitel[] {
+    const { seiten } = this;
+    if (this.kapitel?.von !== seiten) this.kapitel = { von: seiten, liste: hilfeKapitel(seiten) };
+    return this.kapitel.liste;
+  }
+  async malbuchLaden(): Promise<void> {
+    if (this.geladen) return;
+    try {
+      const inhalt = await malbuchInhalt();
+      this.geladen ??= mitMalbuch(malbuchSeiten(inhalt));
+    } catch {
+      melden(T.hilfe.malbuchFehlt, 'fehler');
+    }
+  }
+}
+const bestand = new Bestand();
+
+export const hilfeSeiten = (): HilfeSeite[] => bestand.seiten;
 /** Gliederung der Hilfe: Seiten oben, je mit den Seiten ihres Kapitels. */
-export function hilfeGliederung(): HilfeKapitel[] {
-  kapitelSpeicher ??= hilfeKapitel(hilfeSeiten());
-  return kapitelSpeicher;
-}
+export const hilfeGliederung = (): HilfeKapitel[] => bestand.gliederung;
+/** Holt die Texte des Malbuchs; danach enthalten `hilfeSeiten()` und die Suche sie. */
+export const malbuchLaden = (): Promise<void> => bestand.malbuchLaden();
 
 export function hilfeSeite(datei: string): HilfeSeite | undefined {
   return hilfeSeiten().find((s) => s.datei === datei);

@@ -38,6 +38,34 @@ export interface HandschriftAnbindung {
   oeffnen(verweis: string): void;
 }
 
+/** Was der Block einer Tonnotiz zeigt. */
+export interface TonnotizStand {
+  notiz: import('../tonnotizen/modell').Tonnotiz;
+  abschnitte: import('../tonnotizen/modell').TonAbschnitt[];
+  ton: import('../tonnotizen/spieler').SpielerQuelle | null;
+}
+
+/** Tonnotizen in Seiten. Ton und Text liegen in der Vertonung, die Seite nennt nur die Kennung. */
+export interface TonnotizAnbindung {
+  /** Sind Tonnotizen gerade erreichbar? */
+  bereit(): boolean;
+  /** Kann dieses Gerät aufnehmen? */
+  aufnehmenMoeglich(): boolean;
+  /** Die Notiz mit ihrem Text; null, wenn es sie nicht mehr gibt; wirft, wenn sie gerade nicht erreichbar ist. */
+  holen(id: string): Promise<TonnotizStand | null>;
+  /** Meldet Änderungen an Notizen und an der Verbindung; liefert die Abmeldung. */
+  beiAenderung(rueckruf: () => void): () => void;
+  /** Neue Aufnahme; null bei Abbruch, oder wenn sie erst später gesendet wird (Meldung ist erfolgt). */
+  aufnehmen(): Promise<{ id: string; name: string } | null>;
+  /** Hängt eine weitere Aufnahme an. */
+  weiterAufnehmen(id: string, name: string): void;
+  /** Vorhandene Notiz wählen; null bei Abbruch. */
+  waehlen(): Promise<{ id: string; name: string } | null>;
+  oeffnen(id: string): void;
+  /** Neuer Name, wie ihn die Vertonung übernommen hat; null bei Fehler (Meldung ist erfolgt). */
+  umbenennen(id: string, name: string): Promise<string | null>;
+}
+
 /**
  * Formeln mit dem Stift: Die Hülle liest, was auf der Schreibfläche der Formel-Werkstatt steht, über den
  * Sync-Dienst. Ohne Angabe (Telefon, Druck) hat die Werkstatt keinen Stift.
@@ -85,6 +113,17 @@ export interface DienstkartenWahl {
 }
 
 /**
+ * Bilder aus einem eigenen Dienst (Bildarchiv) in voller Größe bei der Seite ablegen. Danach sind sie
+ * gewöhnliche Bilder der Seite, mit Griffen und Bildunterschrift.
+ */
+export interface DienstbildAnbindung {
+  /** Führt die Adresse zu einem Bild, das der Dienst jetzt liefert, und kann die Seite es aufnehmen? */
+  liefert(adresse: string): boolean;
+  /** Holt das Bild und legt es ab; wirft einen Fehler, dessen Nachricht Ursache und Folge nennt. */
+  speichern(wahl: DienstkartenWahl): Promise<NetzbildGespeichert>;
+}
+
+/**
  * Karten aus eigenen Diensten: Videos aus Videoarchiv, Dateien der Cloud, Bilder aus Bildarchiv. In der
  * Datei steht ein Link mit der Marke der Linkvorschau; Titel, Angaben und Bild holt der Sync-Dienst
  * (`EditorKontext.vorschauen`).
@@ -96,6 +135,71 @@ export interface DienstkartenAnbindung {
   erkennen(adresse: string): { dienst: string; name: string } | null;
   /** Suchdialog der Hülle; die gewählte Karte oder null bei Abbruch. */
   waehlen(dienst: import('../kern/dienstkarten').DienstkartenArt): Promise<DienstkartenWahl | null>;
+  /** Bilder in voller Größe statt als Karte; ohne Angabe gibt es nur Karten. */
+  bilder?: DienstbildAnbindung;
+}
+
+/** Markierte Textstellen aus BücherFreunde; in die Seite kommen sie als gewöhnliches Zitat. */
+export interface TextstellenAnbindung {
+  /** Sind die Markierungen gerade erreichbar (Eintrag im Menü "/")? */
+  bereit(): boolean;
+  /** Suchdialog der Hülle; mindestens eine Stelle, oder null bei Abbruch. */
+  waehlen(): Promise<import('../kern/textstellen').Textstelle[] | null>;
+}
+
+/** Eine Übersetzung, wie die Karte sie zeigt. */
+export interface SprachUebersetzung {
+  stuecke: string[];
+  /** Stücke, deren Übersetzung nicht stimmte; sie stehen im Original da. */
+  unveraendert: number[];
+  /** Name des Modells, das übersetzt hat. */
+  modell: string;
+  /** Ausgangssprache, wie das Modell sie erkannt hat (Kürzel); ohne Angabe unbekannt. */
+  von?: string;
+  ms: number;
+}
+
+/**
+ * Übersetzen und Vorlesen über die Anbindungen der Hülle. Ohne Angabe gibt es beides nicht (Basic, Druck,
+ * Hilfe). Markierter Text wird in einer Karte am Text übersetzt; Vorlesen führt die Hülle mit ihrer Leiste.
+ */
+export interface SprachAnbindung {
+  /** Gibt es gerade einen Übersetzer bzw. eine Stimme? */
+  uebersetzenMoeglich(): boolean;
+  vorlesenMoeglich(): boolean;
+  /**
+   * Warum Übersetzen bzw. Vorlesen gerade nicht geht, etwa "Die Vertonung antwortet nicht"; null, wenn es
+   * geht oder gar nicht eingerichtet ist. Das Menü im Text zeigt den Eintrag dann gesperrt mit diesem Grund.
+   */
+  uebersetzenGesperrt(): string | null;
+  vorlesenGesperrt(): string | null;
+  /** Meldet, wenn sich die beiden ändern können; liefert die Abmeldung. */
+  beiAenderung(rueckruf: () => void): () => void;
+  /** Sprachen zur Wahl (Kürzel und Name) und die gewählte Zielsprache. */
+  sprachen(): { id: string; name: string }[];
+  zielsprache(): string;
+  zielspracheSetzen(id: string): void;
+  /** Name einer Sprache ("Deutsch"). */
+  sprachName(id: string): string;
+  /** Übersetzt Stücke mit Platzhaltern; wirft einen Fehler, dessen Nachricht Ursache und Folge nennt. */
+  uebersetzen(stuecke: string[], nach: string, signal: AbortSignal): Promise<SprachUebersetzung>;
+  /** Liest den Bereich `von` bis `bis` der Seite vor, mit Leiste und Mitlesen. */
+  vorlesen(von: number, bis: number): void;
+  /** Liest einen Text vor, der nicht auf der Seite steht (etwa die Übersetzung in der Karte). */
+  textVorlesen(text: string, sprache: string): void;
+}
+
+/** Ein Begriff in der Karte beim Überfahren eines Links. */
+export interface BegriffVorschau {
+  name: string;
+  /** Wo der Begriff gilt, zum Lesen: `Begriff in Astrax` oder `Begriff im ganzen Bereich`. */
+  herkunft: string;
+  /** Der Begriff gilt nur in einer Mappe (Symbol Ordner statt Ebenen). */
+  inMappe: boolean;
+  beschreibung: string;
+  /** Ziel zum Anzeigen, wie es in der Begriffe-Datei steht. */
+  ziel: string;
+  kennung: import('../kern/vertrag').BegriffKennung;
 }
 
 export interface EditorKontext {
@@ -142,8 +246,19 @@ export interface EditorKontext {
    * bleiben Bilddateien. 0 oder ohne Angabe: Jede SVG-Datei bleibt eine Bilddatei.
    */
   svgBlockBisBytes?(): number;
+  /** Tonnotizen aus der Vertonung; ohne Angabe zeigt der Block nur seinen Namen. */
+  tonnotizen?: TonnotizAnbindung;
+  /** Übersetzen und Vorlesen; ohne Angabe gibt es beides nicht. */
+  sprache?: SprachAnbindung;
   /** Wiki-Ziel auflösen; Ergebnis wie `BegriffeDienst.aufloesen`. */
   linkAufloesen?(ziel: string): import('../kern/vertrag').LinkZiel;
+  /**
+   * Angaben zu einem Begriff für die Karte beim Überfahren eines Links, der über ihn auflöst: woher er
+   * kommt (`Begriff in Astrax`), Beschreibung und Ziel. Ohne Angabe zeigt die Karte die Seite.
+   */
+  begriffVorschau?(b: import('../kern/vertrag').BegriffKennung): BegriffVorschau | null;
+  /** "In Begriffe zeigen": die Seite Begriffe mit diesem Begriff. */
+  begriffZeigen?(b: import('../kern/vertrag').BegriffKennung): void;
   /** Vorschau einer Seite für die Karte beim Überfahren: Titel, Ort, erste Zeilen, Bild bei Handschrift. */
   seitenVorschau?(ziel: string): Promise<{ titel: string; ort: string; text: string; bild?: string } | null>;
   /** Überschriften einer Seite (für `[[Seite#`). */
@@ -173,6 +288,9 @@ export interface EditorKontext {
   netzbild?: NetzbildAnbindung;
   /** Karten aus eigenen Diensten; ohne Angabe gibt es weder Einträge im Menü "/" noch das Angebot beim Einfügen. */
   dienstkarten?: DienstkartenAnbindung;
+
+  /** Textstellen aus BücherFreunde; ohne Angabe fehlt der Eintrag im Menü "/". */
+  textstellen?: TextstellenAnbindung;
   /** Rückruf bei jedem Wechsel des Farbschemas (Diagramme, Skizzen neu zeichnen). */
   beiSchemaWechsel?(rueckruf: () => void): () => void;
   /**
@@ -331,6 +449,15 @@ export interface MarkdownCraftEditor {
   /** Überschriften für die Gliederung. */
   gliederung(): { ebene: number; text: string; anker: string; pos: number }[];
   springeZu(anker: string): void;
+  /**
+   * Ersetzt den Inhalt der Seite durch `markdown` als einen Schritt im Verlauf (Rückgängig holt das Alte zurück); der
+   * Vorspann bleibt ("Diese Seite ersetzen").
+   */
+  inhaltErsetzen?(markdown: string): void;
+  /** Text zum Vorlesen: der Bereich `von` bis `bis`, ohne Angabe die ganze Seite. */
+  vorlesetext?(von?: number, bis?: number): import('./erweiterungen/basis/mitlesen').Vorlesetext;
+  /** Hinterlegt den gesprochenen Satz (null nimmt es weg); `zeigen` rollt ihn ins Bild. */
+  mitlesen?(stand: import('./erweiterungen/basis/mitlesen').Mitlesestand | null, zeigen: boolean): void;
   /** Markdown des Blocks an `pos` (für "Als Markdown kopieren"). */
   blockAlsMarkdown?(pos: number): string;
   /**

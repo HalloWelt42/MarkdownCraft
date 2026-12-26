@@ -24,7 +24,9 @@
     "Skizzen/Kaputt.handschrift.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:kt=\"urn:klartext:handschrift\" viewBox=\"0 0 800 600\" width=\"800\" height=\"600\" kt:fassung=\"1\">\n<title>Handschrift</title>\n<metadata><kt:kopf>{\"fassung\":1,\"breite\":800,\"symbol\":\"🔥\"</kt:kopf></metadata>\n<g id=\"tinte\" fill-rule=\"nonzero\">\n</g>\n</svg>\n",
     "Skizzen/Lang.handschrift.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:kt=\"urn:klartext:handschrift\" viewBox=\"0 0 800 600\" width=\"800\" height=\"600\" kt:fassung=\"1\">\n<title>Handschrift</title>\n<metadata><kt:kopf>{\"fassung\":1,\"breite\":800,\"hoehe\":600,\"symbol\":\"Viel zu langes Symbol\"}</kt:kopf></metadata>\n<g id=\"tinte\" fill-rule=\"nonzero\">\n</g>\n</svg>\n",
     "Heft Mathe/a1b2.handschrift.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:kt=\"urn:klartext:handschrift\" viewBox=\"0 0 800 600\" width=\"800\" height=\"600\" kt:fassung=\"1\">\n<title>Handschrift</title>\n<metadata><kt:kopf>{\"fassung\":1,\"breite\":595,\"hoehe\":842,\"fest\":true,\"papier\":{\"art\":\"blanko\",\"zeilenhoehe\":32},\"symbol\":\"🔒\"}</kt:kopf></metadata>\n<g id=\"tinte\" fill-rule=\"nonzero\">\n</g>\n</svg>\n",
-    "Skizzen/Unendlich.handschrift.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:kt=\"urn:klartext:handschrift\" viewBox=\"0 0 800 600\" width=\"800\" height=\"600\" kt:fassung=\"1\">\n<title>Handschrift</title>\n<metadata><kt:kopf>{\"fassung\":1,\"breite\":NaN,\"symbol\":\"🧮\"}</kt:kopf></metadata>\n<g id=\"tinte\" fill-rule=\"nonzero\">\n</g>\n</svg>\n"
+    "Skizzen/Unendlich.handschrift.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:kt=\"urn:klartext:handschrift\" viewBox=\"0 0 800 600\" width=\"800\" height=\"600\" kt:fassung=\"1\">\n<title>Handschrift</title>\n<metadata><kt:kopf>{\"fassung\":1,\"breite\":NaN,\"symbol\":\"🧮\"}</kt:kopf></metadata>\n<g id=\"tinte\" fill-rule=\"nonzero\">\n</g>\n</svg>\n",
+    "Spiel/Assets.md": "# Assets\n\nSeite mit dem Namen des Anhangordners: Ihr Ordner bleibt ein Ordner für Unterseiten.\n",
+    "Spiel/Assets/Stil.md": "# Stil\n\nFarben und Formen.\n"
   },
   "dateien": {
     "Heft Mathe/heft.json": "{\n  \"fassung\": 1,\n  \"format\": \"a4\",\n  \"lage\": \"hoch\",\n  \"papier\": {\n    \"art\": \"kariert\",\n    \"zeilenhoehe\": 32\n  },\n  \"symbol\": \"📐\",\n  \"seiten\": [\n    \"a1b2.handschrift.svg\"\n  ]\n}\n",
@@ -316,6 +318,12 @@
     {
       "anfrage": "a",
       "treffer": [
+        {
+          "pfad": "Spiel/Assets.md",
+          "titel": "Assets",
+          "ausschnitt": "Assets Seite mit dem Namen des Anhangordners: Ihr Ordner bleibt ein Ordner für Unterseiten.",
+          "anker": "assets"
+        },
         {
           "pfad": "Rezepte/Kuchen.markdown",
           "titel": "Kuchen",
@@ -896,6 +904,27 @@
           ]
         },
         {
+          "titel": "Spiel",
+          "art": "seite",
+          "ordner": "Spiel",
+          "kinder": [
+            {
+              "titel": "Assets",
+              "art": "seite",
+              "datei": "Spiel/Assets.md",
+              "ordner": "Spiel/Assets",
+              "kinder": [
+                {
+                  "titel": "Stil",
+                  "art": "seite",
+                  "datei": "Spiel/Assets/Stil.md",
+                  "kinder": []
+                }
+              ]
+            }
+          ]
+        },
+        {
           "titel": "Tagebuch",
           "art": "seite",
           "ordner": "Tagebuch",
@@ -1318,6 +1347,27 @@
               "art": "seite",
               "datei": "Sortierung/Planung.md",
               "kinder": []
+            }
+          ]
+        },
+        {
+          "titel": "Spiel",
+          "art": "seite",
+          "ordner": "Spiel",
+          "kinder": [
+            {
+              "titel": "Assets",
+              "art": "seite",
+              "datei": "Spiel/Assets.md",
+              "ordner": "Spiel/Assets",
+              "kinder": [
+                {
+                  "titel": "Stil",
+                  "art": "seite",
+                  "datei": "Spiel/Assets/Stil.md",
+                  "kinder": []
+                }
+              ]
             }
           ]
         },

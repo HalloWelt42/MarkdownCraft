@@ -49,7 +49,7 @@ import type { FeldSperre } from '../markdown/eigenschaften';
 import { KOPF_BYTES } from '../handschrift/format/svg';
 import type { SeitenMeta } from './seitenbaum';
 import { findeWikiLinks, fundAufloesen, istHandschriftZiel, linksAnpassen, zaehleLinksAuf, type LinkZiel as PfadZiel } from './links';
-import { BegriffeKern, type BegriffeQuelle } from './begriffe/dienst.svelte';
+import { BegriffeKern, type BegriffeQuelle, type ZielWechsel } from './begriffe/dienst.svelte';
 import { BEGRIFFE_DATEI, begriffSchluessel } from './begriffe/tabelle';
 import { inGruppen } from './gruppen';
 import {
@@ -73,11 +73,15 @@ import {
 import { KERN_TEXTE } from '../texte/kern';
 import { kuenftigeSeite, pfadNachHandlung, vonPfadBetroffen } from './seitenpfade';
 import { neuerVorgang } from './vorgang';
+import { UMZUEGE_DATEI, umzuegeAnhaengen, umzuegeLesen, umzuegeText } from './umzuege';
 
 /** Grenzen des Kerns; keine Nutzereinstellung, aber an einem Ort. */
 export const ARBEITSBEREICH_GRENZEN = {
   /** Größere Dateien kommen nur mit Titel in die Suche. */
   indexHoechstBytes: 5 * 1024 * 1024,
+  /** Ab so vielen Zeichen zerlegt der Index einen gespeicherten Text erst nach `indexPauseMs` ohne neues Speichern. */
+  indexSpaeterAbZeichen: 200_000,
+  indexPauseMs: 3000,
   /** Gleichzeitige Lesevorgänge beim Einlesen. */
   gleichzeitigLesen: 8,
   /** Änderungen von außen werden so lange gesammelt. */
@@ -139,6 +143,8 @@ export interface PapierkorbStand {
 
 /** Was der Kern über den Vertrag hinaus bietet (Wunsch: in `ArbeitsbereichDienst` aufnehmen). */
 export interface ArbeitsbereichErweitert extends ArbeitsbereichDienst {
+  /** Stelle eines Knotens in der Reihe seiner Geschwister, -1 wenn er dort nicht steht. */
+  stelleInReihe(id: string, eltern: string | null): number;
   /** Ordner für neue Unterseiten von `eltern` (null: oben), für das Importieren. */
   zielOrdner(eltern: string | null): Ergebnis<{ ordner: RelPfad; anlegen: boolean }>;
   /** Neue Handschrift-Notiz unter `eltern` oder im Ordner `Handschrift/`. */
@@ -171,6 +177,8 @@ export interface ArbeitsbereichErweitert extends ArbeitsbereichDienst {
   symbolSetzen(id: string, symbol: string | null): Promise<Ergebnis<void> | { ok: false; sperre: SymbolSperre }>;
   /** Warum Umbenennen den Titel im Vorspann nicht mitändern kann; null, wenn es geht oder keiner dort steht. */
   titelSperre(id: string): FeldSperre | null;
+  /** Umzüge aus `.klartext/umzuege.json`, älteste zuerst, für Adressen, die ihre Seite nicht mehr finden. */
+  gemerkteUmzuege(): Promise<Umzug[]>;
 }
 
 export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
@@ -180,7 +188,10 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
   private reihenfolge: Reihenfolge = {};
   private reihenfolgeVorhanden = false;
   private readonly fassungen = new Map<RelPfad, Fassung>();
-  private readonly index: SuchIndex;
+  private readonly suchIndex: SuchIndex;
+  /** Gespeicherter langer Text, den der Index erst in einer Tipp-Pause oder bei der nächsten Frage zerlegt. */
+  private indexAusstehend: { pfad: RelPfad; text: string } | null = null;
+  private indexZeitgeber: ReturnType<typeof setTimeout> | undefined;
   /**
    * Symbole, die nicht im Text einer Seite stehen: aus dem Kopf einer Handschrift-Notiz und aus `heft.json`,
    * je Pfad der Datei mit der Fassung, aus der sie gelesen sind. Kommen nach dem Baum (`symboleNachladen`).
@@ -198,7 +209,7 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
   private readonly laufendeUmbauten = new Set<Promise<unknown>>();
 
   constructor(private readonly bus: EreignisBus<KernEreignisse> = geteilteEreignisse) {
-    this.index = new SuchIndex({ ortVon: (pfad) => this.ortVon(pfad), wikiZiel: (ziel) => this.wikiPfad(ziel) });
+    this.suchIndex = new SuchIndex({ ortVon: (pfad) => this.ortVon(pfad), wikiZiel: (ziel, von) => this.wikiPfad(ziel, von) });
     this.begriffe = new BegriffeKern(this.begriffeQuelle());
     bus.an('gespeichert', (d) => this.nachSpeichern(d.pfad, d.text, d.fassung));
     bus.an('geoeffnet', (d) => {
@@ -248,6 +259,8 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
     this.reihenfolgeVorhanden = false;
     this.fassungen.clear();
     this.symbole.clear();
+    this.indexAusstehend = null;
+    clearTimeout(this.indexZeitgeber);
     this.index.leeren();
     this.begriffe.leeren();
     this.nachPfad = new Map();
@@ -429,7 +442,7 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
     const pfade: RelPfad[] = [];
     for (const b of this.begriffe.liste()) {
       if (![b.name, ...b.varianten].some((w) => falten(w).startsWith(gesucht))) continue;
-      const ziel = this.begriffe.aufloesen(b.name);
+      const ziel = this.begriffe.begriffZiel(b);
       if (ziel.art === 'seite' && ziel.pfad && !pfade.includes(ziel.pfad)) pfade.push(ziel.pfad);
     }
     return pfade;
@@ -522,7 +535,14 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
   geaendert(pfad: RelPfad): number | undefined {
     // Lesen des Baums macht die Angabe abhängig: Nach dem nächsten Auflisten ist sie frisch.
     void this.zustand.baum;
-    return this.fassungen.get(pfad)?.geaendert;
+    const datei = this.fassungen.get(pfad)?.geaendert;
+    if (datei !== undefined) return datei;
+    // Bilder, Hefte und Mappen sind Ordner: Es zählt ihre jüngste Datei.
+    const darin = `${pfad}/`;
+    return this.eintraege.reduce<number | undefined>((jung, e) => {
+      const zeit = e.pfad.startsWith(darin) ? e.fassung?.geaendert : undefined;
+      return zeit !== undefined && (jung === undefined || zeit > jung) ? zeit : jung;
+    }, undefined);
   }
 
   fassungVon(pfad: RelPfad): Fassung | undefined {
@@ -581,17 +601,31 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
     return plan.ok ? this.folgenAus(plan.wert) : LEERE_FOLGEN;
   }
 
-  async verschieben(id: string, zielEltern: string | null, index?: number): Promise<Ergebnis<RelPfad>> {
+  /**
+   * Links auf den verschobenen Seiten, die danach über die Begriffe ein anderes Ziel finden, weil dort andere Mappen
+   * gelten. Leer, wenn sich kein Ziel ändert: Dann verschiebt die Hülle ohne Frage.
+   */
+  begriffWechselVerschieben(id: string, zielEltern: string | null): ZielWechsel[] {
+    const plan = this.planVerschieben(id, zielEltern);
+    return plan.ok && plan.wert.schritte.length ? this.begriffe.umzugsWechsel(umzugFunktion(plan.wert.schritte)) : [];
+  }
+
+  /**
+   * Verschiebt eine Seite. `festhalten`: Links aus `begriffWechselVerschieben`, die danach ihr bisheriges Ziel als Pfad
+   * behalten sollen ("Ziel festhalten").
+   */
+  async verschieben(id: string, zielEltern: string | null, index?: number, festhalten: readonly ZielWechsel[] = []): Promise<Ergebnis<RelPfad>> {
     const plan = this.planVerschieben(id, zielEltern);
     if (!plan.ok) return plan;
     const p = plan.wert;
     const v = neuerVorgang('verschieben', this.knoten(id)?.titel ?? '', zielEltern ? (this.knoten(zielEltern)?.titel ?? '') : '');
-    if (index === undefined) return this.planAusfuehren(p, (rf) => rf, false, v);
+    const nachher = festhalten.length ? (umzug: (pfad: RelPfad) => RelPfad | null) => this.begriffe.zieleFesthalten(festhalten, umzug) : undefined;
+    if (index === undefined) return this.planAusfuehren(p, (rf) => rf, false, v, undefined, nachher);
     const geschwister = this.kinderVon(zielEltern)
       .filter((k) => k.id !== id)
       .map(knotenName);
     geschwister.splice(Math.max(0, Math.min(index, geschwister.length)), 0, p.zielName);
-    return this.planAusfuehren(p, (rf) => ({ ...rf, [p.zielOrdner]: geschwister }), true, v);
+    return this.planAusfuehren(p, (rf) => ({ ...rf, [p.zielOrdner]: geschwister }), true, v, undefined, nachher);
   }
 
   private planUmbenennen(id: string, neuerTitel: string): Ergebnis<Plan> {
@@ -681,7 +715,7 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
     const ordner = anhangOrdnerVon(regel, seite);
     const zielOrdner = anhangOrdnerVon(regel, neueSeite);
     const seiten = this.index.linkSeiten();
-    const wiki = (z: string) => this.wikiPfad(z);
+    const wiki = (z: string, von: RelPfad) => this.wikiPfad(z, von);
     const eigene = new Set<RelPfad>();
     for (const l of this.index.analyse(seite)?.links ?? []) {
       const ziel = fundAufloesen(l, seite, wiki)?.pfad;
@@ -710,7 +744,7 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
       const roh = this.index.analyse(pfad)?.roh ?? '';
       let { anzahl } = linksAnpassen(roh, { altBasis: pfad, neuBasis: umzug(pfad) ?? pfad, umzug });
       // Wiki-Links auf Handschrift zählt schon `linksAnpassen` (sie nennen einen Pfad und ziehen mit).
-      if (wikiAuf && pfad !== wikiAuf) anzahl += findeWikiLinks(roh).filter((f) => !istHandschriftZiel(f.ziel) && this.wikiPfad(f.ziel)?.pfad === wikiAuf).length;
+      if (wikiAuf && pfad !== wikiAuf) anzahl += findeWikiLinks(roh).filter((f) => !istHandschriftZiel(f.ziel) && this.wikiPfad(f.ziel, pfad)?.pfad === wikiAuf).length;
       if (anzahl > 0) verweise.push({ pfad, anzahl });
     }
     return { dateien: plan.schritte.map((s) => s.alt), verweise };
@@ -730,6 +764,8 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
     reihenfolgeErzwingen: boolean,
     v: Vorgang,
     weiterleitung?: (neu: RelPfad) => { titel: string; pfad: RelPfad } | undefined,
+    /** Nach dem Umzug und dem Nachziehen der Begriffe, mit den neuen Pfaden (etwa "Ziel festhalten"). */
+    danach?: (umzug: (pfad: RelPfad) => RelPfad | null) => Promise<RelPfad[]>,
   ): Promise<Ergebnis<RelPfad>> {
     const bereich = this.zustand.bereich;
     if (!bereich) return schlecht('nicht_gefunden');
@@ -759,9 +795,40 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
     this.listenUmziehen(umzug);
     await this.neuLaden();
     if (erledigt.length > 0 || plan.titel) await this.begriffe.nachUmzug(umzug, fehler ? undefined : weiterleitung?.(plan.ziel));
+    // Erst nach dem Umzug melden: Eine offene Seite hört dann schon unter ihrem neuen Pfad und lädt die umgeschriebene
+    // Datei nach ("Ziel festhalten" auf der gerade offenen Seite).
+    const festgehalten = !fehler && danach ? await danach(umzug) : [];
+    if (festgehalten.length) {
+      await this.neuLaden();
+      for (const pfad of festgehalten) if (!geschrieben.includes(pfad)) geschrieben.push(pfad);
+    }
+    await this.umzuegeMerken(bereich, erledigt);
     if (erledigt.length > 0) await this.bus.senden('verschoben', { bereich, umzuege: erledigt });
     if (geschrieben.length > 0) await this.bus.senden('dateienGeschrieben', { pfade: geschrieben });
     return fehler ? { ok: false, fehler } : gut(plan.ziel);
+  }
+
+  /**
+   * Hängt die Schritte eines Umzugs an `.klartext/umzuege.json`: Alte Adressen, etwa Links aus anderen
+   * Programmen, finden ihre Seite so auch nach einem Neustart. Frisch gelesen, mit Fassungsprüfung.
+   */
+  private async umzuegeMerken(bereich: Arbeitsbereich, erledigt: readonly Umzug[]): Promise<void> {
+    if (erledigt.length === 0 || !bereich.faehigkeiten.ordner) return;
+    for (let versuch = 0; versuch < 2; versuch++) {
+      const frisch = await bereich.leseText(UMZUEGE_DATEI);
+      if (!frisch.ok && frisch.fehler.art !== 'nicht_gefunden') return;
+      const text = umzuegeText(umzuegeAnhaengen(umzuegeLesen(frisch.ok ? frisch.wert.text : null), erledigt));
+      const w = await bereich.schreibeText(UMZUEGE_DATEI, text, frisch.ok ? { erwartet: frisch.wert.fassung } : undefined);
+      if (w.ok || w.fehler.art !== 'konflikt') return;
+    }
+  }
+
+  /** Die gemerkten Umzüge des offenen Bereichs, älteste zuerst (für Adressen, die ihre Seite nicht mehr finden). */
+  async gemerkteUmzuege(): Promise<Umzug[]> {
+    const bereich = this.zustand.bereich;
+    if (!bereich) return [];
+    const r = await bereich.leseText(UMZUEGE_DATEI);
+    return r.ok ? umzuegeLesen(r.wert.text) : [];
   }
 
   /** Passt Links in allen betroffenen Seiten an (frisch gelesen, mit Fassungsprüfung) und setzt den Titel im Vorspann. */
@@ -910,7 +977,7 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
     const verweise: Folgen['verweise'] = [];
     for (const pfad of seiten) {
       if (trifft(pfad)) continue;
-      const anzahl = zaehleLinksAuf(this.index.analyse(pfad)?.roh ?? '', pfad, trifft, (z) => this.wikiPfad(z));
+      const anzahl = zaehleLinksAuf(this.index.analyse(pfad)?.roh ?? '', pfad, trifft, (z, von) => this.wikiPfad(z, von));
       if (anzahl > 0) verweise.push({ pfad, anzahl });
     }
     return { dateien: pfade, verweise };
@@ -1010,7 +1077,7 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
     if (id !== null && !k?.ordner) return schlecht('nicht_gefunden', id);
     const liste = await bereich.auflisten('', { rekursiv: true });
     if (!liste.ok) return liste;
-    const wiki = (z: string) => this.wikiPfad(z);
+    const wiki = (z: string, von: RelPfad) => this.wikiPfad(z, von);
     return gut(
       umfangBestimmen({
         name: k ? k.titel : bereich.name,
@@ -1074,6 +1141,42 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
 
   // ---- Reaktionen ----
 
+  /** Der Index mit allem, was gespeichert ist: Wer ihn fragt, bekommt nie einen alten Stand. */
+  private get index(): SuchIndex {
+    this.indexNachholen();
+    return this.suchIndex;
+  }
+
+  /** Zerlegt den aufgeschobenen Text; Titel und Symbol im Baum folgen gleich danach (gefragt wird auch mitten im Zeichnen). */
+  private indexNachholen(): void {
+    const offen = this.indexAusstehend;
+    if (!offen) return;
+    this.indexAusstehend = null;
+    clearTimeout(this.indexZeitgeber);
+    const generation = this.generation;
+    if (this.indexSetzen(offen.pfad, offen.text)) queueMicrotask(() => generation === this.generation && this.baumBauen());
+  }
+
+  /** Nimmt den Text in den Index; true, wenn sich dabei etwas ändert, das der Baum zeigt. */
+  private indexSetzen(pfad: RelPfad, text: string): boolean {
+    const vorher = this.suchIndex.analyse(pfad);
+    const nachher = this.suchIndex.setzen(pfad, text);
+    return vorher?.titel !== nachher.titel || vorher?.symbol !== nachher.symbol;
+  }
+
+  private indexSpaeter(pfad: RelPfad, text: string): void {
+    if (this.indexAusstehend && this.indexAusstehend.pfad !== pfad) this.indexNachholen();
+    this.indexAusstehend = { pfad, text };
+    clearTimeout(this.indexZeitgeber);
+    this.indexZeitgeber = setTimeout(() => {
+      const offen = this.indexAusstehend;
+      this.indexAusstehend = null;
+      if (!offen || !this.zustand.bereich) return;
+      if (this.indexSetzen(offen.pfad, offen.text)) this.baumBauen();
+      else this.begriffe.quelleGeaendert();
+    }, ARBEITSBEREICH_GRENZEN.indexPauseMs);
+  }
+
   private nachSpeichern(pfad: RelPfad, text: string, fassung: Fassung): void {
     if (!this.zustand.bereich) return;
     if (pfad === BEGRIFFE_DATEI) return this.begriffe.textUebernehmen(text, fassung);
@@ -1092,8 +1195,11 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
       else void this.neuLaden();
       return;
     }
-    const vorher = this.index.analyse(pfad);
-    this.index.setzen(pfad, text);
+    // Beim Tippen in einem langen Text speichert MarkdownCraft immer wieder; ihn jedes Mal zu zerlegen, hielte das Tippen an.
+    const spaeter = text.length > ARBEITSBEREICH_GRENZEN.indexSpaeterAbZeichen && !!this.suchIndex.analyse(pfad);
+    if (spaeter) this.indexSpaeter(pfad, text);
+    else if (this.indexAusstehend?.pfad === pfad) this.indexAusstehend = null;
+    const baumNeu = !spaeter && this.indexSetzen(pfad, text);
     this.fassungen.set(pfad, fassung);
     const symbolNeu = istHandschrift(pfad) && this.symbolMerken(pfad, symbolAusDatei(pfad, text), fassung);
     const eintrag = this.eintraege.find((e) => e.pfad === pfad);
@@ -1102,9 +1208,8 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
       return;
     }
     eintrag.fassung = fassung;
-    const nachher = this.index.analyse(pfad);
-    if (symbolNeu || vorher?.titel !== nachher?.titel || vorher?.symbol !== nachher?.symbol) this.baumBauen();
-    else this.begriffe.quelleGeaendert();
+    if (symbolNeu || baumNeu) this.baumBauen();
+    else if (!spaeter) this.begriffe.quelleGeaendert();
   }
 
   private aussenGemeldet(aenderungen: Aenderung[]): void {
@@ -1141,9 +1246,9 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
     return lauf;
   }
 
-  /** Wiki-Ziel als Pfad im Bereich (Seite oder Handschrift), aufgelöst über die Begriffe. */
-  private wikiPfad(ziel: string): PfadZiel | null {
-    const z = this.begriffe.aufloesen(ziel);
+  /** Wiki-Ziel als Pfad im Bereich (Seite oder Handschrift), aufgelöst über die Begriffe, die auf der Seite `von` gelten. */
+  private wikiPfad(ziel: string, von: RelPfad): PfadZiel | null {
+    const z = this.begriffe.aufloesen(ziel, von);
     if (z.art === 'seite' && z.pfad) return { pfad: z.pfad, anker: z.anker };
     if (z.art === 'handschrift') return { pfad: z.pfad };
     return null;
@@ -1201,6 +1306,11 @@ export class ArbeitsbereichKern implements ArbeitsbereichErweitert {
     const belegt = [...alleKnoten(this.zustand.baum)].some((x) => x !== k && x.ordner?.toLowerCase() === ordner.toLowerCase());
     if (belegt) return schlecht('existiert_schon', ordner);
     return gut({ ordner, anlegen: true });
+  }
+
+  /** Stelle eines Knotens in der Reihe seiner Geschwister (für Rückgängig nach dem Verschieben). */
+  stelleInReihe(id: string, eltern: string | null): number {
+    return this.kinderVon(eltern).findIndex((k) => k.id === id);
   }
 
   private kinderVon(eltern: string | null): Knoten[] {

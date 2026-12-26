@@ -20,10 +20,10 @@ More about handwriting is on these pages:
 <!-- deckt: befehl:datei.neuHandschrift -->
 
 <!-- ausgabe: pro -->
-At the top of the sidebar, tap "New handwritten note". You can also choose "New handwritten note" in the commands (`Mod+Shift+P`). In the app for the computer, the command is in the File menu under "New page". In an empty workspace, the sidebar and the center show "First handwritten note", right next to "Create first page".
+In the sidebar, tap the plus next to "Pages" and choose "New handwritten note". You can also choose "New handwritten note" in the commands (`Mod+Shift+P`). In the app for the computer, the command is in the File menu under "New page". In an empty workspace, the sidebar and the center show "First handwritten note", right next to "Create first page".
 <!-- /ausgabe -->
 <!-- ausgabe: basic -->
-At the top of the sidebar, tap "New handwritten note". You can also choose "New handwritten note" in Commands (`Mod+Shift+P`). In an empty workspace, "First handwritten note" appears in the sidebar and in the middle, right next to "Create first page".
+In the sidebar, tap the plus next to "Pages" and choose "New handwritten note". You can also choose "New handwritten note" in Commands (`Mod+Shift+P`). In an empty workspace, "First handwritten note" appears in the sidebar and in the middle, right next to "Create first page".
 <!-- /ausgabe -->
 
 If the note should sit under a specific page, open that page's menu in the page tree and choose "Add handwritten note".
@@ -48,6 +48,7 @@ On the sheet you write only with the stylus. Your finger doesn't draw, and your 
 
 - With one finger you scroll the sheet, with two fingers you zoom.
 - Double-tap with one finger to fit the page to the width again.
+- Double-tap with the stylus to switch to the eraser, and again to switch back. You turn this off in the three-dot menu.
 - Tap with two fingers to undo the last step. With three fingers you redo it. Right after writing with the stylus, this tap doesn't count, so a resting hand doesn't undo anything.
 - On a computer you scroll the sheet with the mouse. Hold `Ctrl` and use the mouse wheel to zoom, or two fingers on the trackpad. If you want to draw with the mouse, turn on "Draw with the mouse" in the three-dot menu.
 
@@ -165,6 +166,8 @@ You move them with your fingers only, just like a real ruler on a desk:
 
 The pen never moves the ruler. It simply keeps writing, even on top of the ruler.
 
+If the ruler has slipped, Undo puts it back where it was. Every move, turn, placing and removal is a step of its own, in the right order with your strokes. If you turn it with the mouse wheel, one turn in one go counts as one step.
+
 The middle always shows how far the ruler is turned. When it snaps, the number changes color. In the small bar at the bottom you choose how it snaps: "Free" turns in tenths of a degree, "1°" snaps to whole degrees, "15°" to 0, 15, 30, 45 degrees and so on. "0°" lays it straight, the cross takes it away.
 
 If you start a stroke at an edge, it becomes a perfectly straight line along that edge, even if your hand wobbles. While the pen touches the screen you see the line as a preview from where you started to the pen; it becomes final when you lift the pen, exactly as you last saw it. It is as wide as your pen draws right now. The ruler has two edges, the set square its long edge with the scale. Next to that you choose how long the stroke becomes: "mm" puts start and end on whole millimeters of the scale, "cm" on whole centimeters, with "Free" it ends exactly where you lift the pen. If the edge crosses a line or a shape already on the page, MarkdownCraft puts start and end right there as soon as you get close. The same goes for the end of a line already lying there. That way two lines meet exactly. If you start a new line at the end of a matching line and keep going in the same direction, both grow into one.
@@ -230,6 +233,19 @@ If the notebook is in Cloud or on the NAS, you keep writing in it on every devic
 - If the other device's version arrives while the notebook is open, Undo keeps undoing only your own steps. The other device's strokes stay. If the other device changed a stroke after you, Undo leaves it alone. Undo and Redo count as changes themselves, so at the next sync they count as the most recent.
 - If both devices attach a page to a sheet, it has one more page afterward, and the writing from both devices is on it.
 - The same applies to notebooks and stacks. New pages from both devices are in the notebook afterward. If one device moves a page to the Trash that the other has since written on, it comes back into the notebook at the end with its content.
+
+## Fill in book pages
+<!-- deckt: -->
+
+You can fill in pages of a PDF in BücherFreunde here with the stylus, for example in an exercise book. Open the page there and tap "Ausfüllen". What you write then lies on top of the page in the book, and the book file stays unchanged.
+
+- First you see the whole page. Every exercise has a frame; blue means open, green means filled in. A tap shows the exercise full screen. "Start" opens the first one that is still empty.
+- At the bottom you move from exercise to exercise or tap its number. The button on the far left shows the whole page again.
+- If you need more space, "Note for more space" puts a squared sheet below the exercise. In the book it appears as a yellow marker at the edge.
+- If a frame does not fit, tap "Change frames" on the whole page. You can move frames, drag their corners, draw new ones on a free area and remove them. If something is written on an exercise's note, its frame stays.
+- "Done" takes you back to the book.
+
+To practise again, start a new round in BücherFreunde.
 <!-- /ausgabe -->
 
 ## On the phone
@@ -238,6 +254,18 @@ If the notebook is in Cloud or on the NAS, you keep writing in it on every devic
 On the phone you can only read handwritten notes. You can scroll, zoom, swipe through pages, copy the link, and download the file. The bar there only has the toggle, the way back, the title, and the menu. In the handwriting workspace you see all sheets, stacks, and notebooks and can browse through them. You can't create anything there, insert pages, or drag or swipe anything away.
 
 A tablet stays a tablet even in split screen. So you can write with the stylus there, even if the window is narrow.
+
+## As PDF or images
+
+In the note's three-dot menu you also find "PDF" and "PNG" under "Export". Each page of the sheet becomes a page of its own in the PDF, in the proportions of the sheet and as large as the chosen format allows. The paper fills the page with its lines, without margin, title, or page number. A notebook page in landscape stays landscape in the PDF.
+
+- Choose the format: A4, A5, or Letter. On A4 a page of a sheet is 198 x 297 mm.
+- In a stack or notebook you choose under "Scope" whether only "This sheet" goes into the PDF, or "Whole stack". In a notebook the choice is "This page" or "Whole notebook". The pages appear in the order in which you turn them.
+- Each page carries a text for reading aloud, such as "Sketch, page 2 of 3". In a notebook the pages are counted throughout.
+- On dark paper such as Chalkboard the writing appears in the light colors, as you see it while writing.
+- What you haven't saved yet goes into the PDF too.
+
+Creating, preview, and saving work as with a text page, see [[Export and print#export-pdf|Export PDF]]. With "PNG" each page becomes an image, several pages come as a ZIP, see [[Export and print#pages-as-png|Pages as PNG]].
 
 ## File and InkML
 <!-- deckt: befehl:datei.exportInkml -->

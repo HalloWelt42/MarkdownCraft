@@ -6,6 +6,10 @@ import { einstellungen, zuruecksetzen } from '../src/kern/einstellungen.svelte';
 import type { Knoten } from '../src/kern/vertrag';
 import type { Aenderung } from '../src/ablage/schnittstelle';
 import { adressenAttrappe, attrappe } from './ablage-attrappe';
+import { UMZUEGE_DATEI } from '../src/kern/umzuege';
+
+/** Dateien ohne die gemerkten Umzüge, die jeder Umbau anhängt. */
+const ohneUmzuege = (pfade: string[]): string[] => pfade.filter((p) => p !== UMZUEGE_DATEI);
 
 async function kernMit(dateien: Record<string, string>) {
   const fs = await attrappe(dateien).bereit();
@@ -52,6 +56,17 @@ describe('Arbeitsbereich: Baum und Anlegen', () => {
     expect(titel(kern.zustand.baum)).toEqual(['Ohne Titel', ['Seite', ['Kind- 1-2']], 'Seite 2']);
   });
 
+  it('ein Bild trägt die Zeit seiner jüngsten Datei', async () => {
+    const { kern, fs, bereich } = await kernMit({ 'Malerei/See/malerei.json': '{}', 'Malerei/See/ebene.png': 'x', 'Malerei/Seerose.md': '' });
+    const vorher = kern.geaendert('Malerei/See');
+    expect(vorher).toBeTypeOf('number');
+    fs.uhr.jetzt += 60_000;
+    await bereich.schreibeText('Malerei/See/malerei.json', '{"a":1}');
+    await kern.neuLaden();
+    expect(kern.geaendert('Malerei/See')).toBeGreaterThan(vorher as number);
+    expect(kern.geaendert('Malerei/Se')).toBeUndefined();
+  });
+
   it('meidet Namen, die mit einem Ordner verschmelzen würden', async () => {
     const { kern } = await kernMit({ 'Archiv/x.md': '' });
     const r = await kern.seiteAnlegen(null, 'Archiv');
@@ -94,13 +109,13 @@ describe('Arbeitsbereich: Umbenennen mit Linkanpassung', () => {
     bus.an('verschoben', (d) => void umzuege.push(...d.umzuege));
     const r = await kern.umbenennen('Projekt.md', 'Vorhaben');
     expect(r.ok && r.wert).toBe('Vorhaben.md');
-    expect(fs.pfade()).toEqual(['.klartext/begriffe.md', 'Start.md', 'Vorhaben.md', 'Vorhaben/Plan.md', 'assets/bild.png']);
+    expect(ohneUmzuege(fs.pfade())).toEqual(['.klartext/begriffe.md', 'Start.md', 'Vorhaben.md', 'Vorhaben/Plan.md', 'assets/bild.png']);
     // Der Wiki-Link bleibt wörtlich; er löst über die Weiterleitung "Projekt -> Vorhaben" auf.
     expect(fs.lesen('Start.md')).toBe('# Start\n\nZum [Plan](Vorhaben/Plan.md#ziele) und [[Projekt]] und [extern](https://x.de).\n');
     expect(fs.lesen('.klartext/begriffe.md')).toBe(
       '| Begriff | Ziel | Varianten | Beschreibung |\n|---|---|---|---|\n| Projekt | Vorhaben | | Früherer Titel, nach Umbenennen |\n',
     );
-    expect(kern.begriffe.aufloesen('Projekt')).toEqual({ art: 'seite', pfad: 'Vorhaben.md', anker: undefined, ueber: 'Projekt' });
+    expect(kern.begriffe.aufloesen('Projekt')).toEqual({ art: 'seite', pfad: 'Vorhaben.md', anker: undefined, ueber: { name: 'Projekt', mappe: '' } });
     expect(kern.rueckverweise('Vorhaben.md').map((t) => t.pfad)).toEqual(['Vorhaben/Plan.md', 'Start.md']);
     expect(fs.lesen('Vorhaben.md')).toBe('---\ntitle: Vorhaben\n---\n# Projekt\n\n[Plan](Vorhaben/Plan.md) ![Bild](assets/bild.png)\n');
     expect(fs.lesen('Vorhaben/Plan.md')).toBe('[Zurück](../Vorhaben.md)\n');
@@ -123,7 +138,7 @@ describe('Arbeitsbereich: Umbenennen mit Linkanpassung', () => {
     const { kern, fs } = await kernMit({ 'Notiz.md': '![x](Notiz.assets/x.png)\n', 'Notiz.assets/x.png': 'x' });
     const r = await kern.umbenennen('Notiz.md', 'Idee');
     expect(r.ok).toBe(true);
-    expect(fs.pfade()).toEqual(['Idee.assets/x.png', 'Idee.md']);
+    expect(ohneUmzuege(fs.pfade())).toEqual(['Idee.assets/x.png', 'Idee.md']);
     expect(fs.lesen('Idee.md')).toBe('![x](Idee.assets/x.png)\n');
   });
 });
@@ -142,7 +157,7 @@ describe('Arbeitsbereich: Verschieben', () => {
     expect(folgen.dateien).toEqual(['A.md', 'A', 'assets/eigen.png']);
     const r = await kern.verschieben('A.md', 'Ziel.md');
     expect(r.ok && r.wert).toBe('Ziel/A.md');
-    expect(fs.pfade()).toEqual(['Start.md', 'Ziel.md', 'Ziel/A.md', 'Ziel/A/Kind.md', 'Ziel/assets/eigen.png', 'assets/geteilt.png']);
+    expect(ohneUmzuege(fs.pfade())).toEqual(['Start.md', 'Ziel.md', 'Ziel/A.md', 'Ziel/A/Kind.md', 'Ziel/assets/eigen.png', 'assets/geteilt.png']);
     expect(fs.lesen('Ziel/A.md')).toBe('![eigen](assets/eigen.png) ![geteilt](../assets/geteilt.png) [Kind](A/Kind.md) [Start](../Start.md)');
     expect(fs.lesen('Start.md')).toBe('[A](Ziel/A.md) [Gemeinsam](assets/geteilt.png)');
     expect(fs.lesen('Ziel/A/Kind.md')).toBe('[hoch](../A.md)');
@@ -169,7 +184,7 @@ describe('Arbeitsbereich: Verschieben', () => {
     const { kern, fs } = await kernMit({ 'O/x.md': '1', 'x.md': '2' });
     const r = await kern.verschieben('O/x.md', null);
     expect(r.ok && r.wert).toBe('x 2.md');
-    expect(fs.pfade()).toEqual(['O/', 'x 2.md', 'x.md']);
+    expect(ohneUmzuege(fs.pfade())).toEqual(['O/', 'x 2.md', 'x.md']);
   });
 });
 
@@ -287,6 +302,6 @@ describe('Arbeitsbereich: leere Unterseiten-Ordner', () => {
   it('der Ordner einer Seite ohne eigene Datei bleibt (er ist die Seite)', async () => {
     const { kern, fs } = await kernMit({ 'O/x.md': '' });
     await kern.verschieben('O/x.md', null);
-    expect(fs.pfade()).toEqual(['O/', 'x.md']);
+    expect(ohneUmzuege(fs.pfade())).toEqual(['O/', 'x.md']);
   });
 });

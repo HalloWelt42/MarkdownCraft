@@ -233,7 +233,7 @@ pub fn run() {
             befehle::bereich_auflisten,
             befehle::bereich_info,
             befehle::bereich_lesen,
-            befehle::bereich_lesen_anfang,
+            befehle::bereich_lesen_stueck,
             befehle::bereich_anzeige,
             befehle::bereich_schreiben,
             befehle::bereich_ordner_anlegen,

@@ -39,6 +39,10 @@ export const NACH_DEM_ABBAU: { [Name in EditorMethode]: typeof LIEST_WEITER | Oh
   kommentarAnker: LIEST_WEITER,
   setzeMarkdown: nichts,
   setzeVorspann: nichts,
+  inhaltErsetzen: nichts,
+  // Abgebaut gibt es nichts mehr vorzulesen und nichts zu hinterlegen.
+  vorlesetext: () => ({ text: '', spannen: [] }),
+  mitlesen: nichts,
   alsGespeichertMarkieren: nichts,
   setzeModus: nichts,
   springeZu: nichts,

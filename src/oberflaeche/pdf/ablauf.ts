@@ -16,6 +16,7 @@ import { aktuellerText } from '../dienste/text';
 import { editorKontext } from '../editorKontext';
 import { dienstVorgesehen, erzeugerListe } from './erzeugerwahl';
 import { pdfUmgebung } from './umgebung';
+import type { HandschriftUmfang } from './reihe';
 import { sprache } from '../../sprachen/sprachen';
 
 /** Die Seite ist größer als jeder verfügbare Erzeuger annimmt. */
@@ -71,11 +72,23 @@ export async function pdfAuftrag(): Promise<Aufbereitung & { titel: string }> {
   }
 }
 
-export async function pdfErstellen(lauf: PdfLauf): Promise<PdfFertig> {
-  lauf.fortschritt('aufbereiten');
-  // Name beim Start, wie der Titel im PDF; die Regel dafür gilt für jeden Export (`dienste/exportname.ts`).
+/** Was ins PDF kommt: die offene Textseite oder Handschrift im gewählten Umfang. */
+export type PdfQuelle = { art: 'seite' } | { art: 'handschrift'; umfang: HandschriftUmfang };
+
+/** Auftrag und Dateiname (ohne Endung) der Quelle; der Name entsteht beim Start, wie der Titel im PDF. */
+async function auftragVon(quelle: PdfQuelle): Promise<Aufbereitung & { stamm: string }> {
+  if (quelle.art === 'handschrift') {
+    const { handschriftAuftrag } = await import('./handschrift');
+    return handschriftAuftrag(quelle.umfang);
+  }
+  // Die Regel für den Namen gilt für jeden Export (`dienste/exportname.ts`).
   const stamm = exportDateiname();
-  const { auftrag, bericht } = await pdfAuftrag();
+  return { ...(await pdfAuftrag()), stamm };
+}
+
+export async function pdfErstellen(lauf: PdfLauf, quelle: PdfQuelle = { art: 'seite' }): Promise<PdfFertig> {
+  lauf.fortschritt('aufbereiten');
+  const { auftrag, bericht, stamm } = await auftragVon(quelle);
   const umfang = auftragsUmfang(auftrag);
   const gewaehlt = await erzeugerWaehlen(erzeugerListe(), umfang);
   if (!gewaehlt) throw new ZuGross(umfang, einstellungen.pdfBrowserGrenze, dienstVorgesehen());

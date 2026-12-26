@@ -10,7 +10,8 @@
  *
  * Klick auf die Karte öffnet den Link. Rechts stehen "Aktualisieren" (nur wenn der Sync-Dienst holen kann) und
  * "Vorschau ausschalten" (nur beim Bearbeiten). Eine Dienstkarte frischt nur die Anbindung ihres Dienstes auf; ist sie
- * aus, fehlt "Aktualisieren", und die Karte bleibt, wie sie ist.
+ * aus, fehlt "Aktualisieren", und die Karte bleibt, wie sie ist. Führt die Karte zu einem Bild, das ihr Dienst
+ * in voller Größe liefert, macht "Als Bild einbetten" daraus ein gewöhnliches Bild der Seite.
  */
 import type { EditorKontext } from '../../vertrag';
 import type { DienstVorschau, SeitenVorschau } from '../../../kern/vorschau';
@@ -30,6 +31,8 @@ export interface KartenAngaben {
   /** Gerade eingeschaltet: holen, wenn noch nichts abgelegt ist. */
   holen: boolean;
   ausschalten: () => void;
+  /** Ersetzt die Karte durch das Bild selbst; ohne Angabe gibt es die Taste nicht. */
+  alsBild?: { moeglich: () => boolean; einsetzen: (titel: string) => Promise<unknown> };
   /** Signal des Editors: Ein Angebot "Seite anlegen" an der Karte schließt mit ihm. */
   signal: AbortSignal;
 }
@@ -98,9 +101,11 @@ export function vorschauKarte(a: KartenAngaben): HTMLElement {
   flaeche.tabIndex = 0;
 
   const aktualisieren = symbolKnopf('fa-solid fa-rotate', T.aktualisieren);
+  const einbetten = symbolKnopf('fa-regular fa-image', T.alsBild);
+  einbetten.classList.add('kt-nur-bearbeiten');
   const aus = symbolKnopf('fa-regular fa-eye-slash', T.ausschalten);
   aus.classList.add('kt-nur-bearbeiten');
-  const werkzeuge = element('div', 'kt-linkvorschau-werkzeuge kt-nebenwerkzeug kt-nicht-drucken', aktualisieren, aus);
+  const werkzeuge = element('div', 'kt-linkvorschau-werkzeuge kt-nebenwerkzeug kt-nicht-drucken', einbetten, aktualisieren, aus);
   const karte = element('div', 'kt-linkvorschau', flaeche, werkzeuge);
   karte.setAttribute('contenteditable', 'false');
   karte.dataset.art = a.ziel.art;
@@ -112,6 +117,7 @@ export function vorschauKarte(a: KartenAngaben): HTMLElement {
   const kannHolen = () => adresse !== null && !!a.kontext.vorschauen?.kannHolen('seite', adresse, dienstAnbindung);
   const werkzeugeAuffrischen = () => {
     aktualisieren.hidden = !kannHolen();
+    einbetten.hidden = !a.alsBild?.moeglich();
   };
   let laeuft = false;
   const inhaltAus = (v: SeitenVorschau | DienstVorschau): Inhalt =>
@@ -204,6 +210,18 @@ export function vorschauKarte(a: KartenAngaben): HTMLElement {
   aktualisieren.addEventListener('click', (e) => {
     e.preventDefault();
     void holen();
+  });
+  einbetten.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (einbetten.disabled) return;
+    einbetten.disabled = true;
+    const zeichen = einbetten.querySelector('i');
+    const ruhig = zeichen?.className ?? '';
+    if (zeichen) zeichen.className = 'fa-solid fa-circle-notch fa-spin';
+    void a.alsBild?.einsetzen(a.link.text === a.link.href ? (titel.textContent ?? '') : a.link.text).finally(() => {
+      einbetten.disabled = false;
+      if (zeichen) zeichen.className = ruhig;
+    });
   });
   aus.addEventListener('click', (e) => {
     e.preventDefault();

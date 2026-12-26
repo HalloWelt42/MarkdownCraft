@@ -70,12 +70,15 @@ const TINTEN_FARBEN = FARB_NAMEN.filter((n) => n === 'text' || n.startsWith('far
  * allen anderen Sorten passt die Tinte des Schemas der App (helles Papier im hellen, dunkles im dunklen Modus).
  */
 export function tintenStil(sorteId: string): string {
-  return sorteDunkel(sorteId) ? tintenVariablen().map(([n, w]) => `${n}:${w}`).join(';') : '';
+  return sorteDunkel(sorteId) ? tintenVariablen('dunkel').map(([n, w]) => `${n}:${w}`).join(';') : '';
 }
 
-/** Variablen der Tinte mit den Werten des Schemas Dunkel, für Flächen, die sie einzeln setzen und wieder entfernen. */
-export function tintenVariablen(): [string, string][] {
-  const f = schemaNach('dunkel').farben as Record<string, string>;
+/** Schema, dessen Tinte ein Papier braucht, egal welches die App gerade zeigt. */
+export type TintenSchema = 'hell' | 'dunkel';
+
+/** Variablen der Tinte mit den Werten eines Schemas, für Flächen, die sie einzeln setzen und wieder entfernen. */
+export function tintenVariablen(schema: TintenSchema): [string, string][] {
+  const f = schemaNach(schema).farben as Record<string, string>;
   return TINTEN_FARBEN.map((n) => [`--kt-${n}`, f[n]]);
 }
 

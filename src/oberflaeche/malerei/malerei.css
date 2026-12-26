@@ -1,0 +1,55 @@
+/* Malfläche: gemeinsame Bausteine der Leisten und Felder. Farben nur über --kt-*, keine Leuchtrahmen. */
+
+.mal-taste {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: var(--mal-taste, 34px); height: var(--mal-taste, 34px); padding: 0;
+  border: 0; border-radius: 5px; background: transparent; color: var(--kt-symbol); font-size: calc(var(--mal-taste, 34px) * 0.47);
+}
+.mal-taste:hover, .mal-taste:focus-visible { background: var(--kt-flaeche-hover); color: var(--kt-text); }
+.mal-taste.an { background: var(--kt-akzent-flaeche); color: var(--kt-akzent); }
+.mal-taste:disabled { opacity: 0.35; cursor: default; background: transparent; }
+
+.mal-flaeche {
+  background: var(--kt-flaeche-schwebend); color: var(--kt-text);
+  border: 1px solid var(--kt-linie); border-radius: 6px; box-shadow: var(--kt-schatten);
+}
+
+.mal-flach { transform: scaleY(0.62); }
+.mal-quer { transform: rotate(90deg); }
+
+/* Inhalt der Felder */
+.mal-inhalt { display: flex; flex-direction: column; gap: 6px; padding: 2px 8px 8px; min-width: 0; }
+.mal-zeile { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mal-zeile > .fuellt { flex: 1 1 0; min-width: 0; }
+.mal-zeile.zwischen { justify-content: space-between; }
+.mal-abschnitt { margin: 4px 0 0; font-size: 0.78rem; font-weight: 600; color: var(--kt-text-gedimmt); }
+.mal-hinweis { margin: 0; font-size: 0.82rem; color: var(--kt-text-gedimmt); }
+.mal-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mal-wahl { display: flex; flex-wrap: wrap; gap: 3px; }
+.mal-wahl > button {
+  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: max(28px, var(--kt-tippziel)); padding: 0 8px; border: 0; border-radius: 5px;
+  background: var(--kt-flaeche-hover); color: var(--kt-text); font-size: 0.85rem; white-space: nowrap;
+}
+.mal-wahl > button:hover, .mal-wahl > button:focus-visible { background: var(--kt-flaeche-aktiv); }
+.mal-wahl > button.an { background: var(--kt-akzent); color: var(--kt-akzent-text); }
+.mal-wahl > button:disabled { opacity: 0.4; cursor: default; }
+
+.mal-auswahlliste, .mal-eingabe {
+  min-height: max(28px, var(--kt-tippziel)); padding: 0 8px; min-width: 0; width: 100%;
+  border: 1px solid var(--kt-linie); border-radius: 5px; background: var(--kt-flaeche-eingabe); color: var(--kt-text);
+  font-size: max(0.88rem, var(--kt-eingabe-mindestschrift));
+}
+.mal-auswahlliste:focus-visible, .mal-eingabe:focus-visible { background: var(--kt-flaeche-hover); }
+
+.mal-farbe {
+  display: block; flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid color-mix(in srgb, var(--kt-text) 18%, transparent); border-radius: 5px;
+  background: var(--farbe);
+}
+.mal-farbe:focus-visible, .mal-farbe:hover { filter: brightness(1.08); }
+.mal-farben { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 3px; }
+.mal-farben .mal-farbe { width: 100%; }
+
+.mal-reihe-tasten { display: flex; flex-wrap: wrap; gap: 2px; --mal-taste: max(28px, var(--kt-tippziel)); }

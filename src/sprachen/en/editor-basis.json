@@ -29,6 +29,7 @@
   "TEXTE_EDITOR_BASIS.link.zielFehlt": "Missing target",
   "TEXTE_EDITOR_BASIS.vorschau.aktualisieren": "Refresh",
   "TEXTE_EDITOR_BASIS.vorschau.ausschalten": "Turn off preview",
+  "TEXTE_EDITOR_BASIS.vorschau.alsBild": "Embed as image",
   "TEXTE_EDITOR_BASIS.vorschau.wirdGeholt": "Fetching preview",
   "TEXTE_EDITOR_BASIS.vorschau.nochNichtGeholt": "No preview yet. Click \"Refresh\" to fetch one.",
   "TEXTE_EDITOR_BASIS.vorschau.keineAbgelegt": "No preview saved for this link.",

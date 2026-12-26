@@ -47,7 +47,7 @@
   const ziele = $derived(
     flach(arbeitsbereich.zustand.baum).filter(
       ({ knoten: k }) =>
-        !!k.ordner && !k.heft && !k.mappe && !k.kalender && !istHandschriftKnoten(k) && ablageErlaubt(pfad, k.ordner)
+        !!k.ordner && !k.heft && !k.mappe && !k.kalender && !k.malerei && !istHandschriftKnoten(k) && ablageErlaubt(pfad, k.ordner)
         && (!filter.trim() || bewertung(k.titel, [], filter) > 0),
     ),
   );

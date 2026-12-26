@@ -134,6 +134,16 @@ export class MedienDienst {
     return this.kontext.handschrift ?? null;
   }
 
+  /** Textstellen aus BücherFreunde; ohne Angabe null. */
+  textstellen(): import('../../vertrag').TextstellenAnbindung | null {
+    return this.kontext.textstellen ?? null;
+  }
+
+  /** Tonnotizen aus der Vertonung; ohne Angabe null. */
+  tonnotizen(): import('../../vertrag').TonnotizAnbindung | null {
+    return this.kontext.tonnotizen ?? null;
+  }
+
   /** Bilder aus dem Netz bei der Seite speichern; ohne Angabe null. */
   netzbild(): import('../../vertrag').NetzbildAnbindung | null {
     return this.kontext.netzbild ?? null;

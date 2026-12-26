@@ -83,13 +83,22 @@
     "link"
   ],
   "TEXTE_MEDIEN.slash.bildarchiv.titel": "Bildarchiv",
-  "TEXTE_MEDIEN.slash.bildarchiv.beschreibung": "Bild als Karte",
+  "TEXTE_MEDIEN.slash.bildarchiv.beschreibung": "Bild aus deiner Sammlung",
   "TEXTE_MEDIEN.slash.bildarchiv.suchwoerter": [
     "bildarchiv",
     "bild",
     "foto",
     "karte",
     "link"
+  ],
+  "TEXTE_MEDIEN.slash.textstelle.titel": "Textstelle aus einem Buch",
+  "TEXTE_MEDIEN.slash.textstelle.beschreibung": "Markierungen aus BücherFreunde",
+  "TEXTE_MEDIEN.slash.textstelle.suchwoerter": [
+    "textstelle",
+    "zitat",
+    "buch",
+    "markierung",
+    "bücherfreunde"
   ],
   "TEXTE_MEDIEN.slash.skizze.titel": "Skizze",
   "TEXTE_MEDIEN.slash.skizze.beschreibung": "Freihand zeichnen",
@@ -232,6 +241,7 @@
   "TEXTE_MEDIEN.kontext.pdf": "PDF",
   "TEXTE_MEDIEN.kontext.anhang": "Datei",
   "TEXTE_MEDIEN.kontext.einbettung": "Einbettung",
+  "TEXTE_MEDIEN.kontext.tonnotiz": "Tonnotiz",
   "TEXTE_MEDIEN.kontext.status": "Status",
   "TEXTE_MEDIEN.kontext.spalten": "Spalten",
   "TEXTE_MEDIEN.kontext.spalte": "Spalten",
@@ -243,6 +253,8 @@
   "TEXTE_MEDIEN.einbettung.angebot": "Einbetten",
   "TEXTE_MEDIEN.einbettung.alsKarte": "Als Karte",
   "TEXTE_MEDIEN.einbettung.alsKarteTitel": "Als Karte aus {dienst} zeigen",
+  "TEXTE_MEDIEN.einbettung.bildTitel": "Bild aus {dienst} in die Seite legen",
+  "TEXTE_MEDIEN.einbettung.bildWirdGeholt": "Bild wird geholt",
   "TEXTE_MEDIEN.einbettung.karteWirdGeholt": "Karte wird geholt",
   "TEXTE_MEDIEN.einbettung.karteFehler": "Die Karte konnte nicht geholt werden. Der Link bleibt, wie er ist.",
   "TEXTE_MEDIEN.einbettung.arten.video": "Video",

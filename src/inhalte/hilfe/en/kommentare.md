@@ -20,6 +20,14 @@ Addresses like `https://...`, wiki links like `[[Page#Section]]`, and card IDs f
 Addresses like `https://...` and wiki links like `[[Page#Section]]` turn into links in comments. A click opens the target.
 <!-- /ausgabe -->
 
+## Blocks and the whole page
+
+You comment on a diagram, a formula, an image or another block as a whole. Tap the handle to the left of the block and choose "Comment" in the menu. When the block is selected, `Mod+Alt+M` works too. A commented block is lightly highlighted, and a badge at its top right shows the number of its threads. Tapping the badge shows the thread in the column.
+
+In the column, the comment says which block it means, for example "Diagram" with the start of its content. Commenting works on diagrams, SVG, code, formulas, tables, callouts, images, audio, video, PDF, drawings, handwriting and embeds. If you choose "Comment" on the handle of a paragraph, MarkdownCraft takes its whole text as the spot.
+
+You write a note on the whole page with "Page" at the top of the column or with "Comment on page" in the page menu with the three dots. These threads sit at the very top of the column, with "Whole page" and the title. They also work in the Read and Source views.
+
 ## View comments
 <!-- deckt: befehl:ansicht.kommentare -->
 
@@ -27,7 +35,7 @@ The speech bubble at the top of the page header opens and closes the column. The
 
 - Click a highlighted spot in the text to see its comment in the column.
 - Click a comment in the column and the text jumps to its spot.
-- Threads are listed in the order of their spots in the text.
+- Threads are listed in the order of their spots in the text, threads on the whole page come first.
 - On a wide screen the column sits next to the text. If there isn't enough room, it covers the text, and on the phone it appears at the bottom as a bar.
 - Whether the column opens next to the text right away, you set in Settings under Appearance.
 
@@ -53,6 +61,8 @@ MarkdownCraft shows you what will be deleted before you delete it, with page and
 A comment stays where it is, even if you write something before it or move paragraphs around. To do that, MarkdownCraft remembers the marked text plus a short piece before and after it. If you change the marked text itself, MarkdownCraft finds the spot using that piece before and after.
 
 If MarkdownCraft can no longer find the spot, say because you deleted the paragraph, the comment says "Passage no longer found". The comment stays until you delete it yourself. If you bring the text back, for example with Undo, the spot is back too.
+
+MarkdownCraft recognizes a block by its content, even if you move it. If you change its content, MarkdownCraft finds it by its kind and its place among the blocks of that kind, say the second diagram on the page. If the block is gone, the comment says something like "Diagram no longer found", and the comment stays.
 
 ## Where comments live
 

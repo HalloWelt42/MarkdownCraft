@@ -28,6 +28,8 @@ class SpeicherInfo(BaseModel):
     name: str
     erreichbar: bool
     meldung: str
+    fremd: bool = False
+    """Gehört einer anderen App: Geräte bieten ihn nirgends an, geöffnet wird er nur über eine Adresse von dort."""
 
 
 class BereichInfo(BaseModel):
@@ -51,8 +53,8 @@ class Gelesen(BaseModel):
     fassung: str
 
 
-class GelesenerAnfang(Gelesen):
-    """Die ersten Bytes einer Datei (etwa der Kopf einer Handschrift-Notiz) samt Größe der ganzen Datei."""
+class GelesenesStueck(Gelesen):
+    """Ein Stück einer Datei ( Kopf einer Handschrift-Notiz, große Dateien) samt Größe der ganzen."""
 
     groesse: int
 
@@ -157,14 +159,14 @@ class Speicher(ABC):
     async def lesen(self, bereich: str, pfad: str) -> Gelesen | None:
         """Inhalt und Fassung frisch aus dem Speicher; None, wenn es die Datei nicht gibt."""
 
-    async def lesen_anfang(self, bereich: str, pfad: str, laenge: int) -> GelesenerAnfang | None:
-        """Höchstens die ersten `laenge` Bytes, Fassung und Größe der ganzen Datei; None, wenn es die Datei nicht gibt.
+    async def lesen_stueck(self, bereich: str, pfad: str, laenge: int, start: int = 0) -> GelesenesStueck | None:
+        """Höchstens `laenge` Bytes ab `start`, Fassung und Größe der ganzen Datei; None, wenn es die Datei nicht gibt.
 
         Ein Speicher, der Teile lesen kann, überschreibt das, damit nicht die ganze Datei durchs Netz geht."""
         gelesen = await self.lesen(bereich, pfad)
         if gelesen is None:
             return None
-        return GelesenerAnfang(daten=gelesen.daten[:laenge], fassung=gelesen.fassung, groesse=len(gelesen.daten))
+        return GelesenesStueck(daten=gelesen.daten[start : start + laenge], fassung=gelesen.fassung, groesse=len(gelesen.daten))
 
     @abstractmethod
     async def schreiben(self, bereich: str, pfad: str, daten: bytes, erwartet: str | None) -> str:

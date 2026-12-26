@@ -10,10 +10,7 @@
   import { teile, type Tag } from '../../kalender/datum';
   import { T } from '../../texte/huelle';
   import { farbWert } from '../../uebersicht/umschlag';
-  import { bestandBilden } from '../../uebersicht/bestand';
-  import { arbeitsbereich } from '../../kern/arbeitsbereich.svelte';
-  import { uebersichtOeffnen } from '../dienste/aktionen';
-  import { umschlaege } from '../uebersicht/umschlaege.svelte';
+  import { kalenderBereich } from './kalenderbereich.svelte';
   import type { Schreibflaeche } from '../schreibseite/flaeche';
   import { kalenderAendern } from './kalender.svelte';
   import type { KalenderSicht } from './sicht.svelte';
@@ -30,11 +27,6 @@
   const K = T.kalender;
   const STICKER_SYMBOL = new Map<string, string>(STICKER);
 
-  /** Mappen des Bereichs, um verknüpfte Mappen mit Titel und Farbe zu zeigen. */
-  const mappen = $derived(bestandBilden(arbeitsbereich.zustand.baum, (p) => arbeitsbereich.geaendert(p)).mappen);
-  function mappeVon(pfad: string) {
-    return mappen.find((m) => m.pfad === pfad);
-  }
 
   let el = $state<HTMLDivElement | null>(null);
   let offen = $state<Tag | null>(null);
@@ -162,9 +154,9 @@
       {#if e.art !== 'sticker'}<span>{e.text}</span>{/if}
     </button>
     {#if e.mappe}
-      {@const m = mappeVon(e.mappe)}
+      {@const m = kalenderBereich.mappeVon(e)}
       <button class="mappe" title={m ? K.eintrag.mappeOeffnen(m.titel) : K.eintrag.mappeFehlt} aria-label={m ? K.eintrag.mappeOeffnen(m.titel) : K.eintrag.mappeFehlt}
-        disabled={!m} style:--mappe={m ? farbWert(umschlaege.von(m.pfad).farbe) : undefined} onclick={() => m && void uebersichtOeffnen(m.pfad)}>
+        disabled={!m} style:--mappe={m?.farbe ? farbWert(m.farbe) : undefined} onclick={() => m && void kalenderBereich.oeffnenIn(e.ort, { mappe: m.pfad })}>
         <i class="fa-solid fa-folder"></i>
       </button>
     {/if}

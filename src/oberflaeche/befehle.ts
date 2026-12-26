@@ -9,17 +9,21 @@ import { arbeitsbereich } from '../kern/arbeitsbereich.svelte';
 import { dokumente } from '../kern/dokument.svelte';
 import { einstellungen, schriftAendern, schriftZuruecksetzen } from '../kern/einstellungen.svelte';
 import { machbar } from '../kern/netz.svelte';
+import { schreibzustand } from './schreibseite/zustand.svelte';
 import { SCHEMATA } from '../themen/schemata';
 import type { Dichte, Schriftart, Textbreite } from '../themen/darstellung';
 import { T } from '../texte/huelle';
 import type { PaletteModus } from './logik/palette';
 import { dialogOeffnen } from './zustand/dialoge.svelte';
 import { gliederungMoeglich, gliederungSichtbar, gliederungUmschalten, kommentareMoeglich, kommentareSichtbar, kommentareUmschalten, leisteMoeglich, leisteSichtbar, leisteUmschalten, leisteZeigen } from './zustand/flaechen';
+import { SPRACHDIENSTE_MOEGLICH } from './dienste/sprachdienst.svelte';
+import { vorleser } from './dienste/vorleser.svelte';
 import { schreibmaschineUmschalten, textSeiteZuSehen } from './zustand/schreibansicht';
 import { abschreibenAktiv, abschreibenMoeglich, abschreibenUmschalten } from './zustand/abschreiben.svelte';
 import { tabsMoeglich } from './dienste/tabs.svelte';
 import { kommentarGeht, kommentarZurAuswahl } from './kommentare/kommentare.svelte';
 import { sitzung } from './zustand/sitzung.svelte';
+import { UEBERSETZEN, VORLESEN, anbindungen, type AnbindungLage } from '../kern/anbindungen.svelte';
 import { seitenbreite } from './zustand/seitenbreite.svelte';
 import type { BreitenArt } from '../kern/seitenbreite';
 import { tastatur, tastaturWeg } from './zustand/tastatur.svelte';
@@ -29,6 +33,7 @@ import { ablage } from './dienste/ablage';
 import * as aktion from './dienste/aktionen';
 import { hilfeOeffnen } from './hilfe/zustand.svelte';
 import { HILFE_KUERZEL } from '../inhalte/hilfe/index';
+import { MALBUCH } from '../inhalte/malbuch/index';
 import { kannVor, kannZurueck } from './dienste/adresse.svelte';
 import { dateiHerunterladen, drucken, htmlExportieren, htmlExportMoeglich, ordnerZipExportieren, pdfExportieren, pngExportieren, zipExportMoeglich } from './dienste/export';
 import { ansichtMoeglich, ansichtWaehlbar } from './kopf/ansichten';
@@ -50,6 +55,8 @@ const markdownOffen = () => seiteOffen() && dokumente.zustand.aktuell?.art === '
 /** Eine Seite aus Text (Markdown oder wörtlich), keine Handschrift: Drucken, PDF, Breite. */
 const textSeiteOffen = () => seiteOffen() && dokumente.zustand.aktuell?.art !== 'handschrift';
 const handschriftOffen = () => seiteOffen() && dokumente.zustand.aktuell?.art === 'handschrift';
+/** PDF und Bilder: jede Textseite und jedes lesbare Blatt der Handschrift (je Blattseite eine Seite). */
+const pdfQuelleOffen = () => textSeiteOffen() || (handschriftOffen() && !schreibzustand.unlesbar);
 const textOffen = () => seiteOffen() && dokumente.zustand.aktuell?.art === 'text';
 const ansichtGeht = (id: 'bearbeiten' | 'lesen' | 'quelltext') => () => ansichtMoeglich(dokumente.zustand.aktuell, id);
 /** Gibt es auf der offenen Seite etwas zu durchsuchen (Editor oder Quelltext)? */
@@ -80,6 +87,38 @@ function editorHatFokus(): boolean {
  * hat oder die Schnellsuche aus ihm heraus offen ist (sie gibt ihm den Fokus zurück, bevor der Befehl läuft). So
  * ändert ein Befehl aus Menü oder Schnellsuche nie den Text, während jemand in einem anderen Feld schreibt.
  */
+/** Eine Textseite im Editor ist offen: nur dort gibt es Übersetzen und Vorlesen der Seite. */
+function textSeiteImEditor(): boolean {
+  return SPRACHDIENSTE_MOEGLICH && textSeiteZuSehen() && !!sitzung.editor;
+}
+
+/**
+ * Übersetzen der offenen Seite für Menüs: bereit, gesperrt mit Grund, solange der Dienst nicht
+ * antwortet, oder fehlt (keine Textseite, nicht eingerichtet).
+ */
+export function uebersetzenLage(): AnbindungLage {
+  return textSeiteImEditor() ? anbindungen.lage(UEBERSETZEN) : { art: 'fehlt' };
+}
+
+export function uebersetzenGeht(): boolean {
+  return uebersetzenLage().art === 'bereit';
+}
+
+/** Vorlesen für Menüs: läuft es, beendet der Befehl es; sonst die Lage der Vertonung für die Textseite. */
+export function vorlesenLage(): AnbindungLage {
+  if (SPRACHDIENSTE_MOEGLICH && vorleser.offen) return { art: 'bereit' };
+  return textSeiteImEditor() ? anbindungen.lage(VORLESEN) : { art: 'fehlt' };
+}
+
+export function vorlesenGeht(): boolean {
+  return vorlesenLage().art === 'bereit';
+}
+
+export function vorlesenUmschalten(): void {
+  if (vorleser.offen) vorleser.beenden();
+  else vorleser.seiteVorlesen();
+}
+
 export function editorZiel(): Editor | null {
   if (sitzung.ansicht !== 'bearbeiten') return null;
   const fokus = editorHatFokus() || !!sitzung.palette?.ausEditor;
@@ -244,10 +283,10 @@ export function huellenBefehle(): Befehl[] {
     { id: 'datei.exportHtml', titel: T.befehle.exportHtml, gruppe: 'datei', symbol: 'fa-solid fa-file-code',
       verfuegbar: () => seiteOffen() && htmlExportMoeglich(), ausfuehren: () => void htmlExportieren() },
     { id: 'datei.exportPdf', titel: T.befehle.exportPdf, gruppe: 'datei', symbol: 'fa-solid fa-file-pdf',
-      verfuegbar: () => textSeiteOffen() && machbar('pdf'), ausfuehren: pdfExportieren },
+      verfuegbar: () => pdfQuelleOffen() && machbar('pdf'), ausfuehren: pdfExportieren },
     // Bilder der Seiten entstehen aus dem fertigen PDF, darum dieselbe Bedingung.
     { id: 'datei.exportPng', titel: T.befehle.exportPng, gruppe: 'datei', symbol: 'fa-solid fa-file-image',
-      verfuegbar: () => textSeiteOffen() && machbar('pdf'), suchwoerter: T.befehle.suche.dateiExportPng, ausfuehren: pngExportieren },
+      verfuegbar: () => pdfQuelleOffen() && machbar('pdf'), suchwoerter: T.befehle.suche.dateiExportPng, ausfuehren: pngExportieren },
     // Der ganze Bereich; einzelne Ordner im Menü ihrer Zeile im Seitenbaum und im Seitenmenü.
     { id: 'datei.exportZip', titel: T.befehle.exportZip, gruppe: 'datei', symbol: 'fa-solid fa-file-zipper',
       verfuegbar: zipExportMoeglich, suchwoerter: T.befehle.suche.dateiExportZip, ausfuehren: () => ordnerZipExportieren(null) },
@@ -313,6 +352,12 @@ export function huellenBefehle(): Befehl[] {
     { id: 'ansicht.gliederung', titel: T.befehle.gliederung, gruppe: 'ansicht', symbol: 'fa-solid fa-list',
       kuerzel: { alle: 'Mod+Shift+L' }, ueberall: true, verfuegbar: gliederungMoeglich, suchwoerter: T.befehle.suche.ansichtGliederung,
       kurz: T.befehle.kurz.gliederung, an: gliederungSichtbar, ausfuehren: gliederungUmschalten },
+    // Übersetzen und Vorlesen über die Anbindungen; Cmd+Shift+L belegt die Gliederung, Cmd+Alt+V ist frei.
+    { id: 'sprache.uebersetzen', titel: T.befehle.uebersetzen, gruppe: 'bearbeiten', symbol: 'fa-solid fa-language',
+      verfuegbar: uebersetzenGeht, suchwoerter: T.befehle.suche.spracheUebersetzen, ausfuehren: () => dialogOeffnen({ art: 'uebersetzen' }) },
+    { id: 'sprache.vorlesen', titel: T.befehle.vorlesen, gruppe: 'ansicht', symbol: 'fa-solid fa-volume-high',
+      kuerzel: { alle: 'Mod+Alt+V' }, ueberall: true, verfuegbar: vorlesenGeht, suchwoerter: T.befehle.suche.spracheVorlesen,
+      kurz: T.vorlesen.befehl, an: () => vorleser.offen, ausfuehren: vorlesenUmschalten },
     { id: 'ansicht.kommentare', titel: T.befehle.kommentare, gruppe: 'ansicht', symbol: 'fa-regular fa-comments',
       verfuegbar: kommentareMoeglich, suchwoerter: T.befehle.suche.ansichtKommentare,
       kurz: T.befehle.kurz.kommentare, an: kommentareSichtbar, ausfuehren: kommentareUmschalten },
@@ -373,5 +418,7 @@ export function huellenBefehle(): Befehl[] {
       kuerzel: { alle: 'F1' }, ueberall: true, suchwoerter: T.befehle.suche.hilfeOeffnen, ausfuehren: () => hilfeOeffnen() },
     { id: 'hilfe.kuerzel', titel: T.befehle.kuerzel, gruppe: 'hilfe', symbol: 'fa-regular fa-keyboard',
       suchwoerter: T.befehle.suche.hilfeKuerzel, ausfuehren: () => hilfeOeffnen(HILFE_KUERZEL) },
+    { id: 'hilfe.malbuch', titel: T.malbuch.titel, gruppe: 'hilfe', symbol: 'fa-solid fa-book-open',
+      suchwoerter: T.befehle.suche.hilfeMalbuch, ausfuehren: () => hilfeOeffnen(MALBUCH) },
   ];
 }

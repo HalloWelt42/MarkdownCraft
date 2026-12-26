@@ -16,6 +16,7 @@ import {
   type Fassung,
   type RelPfad,
   type SchreibOptionen,
+  type Stueck,
   type Zusammengefuehrt,
 } from './schnittstelle';
 import type { MitSpeicherOrt, SpeicherOrt } from './speicherort';
@@ -92,6 +93,10 @@ export class SicherungsBereich implements Arbeitsbereich, MitSpeicherOrt, MitOhn
 
   async leseAnfang(pfad: RelPfad, bytes: number): Promise<Ergebnis<{ text: string; fassung: Fassung }>> {
     return this.ziel ? this.ziel.leseAnfang(pfad, bytes) : schlecht('nicht_gefunden', pfad);
+  }
+
+  async leseStueck(pfad: RelPfad, von: number, bytes: number): Promise<Ergebnis<Stueck>> {
+    return this.ziel ? this.ziel.leseStueck(pfad, von, bytes) : schlecht('nicht_gefunden', pfad);
   }
 
   async anzeigeUrl(pfad: RelPfad): Promise<Ergebnis<string>> {

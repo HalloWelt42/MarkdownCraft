@@ -30,6 +30,9 @@ export const TEXTE_PDF = {
     schrift: m('TEXTE_PDF.dialog.schrift'),
     punkt: (pt: number) => m('TEXTE_PDF.dialog.punkt', { pt }),
     seitenzahlen: m('TEXTE_PDF.dialog.seitenzahlen'),
+    /** Handschrift: nur das offene Blatt oder der ganze Stapel oder das ganze Heft. */
+    umfang: m('TEXTE_PDF.dialog.umfang'),
+    umfaenge: { blatt: m('TEXTE_PDF.dialog.umfaenge.blatt'), seite: m('TEXTE_PDF.dialog.umfaenge.seite'), stapel: m('TEXTE_PDF.dialog.umfaenge.stapel'), heft: m('TEXTE_PDF.dialog.umfaenge.heft') },
     erstellen: m('TEXTE_PDF.dialog.erstellen'),
     erstellenPng: m('TEXTE_PDF.dialog.erstellenPng'),
     neuErstellen: m('TEXTE_PDF.dialog.neuErstellen'),
@@ -118,7 +121,9 @@ export const TEXTE_PDF = {
     formelGesprochen: (sprache: string) => m('TEXTE_PDF.satz.formelGesprochen', { sprache }),
     bildFehlt: (name: string) => m('TEXTE_PDF.satz.bildFehlt', { name }),
     bildExtern: m('TEXTE_PDF.satz.bildExtern'),
-    medien: { video: m('TEXTE_PDF.satz.medien.video'), audio: m('TEXTE_PDF.satz.medien.audio'), pdf: m('TEXTE_PDF.satz.medien.pdf'), anhang: m('TEXTE_PDF.satz.medien.anhang'), einbettung: m('TEXTE_PDF.satz.medien.einbettung') },
+    /** Alternativtext einer Blattseite der Handschrift. */
+    handschriftSeite: (titel: string, seite: number, gesamt: number) => m('TEXTE_PDF.satz.handschriftSeite', { titel, seite, gesamt }),
+    medien: { video: m('TEXTE_PDF.satz.medien.video'), audio: m('TEXTE_PDF.satz.medien.audio'), pdf: m('TEXTE_PDF.satz.medien.pdf'), anhang: m('TEXTE_PDF.satz.medien.anhang'), tonnotiz: m('TEXTE_PDF.satz.medien.tonnotiz'), einbettung: m('TEXTE_PDF.satz.medien.einbettung') },
   },
 
   meldung: {

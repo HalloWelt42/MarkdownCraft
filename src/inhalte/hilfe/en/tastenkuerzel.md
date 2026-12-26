@@ -4,7 +4,7 @@ icon: ⌨️
 reihenfolge: 90
 ---
 <!-- ausgabe: pro -->
-Here are all the keyboard shortcuts at a glance. `Mod` is the Command key on a Mac and Ctrl on Windows and Linux. In the app you always see the shortcuts as they are named on your keyboard.
+Here are all the keyboard shortcuts at a glance. `Mod` is the Command key on Mac and Ctrl on Windows and Linux. In the app, you always see the shortcuts exactly as they are named on your keyboard.
 <!-- /ausgabe -->
 <!-- ausgabe: basic -->
 Here are all the keyboard shortcuts at a glance. `Mod` is the Command key on Mac and Ctrl on Windows and Linux.
@@ -14,7 +14,7 @@ Here are all the keyboard shortcuts at a glance. `Mod` is the Command key on Mac
 
 <!-- deckt: befehl:hilfe.kuerzel -->
 
-At the bottom of this page you'll find the full list, which comes straight from MarkdownCraft. Use the search field above it to quickly find what you're looking for: type a word, for example "Font", and only the matching shortcuts remain.
+At the bottom of this page you'll find the full list, straight from MarkdownCraft. The search field above it helps you find what you're looking for fast: type a word, for example "Font", and only the matching shortcuts stay.
 
 You open this page with `?` as long as you're not typing in the text or in a field. In Commands it's called "Keyboard shortcuts". You'll find the same list in Settings (`Mod+,`) in the "Shortcuts" tab.
 
@@ -24,14 +24,14 @@ You open this page with `?` as long as you're not typing in the text or in a fie
 
 <!-- deckt: -->
 
-| Command | Shortcut |
+| Command | Shortcuts |
 |---|---|
 | Quick search | `Mod+K` |
 | Open page | `Mod+P` |
 | Commands | `Mod+Shift+P` |
 | Search in folder | `Mod+Shift+F` |
-| Back | `Mod+[` or Alt+left arrow |
-| Forward | `Mod+]` or Alt+right arrow |
+| Back | `Mod+[` or Alt+Left arrow |
+| Forward | `Mod+]` or Alt+Right arrow |
 
 Alt with an arrow key only works when you're not typing in the text or in a field. `Mod+[` and `Mod+]` work everywhere.
 
@@ -83,9 +83,10 @@ In the browser, `Mod+N` opens a new browser window. That's why you add Alt there
 | Switch view | `Mod+Shift+M` |
 | Toggle focus mode | `Mod+Alt+Enter` |
 | Toggle typewriter mode | `Mod+Alt+S` |
-| Increase font size | `Mod+=` or `Mod++` |
-| Decrease font size | `Mod+-` |
-| Default font size | `Mod+0` |
+| Toggle read aloud | `Mod+Alt+V` |
+| Font larger | `Mod+=` or `Mod++` |
+| Font smaller | `Mod+-` |
+| Font default | `Mod+0` |
 | Settings | `Mod+,` |
 
 ## Help
@@ -97,25 +98,25 @@ In the browser, `Mod+N` opens a new browser window. That's why you add Alt there
 | Help | `F1` |
 | Keyboard shortcuts | `?` |
 
-`F1` works everywhere, `?` only when you're not currently typing in the text or in a field.
+`F1` works everywhere, `?` only when you're not typing in the text or in a field.
 
 ## In the text: Format
 
 <!-- deckt: -->
 
-These shortcuts toggle formatting on and off for the selected text.
+These shortcuts turn formatting on and off for the selected text.
 
 | Format | Shortcut |
 |---|---|
 | Bold | `Mod+B` |
 | Italic | `Mod+I` |
-| Underline | `Mod+U` |
+| Underlined | `Mod+U` |
 | Strikethrough | `Mod+Shift+X` |
 | Code | `Mod+E` |
 | Link | `Mod+K` with selected text |
 
 ```beispiel
-**Bold** with `Mod+B`, *italic* with `Mod+I`, <!-- kt:u -->underline<!-- /kt:u --> with `Mod+U`, ~~strikethrough~~ with `Mod+Shift+X`, and `Code` with `Mod+E`.
+**Bold** with `Mod+B`, *italic* with `Mod+I`, <!-- kt:u -->underlined<!-- /kt:u --> with `Mod+U`, ~~strikethrough~~ with `Mod+Shift+X`, and `Code` with `Mod+E`.
 ```
 
 `Mod+K` opens Quick search when no text is selected, and the link dialog when text is selected.
@@ -133,11 +134,11 @@ These shortcuts turn the block the cursor is in into a different kind of block.
 | Heading 2 | `Mod+Alt+2` |
 | Heading 3 | `Mod+Alt+3` |
 | Bulleted list | `Mod+Shift+8` |
-| Task list | `Mod+Shift+9` |
+| To-do list | `Mod+Shift+9` |
 | Numbered list | `Mod+Shift+7` |
 | Collapsible block | `Mod+Shift+Enter` |
 
-`Mod+Shift+Enter` puts the selected blocks into a collapsible block. Press it again inside the collapsible block to dissolve it. If the cursor is in the title of a collapsible block, `Mod+Alt+1` through `Mod+Alt+3` turn the title into a heading and `Mod+Alt+0` turns it back into normal text.
+`Mod+Shift+Enter` puts the selected blocks into a collapsible block. Press it again inside the collapsible block to dissolve it. When the cursor is in the title of a collapsible block, `Mod+Alt+1` through `Mod+Alt+3` turns the title into a heading, and `Mod+Alt+0` turns it back into normal text.
 
 ## More keys in text
 
@@ -146,29 +147,29 @@ These shortcuts turn the block the cursor is in into a different kind of block.
 | Where | Key | What happens |
 |---|---|---|
 | in a paragraph | `Shift+Enter` | new line without a new paragraph |
-| in lists | Tab, `Shift+Tab` | indent, outdent item |
+| in lists | Tab, `Shift+Tab` | indent, outdent the item |
 | in tables | Tab, `Shift+Tab` | next, previous cell |
-| in tables | `Mod+A` | first select the cell's content, then everything |
+| in tables | `Mod+A` | first select the cell's content, then everything on the second press |
 | while dragging in tables | Esc | cancel the drag |
-| in the grid when creating a table | arrow keys, Enter | choose size, create table |
+| in the grid when creating a table | Arrow keys, Enter | choose the size, create the table |
 <!-- ausgabe: pro -->
-| in a code block | `Mod+Enter` | run the code, if a connection supports the language |
+| in a code block | `Mod+Enter` | run the code if a connection supports the language |
 <!-- /ausgabe -->
-| at the start of a line or after a space | `/` | menu for inserting |
+| at the start of a line or after a space | `/` | insert menu |
 | in text | `[[` or `@` | link to a page |
 | in text | `:` and a name | emoji |
 | right after a suggested word | Tab | accept the suggestion as a link |
-| in the title of a collapsible block | Enter | into the content, or into a new paragraph after it if the block is collapsed |
-| at the start of the title of a collapsible block | Backspace | dissolve the collapsible block |
-| in the last empty paragraph of a collapsible block | Enter | leave the collapsible block |
+| in the title of a collapsible block | Enter | into the content, or into a new paragraph after it if the collapsible block is collapsed |
+| at the start of a collapsible block's title | Backspace | dissolve the collapsible block |
+| in the empty last paragraph of a collapsible block | Enter | leave the collapsible block |
 | in text, except in lists, tables, and code | Tab | to the arrow of the innermost section or collapsible block the cursor is in, and to the keys of the innermost block with its own keys, such as the icon and title of a callout, in the order they appear on the page |
-| on a selected block, such as an image | Tab | to the arrow of the section and to the block's keys, also inside a list |
-| on one of these keys | `Shift+Tab` | one step back, last into the text |
+| on a selected block, such as an image | Tab | to the section's arrow and to the block's keys, also in a list |
+| on one of these keys | `Shift+Tab` | one step back, lastly into the text |
 | on the arrow of a heading or collapsible block | Enter, Space | collapse, expand |
-| on the arrow of a heading or collapsible block | `Mod+Z` | undo, just like in text |
-| on a task's checkbox | Enter, Space | check it off, uncheck it |
+| on the arrow of a heading or collapsible block | `Mod+Z` | undo, just as in text |
+| on a task's checkbox | Enter, Space | check it, uncheck it |
 | in a code block after `Mod+Alt+P` | Esc | back to the same spot in the code |
-| while reading | Tab | in order through everything you can use while reading |
+| while reading | Tab | one by one through everything you can use while reading |
 
 ## In menus and fields
 
@@ -181,7 +182,7 @@ These shortcuts turn the block the cursor is in into a different kind of block.
 | Menus and Quick search | Enter | run, open |
 | Menus, windows, and search | Esc | close |
 | Search on the page | Enter, `Shift+Enter` | next, previous match |
-| "Replace with" field | Enter, `Mod+Enter` | replace one match, all matches |
+| "Replace with" field | Enter, `Mod+Enter` | replace one match, replace all matches |
 | Settings | Arrow keys | switch tab |
 
 The keys in the page tree are covered under [[Organize pages#page-tree-with-the-keyboard|Page tree with the keyboard]].

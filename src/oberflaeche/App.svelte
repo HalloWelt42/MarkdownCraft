@@ -38,12 +38,23 @@
   import { T } from '../texte/huelle';
   import Fortsetzen from './start/Fortsetzen.svelte';
   import BegriffDialog from './dialoge/BegriffDialog.svelte';
-  import KalenderNeu from './kalender/KalenderNeu.svelte';
+  import BegriffUmzugDialog from './dialoge/BegriffUmzugDialog.svelte';
+  import KalenderGestalten from './kalender/KalenderGestalten.svelte';
   import { kalender } from './kalender/kalender.svelte';
   // Erinnerungen des Kalenders melden sich, solange MarkdownCraft offen ist (meldet sich beim Öffnen eines Bereichs an).
   import './kalender/erinnern.svelte';
   import Arbeitsflaeche from './Arbeitsflaeche.svelte';
   import Meldungen from './Meldungen.svelte';
+  import AufnahmeLeiste from './tonnotizen/AufnahmeLeiste.svelte';
+  import OrdnerFenster from './tonnotizen/OrdnerFenster.svelte';
+  import TonnotizWahl from './tonnotizen/TonnotizWahl.svelte';
+  import { tonnotizenAnbinden } from './tonnotizen/notizen.svelte';
+  import { verwendungAnbinden } from './tonnotizen/verwendung';
+  import { AUSGABE } from '$ausgabe';
+  import VorleseLeiste from './vorlesen/VorleseLeiste.svelte';
+  import RechtsklickMenue from './kopf/RechtsklickMenue.svelte';
+  import { rechtsklickAnbinden } from './zustand/rechtsklick.svelte';
+  import { SPRACHDIENSTE_MOEGLICH } from './dienste/sprachdienst.svelte';
   import Startseite from './start/Startseite.svelte';
   import Bestaetigung from './dialoge/Bestaetigung.svelte';
   import Einstellungen from './dialoge/Einstellungen.svelte';
@@ -51,14 +62,17 @@
   import Umbauten from './dialoge/Umbauten.svelte';
   import Schnellsuche from './dialoge/Schnellsuche.svelte';
   import VerschiebenDialog from './dialoge/VerschiebenDialog.svelte';
+  import Bildname from './dialoge/Bildname.svelte';
   import HandschriftWahl from './dialoge/HandschriftWahl.svelte';
   import DienstkarteWahl from './dialoge/DienstkarteWahl.svelte';
+  import TextstellenWahl from './dialoge/TextstellenWahl.svelte';
   import Ungesichert from './dialoge/Ungesichert.svelte';
   import UebernehmenDialog from './dialoge/UebernehmenDialog.svelte';
   import PdfExport from './dialoge/PdfExport.svelte';
   import OrdnerZip from './dialoge/OrdnerZip.svelte';
   import SicherungEinspielen from './dialoge/SicherungEinspielen.svelte';
   import Importieren from './dialoge/Importieren.svelte';
+  import SeiteUebersetzen from './dialoge/SeiteUebersetzen.svelte';
   import Hilfe from './hilfe/Hilfe.svelte';
   import { hilfe, hilfeUeberDialog } from './hilfe/zustand.svelte';
   import DialogEbene from './bausteine/DialogEbene.svelte';
@@ -71,6 +85,9 @@
   }
 
   $effect(darstellungAnwenden);
+
+  // Rechtsklick überall mit dem Menü der Stelle, nie dem des Browsers.
+  onMount(() => rechtsklickAnbinden(window));
 
   // Konflikt einmal von selbst zeigen, sobald er entsteht; danach über den Knopf im Kopf.
   let konfliktGezeigt = false;
@@ -136,6 +153,7 @@
       kommentareAnbinden(),
       ohneNetzAnschliessen(),
       umbautenAnschliessen(),
+      ...(AUSGABE.faehigkeiten.anbindungen ? [tonnotizenAnbinden(), verwendungAnbinden()] : []),
       fokusEscAnmelden(() => !hilfe.offen),
       tabsAnbinden(),
       // Menüs des Editors weichen den Meldungen aus wie Dialoge und Menüs der Hülle, über Leisten am unteren Rand stehen
@@ -195,6 +213,8 @@
     {#key dialoge.offen}
       <SicherungEinspielen gelesen={dialoge.offen.gelesen} dateiname={dialoge.offen.dateiname} />
     {/key}
+  {:else if dialoge.offen?.art === 'uebersetzen'}
+    <SeiteUebersetzen />
   {:else if dialoge.offen?.art === 'importieren'}
     {#key dialoge.offen}
       <Importieren eltern={dialoge.offen.eltern} />
@@ -203,6 +223,14 @@
     <VerschiebenDialog id={dialoge.offen.id} />
   {:else if dialoge.offen?.art === 'handschrift'}
     <HandschriftWahl antwort={dialoge.offen.antwort} />
+  {:else if dialoge.offen?.art === 'bildname'}
+    <Bildname bild={dialoge.offen.bild} titel={dialoge.offen.titel} antwort={dialoge.offen.antwort} />
+  {:else if dialoge.offen?.art === 'tonordner'}
+    <OrdnerFenster onschliessen={() => (dialoge.offen = null)} aktuell={dialoge.offen.aktuell} antwort={dialoge.offen.antwort} />
+  {:else if dialoge.offen?.art === 'tonnotiz'}
+    <TonnotizWahl antwort={dialoge.offen.antwort} />
+  {:else if dialoge.offen?.art === 'textstellen'}
+    <TextstellenWahl antwort={dialoge.offen.antwort} />
   {:else if dialoge.offen?.art === 'dienstkarte'}
     {#key dialoge.offen}
       <DienstkarteWahl dienst={dialoge.offen.dienst} antwort={dialoge.offen.antwort} />
@@ -216,12 +244,16 @@
   {:else if dialoge.offen?.art === 'kalender'}
     {#key dialoge.offen}
       {@const ordner = dialoge.offen.ordner}
-      {@const angaben = ordner ? kalender.von(ordner) : null}
-      <KalenderNeu gestalten={ordner && angaben ? { ordner, angaben } : undefined} onschliessen={dialogSchliessen} />
+      {@const angaben = kalender.von(ordner)}
+      {#if angaben}<KalenderGestalten {ordner} {angaben} onschliessen={dialogSchliessen} />{/if}
     {/key}
   {:else if dialoge.offen?.art === 'begriff'}
     {#key dialoge.offen}
-      <BegriffDialog modus={dialoge.offen.modus} name={dialoge.offen.name} />
+      <BegriffDialog modus={dialoge.offen.modus} name={dialoge.offen.name} mappe={dialoge.offen.mappe} vonSeite={dialoge.offen.vonSeite ?? false} />
+    {/key}
+  {:else if dialoge.offen?.art === 'begriffUmzug'}
+    {#key dialoge.offen}
+      <BegriffUmzugDialog seite={dialoge.offen.seite} ziel={dialoge.offen.ziel} wechsel={dialoge.offen.wechsel} antwort={dialoge.offen.antwort} />
     {/key}
   {/if}
   <!-- Rückfrage über dem offenen Dialog: Er bleibt darunter stehen. -->
@@ -232,6 +264,9 @@
   {/if}
 </DialogEbene>
 
+{#if SPRACHDIENSTE_MOEGLICH}<VorleseLeiste />{/if}
+{#if AUSGABE.faehigkeiten.anbindungen}<AufnahmeLeiste />{/if}
+<RechtsklickMenue />
 <Meldungen />
 
 <!-- Desktop-App: natives Menü, Fenstertitel, Öffnen von außen; im Browser nie geladen. -->

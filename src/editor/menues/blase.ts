@@ -21,7 +21,7 @@ export function blaseZeigen(editor: Editor, state: EditorState): boolean {
   const { selection, doc } = state;
   if (!editor.isEditable || selection.empty || !isTextSelection(selection)) return false;
   if (imCodeblock(state)) return false;
-  if (editor.storage.ktLinks?.fensterOffen) return false;
+  if (editor.storage.ktLinks?.fensterOffen || editor.storage.ktSprache?.karteOffen) return false;
   if (!blaseHatInhalt(blasenUmfang(editor))) return false;
   // Nur Leerraum oder nur Knoten ohne Text (etwa Bilder) zählt nicht als Textauswahl.
   return doc.textBetween(selection.from, selection.to, ' ').trim().length > 0;

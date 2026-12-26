@@ -26,6 +26,7 @@ import { istZugeklappt, klappAktion, klappKnopf, klappUmschalten } from './klapp
 import { verlaufTaste } from './tabhalt';
 import { Rohblock } from './rohblock';
 import { BASIS_KNOTEN as KNOTEN } from './knotennamen';
+import { startVorwaerts } from '../../../markdown/startsuche';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -222,7 +223,7 @@ const Aufklapper = Node.create({
   markdownTokenizer: {
     name: 'aufklapper',
     level: 'block',
-    start: (src) => ersteStelle(behaelterAnfangVon(src, [BEHAELTER_NAMEN.aufklapper]), zeilenAnfangVon(src, /<details[\s>]/i)),
+    start: startVorwaerts((src: string) => ersteStelle(behaelterAnfangVon(src, [BEHAELTER_NAMEN.aufklapper]), zeilenAnfangVon(src, /<details[\s>]/i))),
     tokenize(src, _tokens, lexer) {
       const behaelter = findeBehaelter(src, [BEHAELTER_NAMEN.aufklapper]);
       if (behaelter) {

@@ -8,9 +8,12 @@ from collections.abc import Callable
 import httpx
 
 from .. import __version__
+from ..buecherfreunde import BuecherFreundeZugang
 from ..einstellungen import Einstellungen
 from ..vorschau.abruf import Abruf
 from .basis import Anbindung, AnbindungInfo, Anbindungen
+from .bildnamen import BildnamenAnbindung
+from .buecherfreunde import BuecherFreunde
 from .codesandbox import CodeSandbox
 from .dienstkarten import Bildgrenzen, Dienstkarten
 from .handschrift import Handschrift
@@ -21,7 +24,10 @@ from .pdfsatz import PdfSatz
 from .pinnwand import Pinnwand
 from .schulferien import Schulferien
 from .texterkennung import Texterkennung
+from .tonnotizen import Tonnotizen
 from .videoarchiv import Videoarchiv
+from .uebersetzen import Uebersetzen
+from .vorlesen import Vorlesen
 from .vorschauen import Kartenbilder, Linkvorschau
 from .wege import anbindungs_wege
 
@@ -30,6 +36,7 @@ __all__ = [
     "AnbindungInfo",
     "Anbindungen",
     "AnbindungsFabrik",
+    "BuecherFreunde",
     "CodeSandbox",
     "Dienstkarten",
     "Handschrift",
@@ -42,7 +49,10 @@ __all__ = [
     "Pinnwand",
     "Schulferien",
     "Texterkennung",
+    "Tonnotizen",
     "Videoarchiv",
+    "Uebersetzen",
+    "Vorlesen",
     "anbindungen_aus",
     "anbindungs_wege",
 ]
@@ -117,8 +127,42 @@ def anbindungen_aus(e: Einstellungen, transport: httpx.AsyncBaseTransport | None
             sprachen=e.texterkennung_sprachen,
             transport=transport,
         ),
+        Uebersetzen(
+            e.kizentrale_adresse,
+            e.kizentrale_schluessel.get_secret_value(),
+            zeitgrenze_s=e.uebersetzen_zeitgrenze_s,
+            pruefen_s=e.uebersetzen_pruefen_s,
+            transport=transport,
+        ),
+        BildnamenAnbindung(
+            e.kizentrale_adresse,
+            e.kizentrale_schluessel.get_secret_value(),
+            modelle=e.bildnamen_modelle,
+            zeitgrenze_s=e.bildnamen_zeitgrenze_s,
+            pruefen_s=e.bildnamen_pruefen_s,
+            hoechstens=int(e.bildnamen_hoechstens_mb * 1024 * 1024),
+            transport=transport,
+        ),
+        Vorlesen(
+            e.vertonung_adresse,
+            e.cloud_schluessel.get_secret_value(),
+            zeitgrenze_s=e.vorlesen_zeitgrenze_s,
+            pruefen_s=e.vorlesen_pruefen_s,
+            stimmen_s=e.vorlesen_stimmen_s,
+            transport=transport,
+        ),
+        Tonnotizen(
+            e.vertonung_adresse,
+            e.cloud_schluessel.get_secret_value(),
+            zeitgrenze_s=e.tonnotizen_zeitgrenze_s,
+            hochladen_s=e.tonnotizen_hochladen_s,
+            pruefen_s=e.vorlesen_pruefen_s,
+            hoechstens=int(e.tonnotizen_hoechstens_mb * 1024 * 1024),
+            transport=transport,
+        ),
         Schulferien(e.schulferien_adresse, abruf),
         Pinnwand(e.pinnwand_adresse, pruefen_s=e.pinnwand_pruefen_s, transport=transport),
+        BuecherFreunde(BuecherFreundeZugang.aus(e, transport)),
         *dienstkarten_aus(e, transport),
     ]
 
@@ -131,6 +175,7 @@ def dienstkarten_aus(e: Einstellungen, transport: httpx.AsyncBaseTransport | Non
         hoechstens=int(e.karten_bild_hoechstens_mb * 1024 * 1024),
         suche_hoechstens=int(e.karten_suchbild_hoechstens_mb * 1024 * 1024),
         suche_gleichzeitig=e.karten_suchbilder_gleichzeitig,
+        original_hoechstens=int(e.karten_original_hoechstens_mb * 1024 * 1024),
     )
     gemeinsam = {
         "zeitgrenze_s": e.karten_zeitgrenze_s,
@@ -142,5 +187,12 @@ def dienstkarten_aus(e: Einstellungen, transport: httpx.AsyncBaseTransport | Non
     return [
         Videoarchiv(e.videoarchiv_adresse, schluessel, **gemeinsam),
         CloudDateien(e.cloud_dateien, e.cloud_adresse, schluessel, **gemeinsam),
-        Bildarchiv(e.bildarchiv_adresse, schluessel, **gemeinsam),
+        Bildarchiv(
+            e.bildarchiv_adresse,
+            schluessel,
+            sammlung=e.bildarchiv_sammlung,
+            original_hoechstens=int(e.bildarchiv_original_hoechstens_mb * 1024 * 1024),
+            original_zeitgrenze_s=e.bildarchiv_original_zeitgrenze_s,
+            **gemeinsam,
+        ),
     ]

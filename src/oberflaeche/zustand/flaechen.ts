@@ -19,15 +19,20 @@ export function leisteMoeglich(): boolean {
   return !einzelModus();
 }
 
-/** Ganzseitige Ansicht ohne Reiter (Übersicht); die Seitenleiste klappt dort trotzdem aus. */
-export function ganzseitig(): boolean {
-  return sitzung.sonderansicht?.art === 'uebersicht';
+/** Gemaltes Bild: Die Malfläche nimmt den ganzen Platz und bringt ihre eigenen Leisten mit. */
+export function aufMalflaeche(): boolean {
+  return sitzung.sonderansicht?.art === 'malerei';
 }
 
-/** Auf der Schreibseite ist die feste Seitenleiste zu und öffnet nur für diese Sitzung, ohne die Einstellung. */
+/** Ganzseitige Ansicht ohne Reiter (Übersicht,, und Malfläche); die Seitenleiste klappt dort trotzdem aus. */
+export function ganzseitig(): boolean {
+  return sitzung.sonderansicht?.art === 'uebersicht' || aufMalflaeche();
+}
+
+/** Auf der Schreibseite und der Malfläche ist die feste Seitenleiste zu und öffnet nur für diese Sitzung, ohne die Einstellung. */
 function aufSchreibseite(): boolean {
   // In der Übersicht der Handschrift bleibt das Blatt im Hintergrund offen; dort gilt die Leiste wie überall.
-  return dokumente.zustand.aktuell?.art === 'handschrift' && !sitzung.sonderansicht;
+  return aufMalflaeche() || (dokumente.zustand.aktuell?.art === 'handschrift' && !sitzung.sonderansicht);
 }
 
 export function leisteSichtbar(): boolean {

@@ -37,6 +37,7 @@ interface EditorZustand {
   modus: EditorModus;
   tastatur: Tastaturart;
 }
+import { mitlesenSetzen, mitlesenZeigen, vorlesetext, type Mitlesestand, type Vorlesetext } from './erweiterungen/basis/mitlesen';
 import './inhalt.css';
 
 export const erstelleEditor: ErstelleEditor = (ziel, markdown, kontext, optionen = {}) => {
@@ -58,6 +59,8 @@ export const erstelleEditor: ErstelleEditor = (ziel, markdown, kontext, optionen
     editorProps: { attributes: () => ({ ...tastaturAttribute(zustand.tastatur), class: 'kt-inhalt', 'data-modus': zustand.modus }) },
   });
   const bruecke = markdownBruecke(tiptap, kern, { unterseiten: (original) => unterseitenNochAktuell(kontext, original) });
+  // Übersetzen der Markierung schreibt und liest Markdown mit derselben Brücke wie die Datei.
+  if (tiptap.storage.ktSprache) tiptap.storage.ktSprache.bruecke = bruecke;
   return new TiptapMarkdownCraft(tiptap, bruecke, markdown, zustand, kontext);
 };
 
@@ -108,6 +111,8 @@ class TiptapMarkdownCraft implements MarkdownCraftEditor {
       }
     });
     this.#inhaltSetzen(markdown);
+    // Blockmenü und Blockkommentare lesen das Markdown eines Blocks so, wie er in der Datei steht.
+    if (tiptap.storage.ktGriff) tiptap.storage.ktGriff.blockAlsMarkdown = (pos) => this.blockAlsMarkdown(pos);
     // Nach `zerstoeren` ist jede Methode ohne Wirkung; die Regel je Methode steht in `nach-abbau.ts`.
     nachAbbauOhneWirkung(this, () => this.#abgebaut || this.tiptap.isDestroyed);
   }
@@ -205,11 +210,28 @@ class TiptapMarkdownCraft implements MarkdownCraftEditor {
   }
 
   gliederung() {
-    return ueberschriftenListe(this.tiptap.state.doc);
+    return [...ueberschriftenListe(this.tiptap.state.doc)];
   }
 
   springeZu(anker: string): void {
     springeZuAnker(this.tiptap, anker);
+  }
+
+  inhaltErsetzen(markdown: string): void {
+    const { state } = this.tiptap;
+    // Ein Schritt im Verlauf; der Vorspann hängt am Wurzelknoten und bleibt.
+    const neu = this.bruecke.lesen(markdown);
+    this.tiptap.view.dispatch(state.tr.replaceWith(0, state.doc.content.size, neu.content).scrollIntoView());
+  }
+
+  vorlesetext(von?: number, bis?: number): Vorlesetext {
+    const doc = this.tiptap.state.doc;
+    return vorlesetext(doc, von ?? 0, bis ?? doc.content.size);
+  }
+
+  mitlesen(stand: Mitlesestand | null, zeigen: boolean): void {
+    mitlesenSetzen(this.tiptap, stand);
+    if (stand && zeigen) requestAnimationFrame(() => mitlesenZeigen(this.tiptap));
   }
 
   /** Markdown des Blocks der obersten Ebene, in dem `pos` liegt (unverändert wie in der Datei). */
@@ -244,7 +266,7 @@ class TiptapMarkdownCraft implements MarkdownCraftEditor {
 
   kommentareSetzen(faeden: readonly KommentarFaden[]): void {
     this.kommentarFaeden = faeden;
-    kommentareSetzen(this.tiptap.view, faeden);
+    kommentareSetzen(this.tiptap, faeden);
   }
 
   kommentarStellen(): KommentarFund[] {
@@ -252,7 +274,7 @@ class TiptapMarkdownCraft implements MarkdownCraftEditor {
   }
 
   kommentarAnker(): Map<string, KommentarAnker> {
-    return kommentarAnker(this.tiptap.state);
+    return kommentarAnker(this.tiptap);
   }
 
   kommentarZeigen(id: string | null, springen = false): void {
@@ -334,7 +356,7 @@ class TiptapMarkdownCraft implements MarkdownCraftEditor {
     this.einfuegeEnde = null;
     this.gespeichert = { doc: neu.doc, text: this.markdown() };
     // Der neue Zustand beginnt ohne Stellen: Die Fäden suchen ihre Stelle im neuen Text.
-    if (this.kommentarFaeden?.length) kommentareSetzen(this.tiptap.view, this.kommentarFaeden, true);
+    if (this.kommentarFaeden?.length) kommentareSetzen(this.tiptap, this.kommentarFaeden, true);
   }
 
   #plan(): Schreibplan {

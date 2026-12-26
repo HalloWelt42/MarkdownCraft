@@ -149,3 +149,50 @@ def test_mcp_kommentar_anlegen_und_lesen(dienst: httpx.Client) -> None:
     assert [f["zitat"] for f in gelesen["faeden"]] == ["Verteidigung"]  # type: ignore[index]
     fehler = werkzeug("kommentar_bearbeiten", {"bereich": bid, "pfad": "Regeln.md", "kommentar": "k-gibt-es-nicht", "text": "x"})
     assert fehler["fehler"] == "nicht_gefunden"
+
+
+# ---- Blöcke und ganze Seite ----
+
+BLOCKSEITE = "# Ablauf\n\nText.\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n$$a^2$$\n\n```mermaid\nflowchart TD\n  X --> Y\n```\n"
+
+
+def test_seite_lesen_nennt_bloecke_und_kommentar_haengt_am_block(dienst: httpx.Client) -> None:
+    bid = _bereich(dienst, "nas", "Spiel", {"Ablauf.md": BLOCKSEITE})
+    kopf = _schluessel(dienst, ["lesen", "kommentieren"], name="Helfer GameCraft")
+    seite = dienst.get(f"/programme/bereiche/{bid}/seite", params={"pfad": "Ablauf.md"}, headers=kopf).json()
+    assert [(b["art"], b["nr"]) for b in seite["bloecke"]] == [("diagramm", 1), ("formel", 1), ("diagramm", 2)]
+    assert seite["bloecke"][2]["auszug"] == "flowchart TD X --> Y"
+
+    weg = f"/programme/bereiche/{bid}/kommentare"
+    neu = dienst.post(weg, params={"pfad": "Ablauf.md"}, json={"block": {"art": "diagramm", "nr": 2}, "text": "Pfeil fehlt"}, headers=kopf)
+    assert neu.status_code == 201, neu.text
+    zur_seite = dienst.post(weg, params={"pfad": "Ablauf.md"}, json={"seite": True, "text": "Gliederung?"}, headers=kopf)
+    assert zur_seite.status_code == 201, zur_seite.text
+
+    faeden_ = dienst.get(weg, params={"pfad": "Ablauf.md"}, headers=kopf).json()["faeden"]
+    assert faeden_[0]["block"] == {"art": "diagramm", "nr": 2, "auszug": "flowchart TD X --> Y"} and "zitat" not in faeden_[0]
+    assert faeden_[1]["seite"] is True and "block" not in faeden_[1]
+
+    gelesen = zeilen_lesen(_datei_von(dienst, bid, ".klartext/kommentare/Ablauf.md.json"))
+    assert gelesen is not None
+    werte = [w for _, w, _ in gelesen.kommentare]
+    assert werte[0]["anker"]["block"]["art"] == "diagramm" and len(werte[0]["anker"]["block"]["abdruck"]) == 8
+    assert werte[1]["anker"] == {"seite": True}
+
+
+def test_block_muss_es_geben_und_genau_eine_stelle(dienst: httpx.Client) -> None:
+    bid = _bereich(dienst, "nas", "Spiel", {"Ablauf.md": BLOCKSEITE})
+    kopf = _schluessel(dienst, ["lesen", "kommentieren"], name="Helfer")
+    weg = f"/programme/bereiche/{bid}/kommentare"
+    fehlt = dienst.post(weg, params={"pfad": "Ablauf.md"}, json={"block": {"art": "diagramm", "nr": 3}, "text": "x"}, headers=kopf)
+    assert fehlt.status_code == 404 and "2 Blöcke der Art diagramm" in fehlt.json()["meldung"]
+    beides = dienst.post(weg, params={"pfad": "Ablauf.md"}, json={"zitat": "Text", "seite": True, "text": "x"}, headers=kopf)
+    assert beides.status_code == 400 and "genau eins" in beides.json()["meldung"]
+    nichts = dienst.post(weg, params={"pfad": "Ablauf.md"}, json={"text": "x"}, headers=kopf)
+    assert nichts.status_code == 400
+
+
+def _datei_von(d: httpx.Client, bid: str, pfad: str) -> str:
+    antwort = d.get(f"/bereiche/{bid}/datei", params={"pfad": pfad})
+    assert antwort.status_code == 200, antwort.text
+    return antwort.text

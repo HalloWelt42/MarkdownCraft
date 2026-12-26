@@ -18,7 +18,8 @@ In der Ansicht Quelltext steht dieser Satz mit **zwei Sternen** um das fette Wor
 
 - In der Ansicht Lesen kannst du nichts aus Versehen ändern. Ein Klick auf einen Link öffnet ihn sofort.
 - Der Quelltext zeigt das Markdown mit dem Vorspann. Was du dort änderst, übernimmt MarkdownCraft, wenn du zurück zu Bearbeiten wechselst.
-- Sehr große Dateien öffnen gleich im Quelltext, damit nichts hängt.
+- Große Dateien öffnen gleich im Quelltext, damit nichts hängt.
+- Von sehr großen Dateien, etwa Protokollen mit Hunderten MB, lädt MarkdownCraft nur das Stück, das du gerade liest. Mit dem Regler oben springst du an jede Stelle. Willst du etwas ändern, tippst du oben rechts auf "Ganz laden". In der Suche stehen Dateien über 5 MB nur mit ihrem Titel.
 - Mit welcher Ansicht Seiten öffnen, stellst du in den Einstellungen im Tab "Editor" unter "Ansicht beim Öffnen" ein.
 
 ## Darstellung
@@ -139,7 +140,7 @@ Wähl im Seitenmenü (drei Punkte oben rechts) unter "Breite" den Eintrag "Angep
 ## Seitenleiste
 <!-- deckt: befehl:ansicht.leiste -->
 
-In der Seitenleiste links stehen Suche, Begriffe, Handschrift, Neue Seite, Favoriten und der Seitenbaum, unten Darstellung, Einstellungen und Hilfe. Wenn du nur schreiben willst, blendest du sie aus.
+In der Seitenleiste links stehen Suche, Begriffe, Handschrift, Favoriten und der Seitenbaum, unten Darstellung, Einstellungen und Hilfe. Wenn du nur schreiben willst, blendest du sie aus.
 
 Drück `Mod+Shift+B` oder klick auf das Symbol oben links in der Leiste beziehungsweise im Kopf der Seite. In den Befehlen heißt der Eintrag "Seitenleiste ein/aus".
 

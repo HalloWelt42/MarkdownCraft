@@ -14,7 +14,7 @@
 import { ZEICHNUNG_ORDNER } from '../integration/zeichnung/ort';
 import { ZEICHNUNG_KERN } from '../integration/zeichnung/vorrat-kern';
 import { SCHRIFT_ORDNER } from '../integration/skizze/schriftpfad';
-import { BILDER_WURZEL } from '../oberflaeche/hilfe/bilder';
+import { BILDER_WURZEL, MALBUCH_BILDER } from '../oberflaeche/hilfe/bilder';
 
 export type PaketArt = 'pflicht' | 'nachgeladen' | 'laufzeit';
 
@@ -93,6 +93,8 @@ export const PAKETE: readonly PaketRegel[] = [
     ohne: [/\.woff$/, /\.ttf$/, /^assets\/pruefstand[-.]/, /^assets\/manifest-/, /\.map$/],
   },
   { name: 'hilfe', art: 'pflicht', muster: [new RegExp(`^${hilfe}/`)] },
+  // Hunderte Bilder: jedes kommt dazu, sobald sein Kapitel offen war. Die Texte gehören zur Hülle.
+  { name: 'malbuch', art: 'laufzeit', muster: [new RegExp(`^${MALBUCH_BILDER}/`)] },
   { name: 'skizze-cjk', art: 'laufzeit', muster: [new RegExp(`^${SCHRIFT_ORDNER}/fonts/Xiaolai/`)] },
   { name: 'skizze', art: 'pflicht', muster: [new RegExp(`^${SCHRIFT_ORDNER}/`)] },
   { name: 'zeichnung', art: 'pflicht', muster: genau(ZEICHNUNG_KERN, ZEICHNUNG_ORDNER) },
@@ -182,6 +184,8 @@ export const ZWISCHENSPEICHER = {
   laufzeit: 'klartext-laufzeit',
   /** Bilder und andere Dateien der zentralen Bereiche, nach dem ersten Ansehen. */
   spiegel: 'klartext-spiegel',
+  /** Buchseiten aus BücherFreunde, die schon einmal zu sehen waren; der Worker fasst sie nicht an. */
+  buchseiten: 'markdowncraft-buchseiten',
   /** Merkzettel des Workers (aktive und vorige Fassung, Grenzen). */
   meta: 'klartext-meta',
 } as const;

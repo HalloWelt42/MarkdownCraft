@@ -1,4 +1,7 @@
-<!-- Ein Begriff in der Liste: Name, Ziel, Varianten, Beschreibung, Verwendungen (aufklappbar) und Aktionen. -->
+<!--
+  Ein Begriff in der Liste: Name, Ziel, Varianten, Beschreibung, gleichnamige Begriffe anderer Mappen,
+  Verwendungen (aufklappbar) und Aktionen.
+-->
 <script lang="ts">
   import MenueEintrag from '../../editor/menues/MenueEintrag.svelte';
   import type { Begriff } from '../../kern/vertrag';
@@ -6,18 +9,22 @@
   import { weiterleitungsZiel, zielArt } from '../logik/begriffe';
   import Schwebend from '../bausteine/Schwebend.svelte';
   import * as aktion from '../dienste/aktionen';
-  import { begriffeDienst, begriffeStand, zielAufloesen } from '../dienste/begriffe.svelte';
+  import { begriffeDienst, begriffeStand } from '../dienste/begriffe.svelte';
 
   interface Props {
     begriff: Begriff;
     schreibbar: boolean;
     /** Es gibt weitere Begriffe (sonst hat Zusammenlegen kein Ziel). */
     zusammenlegbar: boolean;
-    onaendern: (modus: 'umbenennen' | 'umlenken' | 'zusammenlegen') => void;
+    /** Es gibt Mappen im Bereich (sonst hat "Andere Mappe" kein Ziel). */
+    mitMappen: boolean;
+    /** Mappen mit einem gleichnamigen Begriff, zum Anzeigen; leer: keine. */
+    auchIn: string;
+    onaendern: (modus: 'umbenennen' | 'umlenken' | 'zusammenlegen' | 'mappe') => void;
     onentfernen: () => void;
   }
 
-  let { begriff, schreibbar, zusammenlegbar, onaendern, onentfernen }: Props = $props();
+  let { begriff, schreibbar, zusammenlegbar, mitMappen, auchIn, onaendern, onentfernen }: Props = $props();
 
   let offen = $state(false);
   let menueOffen = $state(false);
@@ -26,11 +33,12 @@
   const art = $derived(zielArt(begriff.ziel));
   const aufgeloest = $derived.by(() => {
     void begriffeStand.n;
-    return zielAufloesen(begriff.name);
+    // Von der Mappe des Begriffs aus: Weiterleitungen finden dort ihre Begriffe.
+    return begriffeDienst.begriffZiel(begriff);
   });
   const stellen = $derived.by(() => {
     void begriffeStand.n;
-    return begriffeDienst.verwendungen(begriff.name);
+    return begriffeDienst.verwendungen(begriff);
   });
   const anzahl = $derived(stellen.reduce((n, s) => n + s.anzahl, 0));
   const zielText = $derived(art === 'weiterleitung' ? T.begriffe.zielWeiterleitung(weiterleitungsZiel(begriff.ziel)) : begriff.ziel);
@@ -60,7 +68,7 @@
       </button>
     {/if}
   </div>
-  {#if begriff.varianten.length > 0 || begriff.beschreibung}
+  {#if begriff.varianten.length > 0 || begriff.beschreibung || auchIn}
     <div class="mehr">
       {#if begriff.varianten.length > 0}
         <span class="varianten" aria-label={T.begriffe.varianten}>
@@ -68,6 +76,7 @@
         </span>
       {/if}
       {#if begriff.beschreibung}<span class="beschreibung">{begriff.beschreibung}</span>{/if}
+      {#if auchIn}<span class="auchin"><i class="fa-regular fa-clone" aria-hidden="true"></i>{T.begriffe.auchIn(auchIn)}</span>{/if}
     </div>
   {/if}
   {#if offen && stellen.length > 0}
@@ -90,6 +99,9 @@
     <MenueEintrag symbol="fa-solid fa-share" titel={T.begriffe.umlenken} role="menuitem" onclick={() => tun(() => onaendern('umlenken'))} />
     {#if zusammenlegbar}
       <MenueEintrag symbol="fa-solid fa-code-merge" titel={T.begriffe.zusammenlegen} role="menuitem" onclick={() => tun(() => onaendern('zusammenlegen'))} />
+    {/if}
+    {#if mitMappen}
+      <MenueEintrag symbol="fa-regular fa-folder-open" titel={T.begriffe.andereMappe} role="menuitem" onclick={() => tun(() => onaendern('mappe'))} />
     {/if}
     <hr class="kt-trenner" />
     <MenueEintrag klasse="gefahr" symbol="fa-regular fa-trash-can" titel={T.begriffe.entfernen} role="menuitem" onclick={() => tun(onentfernen)} />
@@ -145,6 +157,7 @@
   .varianten { display: inline-flex; flex-wrap: wrap; gap: var(--kt-abstand-1); }
   .variante { padding: 0 var(--kt-abstand-2); border-radius: 4px; background: var(--kt-flaeche-leiste); color: var(--kt-text-leiste); }
   .beschreibung { color: var(--kt-text-gedimmt); }
+  .auchin { display: inline-flex; align-items: baseline; gap: var(--kt-abstand-2); color: var(--kt-text-gedimmt); }
   .stellen { list-style: none; margin: var(--kt-abstand-2) 0 0; padding: 0; }
   .stellen button {
     display: flex;

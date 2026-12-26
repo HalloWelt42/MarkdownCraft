@@ -51,6 +51,16 @@ export type StickerKennung = (typeof STICKER)[number][0];
 export const UMSCHLAG_FARBEN = ['nacht', 'gruen', 'rot', 'braun', 'blau', 'lila', 'tuerkis', 'grau'] as const;
 export type UmschlagFarbe = (typeof UMSCHLAG_FARBEN)[number];
 
+/**
+ * Bereich, in dem Mitschrift und Mappe eines Eintrags liegen: Der Kalender ist für alle Bereiche derselbe,
+ * Mitschriften und Mappen liegen in dem Bereich, aus dem man in den Kalender kam. Ohne Angabe im Bereich des Kalenders.
+ */
+export interface EintragOrt {
+  bereich: string;
+  /** Name zum Zeigen, falls der Bereich gerade nicht offen ist. */
+  name: string;
+}
+
 export interface Eintrag {
   art: EintragArt;
   /** Erster Tag (bei Wiederholungen: der erste Termin). */
@@ -73,6 +83,8 @@ export interface Eintrag {
   mappe?: string;
   /** Woher der Eintrag kam: Schulferien eingetragen, aus dem Vorjahr übernommen. */
   herkunft?: 'ferien' | 'vorjahr';
+  /** Wo Mitschrift und Mappe liegen; ohne Angabe im Bereich des Kalenders. */
+  ort?: EintragOrt;
   /** Zuletzt geändert (Millisekunden), zum Zusammenführen und Sortieren. */
   geaendert: number;
 }
@@ -228,6 +240,10 @@ export function eintragLesen(w: unknown): Eintrag | null {
   if (typeof g.mitschrift === 'string' && g.mitschrift.trim()) e.mitschrift = g.mitschrift.trim();
   if (typeof g.mappe === 'string' && g.mappe.trim()) e.mappe = g.mappe.trim();
   if (g.herkunft === 'ferien' || g.herkunft === 'vorjahr') e.herkunft = g.herkunft;
+  const o = g.ort as Record<string, unknown> | undefined;
+  if ((e.mitschrift || e.mappe) && o && typeof o === 'object' && typeof o.bereich === 'string' && o.bereich.trim()) {
+    e.ort = { bereich: o.bereich.trim(), name: text(o.name, 200) };
+  }
   if (e.art === 'sticker' && !e.sticker) return null;
   return e;
 }
@@ -313,6 +329,7 @@ export function folgejahr(k: KalenderAngaben, jetzt: number): KalenderAngaben {
     delete neu.bis;
     delete neu.mitschrift;
     delete neu.mappe;
+    delete neu.ort;
     eintraege[neueEintragsKennung()] = neu;
   }
   return { ...k, jahr, eintraege, fremd: { ...k.fremd } };

@@ -96,7 +96,8 @@ def baue_baum(
         verbraucht: set[str] = set()
         knoten: list[Knoten] = []
         for unter in (e for e in kinder if e.art == "ordner"):
-            if ist_anhang_ordner(unter.name, anhang_regel, staemme):
+            # Eine Seite gleichen Namens macht den Ordner zu ihrem Ordner für Unterseiten, nicht zum Anhangordner.
+            if unter.name.lower() not in nach_stamm and ist_anhang_ordner(unter.name, anhang_regel, staemme):
                 continue
             seite = nach_stamm.get(unter.name.lower())
             if seite:
@@ -135,3 +136,28 @@ def _sortieren(knoten: list[Knoten], gewuenscht: list[str] | None) -> list[Knote
         return rang.get(_knoten_name(k).lower(), float("inf")), natuerlich(k.titel), natuerlich(_knoten_name(k))
 
     return sorted(knoten, key=schluessel)
+
+
+def reihenfolge_umziehen(rf: Reihenfolge, umzug: Callable[[str], str | None]) -> Reihenfolge:
+    """Reihenfolge nach einem Umzug wie `reihenfolgeUmziehen` der App: Namen ziehen mit ihrem Ordner um, ein Name,
+    der in einen anderen Ordner gewandert ist, fällt hier weg (dort ordnet der Aufrufer ein)."""
+    neu: Reihenfolge = {}
+    for ordner, namen in rf.items():
+        ziel_ordner = "" if ordner == "" else (umzug(ordner) or ordner)
+        liste: list[str] = []
+        for name in namen:
+            ziel = umzug(f"{ordner}/{name}" if ordner else name)
+            if ziel and eltern_pfad(ziel) != ziel_ordner:
+                continue
+            liste.append(datei_name(ziel) if ziel else name)
+        vorhanden = neu.get(ziel_ordner, [])
+        neu[ziel_ordner] = [*vorhanden, *(n for n in liste if n not in vorhanden)]
+    return neu
+
+
+def reihenfolge_text(rf: Reihenfolge) -> str:
+    """Inhalt von `.klartext/reihenfolge.json` wie `reihenfolgeText` der App."""
+    import json
+
+    sortiert = dict(sorted(((k, v) for k, v in rf.items() if v), key=lambda e: natuerlich(e[0])))
+    return json.dumps(sortiert, ensure_ascii=False, indent=2) + "\n"

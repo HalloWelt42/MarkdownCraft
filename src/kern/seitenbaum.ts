@@ -15,7 +15,7 @@
  */
 import type { Eintrag, RelPfad } from '../ablage/schnittstelle';
 import type { Knoten } from './vertrag';
-import { dateiName, elternPfad, HEFT_DATEI, KALENDER_DATEI, MAPPE_DATEI, istHandschrift, istMarkdown, istOrdnerSeitenName, istSeitenDatei, natuerlich, ohneEndung, verbinden } from './pfade';
+import { dateiName, elternPfad, HEFT_DATEI, KALENDER_DATEI, MALEREI_DATEI, MAPPE_DATEI, istHandschrift, istMarkdown, istOrdnerSeitenName, istSeitenDatei, natuerlich, ohneEndung, verbinden } from './pfade';
 import { jsonObjekt, namenAus, reiheZusammenfuehren } from './reihen';
 import {
   eigenschaftAenderbar, eigenschaftEntfernen, eigenschaftSetzen, feldSperre, feldZeileVorhanden, seitenFelderLesen, SYMBOL_SCHLUESSEL,
@@ -117,6 +117,25 @@ export function knotenName(k: Knoten): string {
   return dateiName(k.ordner ?? k.id);
 }
 
+/**
+ * Seitenbaum ohne Notizkalender: Kalender erscheinen nur in der Übersicht, nie unter "Seiten". Unveränderte
+ * Zweige bleiben dieselben Objekte.
+ */
+export function ohneKalender(knoten: readonly Knoten[]): Knoten[] {
+  let geaendert = false;
+  const aus: Knoten[] = [];
+  for (const k of knoten) {
+    if (k.kalender) {
+      geaendert = true;
+      continue;
+    }
+    const kinder = k.kinder.length ? ohneKalender(k.kinder) : k.kinder;
+    if (kinder !== k.kinder) geaendert = true;
+    aus.push(kinder === k.kinder ? k : { ...k, kinder });
+  }
+  return geaendert ? aus : (knoten as Knoten[]);
+}
+
 /** Handschrift-Notiz: eine Seite eigener Art ohne Unterseiten. */
 export function istHandschriftKnoten(k: Pick<Knoten, 'datei'>): boolean {
   return !!k.datei && istHandschrift(k.datei);
@@ -160,7 +179,9 @@ function ebene(ordner: RelPfad, gruppen: Map<RelPfad, Eintrag[]>, o: BaumOptione
   const knoten: Knoten[] = [];
 
   for (const unter of kinder.filter((e) => e.art === 'ordner')) {
-    const anhang = istAnhangOrdner(unter.name, o.anhangOrdner, staemme);
+    // Gibt es eine Seite gleichen Namens ("Assets.md" neben "Assets/"), ist der Ordner ihr Ordner für Unterseiten, kein
+    // Anhangordner: Sonst verschwänden ihre Unterseiten aus dem Baum.
+    const anhang = !nachStamm.has(unter.name.toLowerCase()) && istAnhangOrdner(unter.name, o.anhangOrdner, staemme);
     if (anhang && !o.alleDateien) continue;
     const seite = anhang ? undefined : nachStamm.get(unter.name.toLowerCase());
     if (seite) {
@@ -194,8 +215,8 @@ function dateiKnoten(e: Eintrag): Knoten {
 }
 
 /** Ein Ordner ohne eigene Seite mit `heft.json` darin ist ein Heft der Handschrift (FORMAT.md). */
-/** Was ein Ordner ist, an seiner Angabendatei: Heft (mit Symbol), Scanmappe oder Notizkalender. */
-function ordnerArt(inhalt: Eintrag[], o: BaumOptionen): Pick<Knoten, 'heft' | 'symbol' | 'mappe' | 'kalender'> {
+/** Was ein Ordner ist, an seiner Angabendatei: Heft (mit Symbol), Scanmappe, Notizkalender oder gemaltes Bild. */
+function ordnerArt(inhalt: Eintrag[], o: BaumOptionen): Pick<Knoten, 'heft' | 'symbol' | 'mappe' | 'kalender' | 'malerei'> {
   const heftDatei = heftDateiIn(inhalt);
   if (heftDatei) {
     const symbol = o.meta(heftDatei.pfad)?.symbol;
@@ -203,6 +224,7 @@ function ordnerArt(inhalt: Eintrag[], o: BaumOptionen): Pick<Knoten, 'heft' | 's
   }
   if (mappeDateiIn(inhalt)) return { mappe: true };
   if (kalenderDateiIn(inhalt)) return { kalender: true };
+  if (inhalt.some((e) => e.art === 'datei' && e.name.toLowerCase() === MALEREI_DATEI)) return { malerei: true };
   return {};
 }
 

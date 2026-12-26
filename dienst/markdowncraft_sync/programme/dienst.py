@@ -2,7 +2,9 @@
 
 Jeder Vorgang prüft zuerst das Recht des Schlüssels und die Grenze seiner Bereiche, dann den Pfad, und trägt sich ins
 Protokoll ein (ohne Inhalte). Rechte: `lesen` (Seitenbaum, Seite, Begriffe, Kommentare), `suchen` (Volltext), `schreiben`
-(Seite schreiben und anlegen), `kommentieren` (Kommentare anlegen, beantworten, eigene bearbeiten, Fäden erledigen;, `kommentare.py`). Als Autor eines Kommentars steht der Name des Schlüssels. Die Liste der Bereiche sieht jeder Schlüssel, aber nur die Bereiche, für die er gilt.
+(Seite schreiben und anlegen, Seite in den Papierkorb), `kommentieren` (Kommentare anlegen, beantworten, eigene
+bearbeiten, Fäden erledigen;, `kommentare.py`), `anhaenge` (Anhänge ablegen und in den Papierkorb legen,
+`anhaenge.py`; lesen darf jeder Schlüssel mit `lesen`). Als Autor eines Kommentars steht der Name des Schlüssels. Die Liste der Bereiche sieht jeder Schlüssel, aber nur die Bereiche, für die er gilt.
 
 Seiten sind Textseiten (`.md`, `.markdown`, `.txt`) außerhalb von Punktordnern wie `.klartext/`, wie in der Suche der
 App (auch in Anhangordnern, die nur der Seitenbaum ausblendet). Geschrieben wird nur auf die gelesene Fassung, ohne
@@ -22,15 +24,19 @@ from ..einstellungen import Einstellungen
 from ..fehler import MarkdownCraftFehler
 from ..geraet import geraet_sauber
 from ..pfade import pruefe_pfad
+from ..seiten.adresse import seiten_adresse
 from ..seiten.baum import Knoten
-from ..seiten.begriffe import begriffe_lesen
+from ..seiten.begriffe import Begriff, begriff_links, begriffe_fuer, begriffe_lesen
+from ..seiten.bloecke import bloecke as seiten_bloecke
 from ..seiten.katalog import Kataloge
 from ..seiten.pfade import BEGRIFFE_DATEI, TEXT_SEITEN_ENDUNGEN, datei_name, ist_text_seite, ist_verborgen
 from ..seiten.text import datei_analysieren, seiten_titel
 from ..zugang.protokoll import Zugriff, Zugriffsprotokoll
 from ..zugang.schluessel import Recht, Schluessel
 from . import kommentare as km
+from .anhaenge import anhang_art, anhangpfad
 from .kommentare import KommentarGeschrieben, Kommentare
+from .umbau import UmbauErgebnis, Umbauer
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +62,23 @@ class SeitenKnoten(BaseModel):
     kinder: list[SeitenKnoten] = Field(default_factory=list)
 
 
+class Abschnitt(BaseModel):
+    titel: str
+    ebene: int
+    anker: str
+    """Wie die App ihn vergibt (Doppelte mit `-1`, `-2`)."""
+    adresse: str
+    """Adresse des Abschnitts in der App, für Links in Kommentaren und auf Karten."""
+
+
+class BegriffLinkAntwort(BaseModel):
+    ziel: str
+    """So, wie es im Link steht."""
+    begriff: str
+    mappe: str = ""
+    """Mappe des Begriffs; leer heißt ganzer Bereich."""
+
+
 class Seite(BaseModel):
     bereich: str
     pfad: str
@@ -63,6 +86,27 @@ class Seite(BaseModel):
     fassung: str
     """Mitgeben beim Schreiben; hat sich die Seite inzwischen geändert, wird nichts geschrieben (409)."""
     text: str
+    adresse: str
+    """Adresse der Seite in der App; ohne eingestellte Adresse der App nur der Pfad ab `/`."""
+    abschnitte: list[Abschnitt] = Field(default_factory=list)
+    bloecke: list[km.BlockStelle] = Field(default_factory=list)
+    """Blöcke ohne eigenen Fließtext (Diagramm, Formel, Bild und so weiter), an die ein Kommentar gehen kann."""
+    begriff_links: list[BegriffLinkAntwort] = Field(default_factory=list)
+    """Wiki-Links, deren Ziel ein Begriff ist, mit dem Begriff, der auf dieser Seite gilt, und seiner Mappe."""
+
+
+class Anhang(BaseModel):
+    bereich: str
+    pfad: str
+    art: str
+    fassung: str
+    daten: bytes
+
+
+class Entfernt(BaseModel):
+    bereich: str
+    pfad: str
+    """Liegt jetzt im Papierkorb des Speichers; die App holt ihn von dort zurück."""
 
 
 class Geschrieben(BaseModel):
@@ -91,18 +135,29 @@ class BegriffAntwort(BaseModel):
     ziel: str = ""
     varianten: list[str] = Field(default_factory=list)
     beschreibung: str = ""
+    mappe: str = ""
+    """Ordner, in dem der Begriff gilt; leer heißt ganzer Bereich."""
 
 
 # ---- Vorgänge ----
 
 
-_RECHT_TEXT: dict[Recht, str] = {"lesen": "Lesen", "suchen": "Suchen", "schreiben": "Schreiben", "kommentieren": "Kommentieren"}
+_RECHT_TEXT: dict[Recht, str] = {
+    "lesen": "Lesen", "suchen": "Suchen", "schreiben": "Schreiben", "kommentieren": "Kommentieren", "anhaenge": "Anhänge"
+}
 
 
 def _knoten(k: Knoten) -> SeitenKnoten:
     return SeitenKnoten(
         titel=k.titel, art=k.art, datei=k.datei, ordner=k.ordner, symbol=k.symbol, kinder=[_knoten(c) for c in k.kinder]
     )
+
+
+def _nicht_verborgen(pfad: str) -> None:
+    if ist_verborgen(pfad):
+        raise MarkdownCraftFehler(
+            "keine_berechtigung", f"'{pfad}' liegt in einem Punktordner wie .klartext, dort liegen keine Seiten. Es hat sich nichts geändert.", pfad
+        )
 
 
 def seitenpfad(pfad: str) -> str:
@@ -130,7 +185,11 @@ class Programmzugriff:
         self._v = verwaltung
         self._protokoll = protokoll
         self._kataloge = Kataloge(e.anhang_ordner)
+        self._anhang_regel = e.anhang_ordner
+        self._umbauer = Umbauer(e.anhang_ordner)
+        self._basis = e.oberflaeche_adresse
         self.treffer_hoechstens = e.zugang_treffer_hoechstens
+        self.anhang_hoechstens = e.zugang_anhang_hoechstens
 
     @contextmanager
     def _vorgang(
@@ -185,21 +244,40 @@ class Programmzugriff:
             seitenpfad(pfad)
             gelesen = await b.lesen(pfad)
             text = gelesen.daten.decode("utf-8", errors="replace")
-            titel = seiten_titel(pfad, datei_analysieren(pfad, text))
-            return Seite(bereich=b.id, pfad=pfad, titel=titel, fassung=gelesen.fassung, text=text)
+            analyse = datei_analysieren(pfad, text)
+            abschnitte = [
+                Abschnitt(titel=u.text, ebene=u.ebene, anker=u.anker, adresse=seiten_adresse(b.id, pfad, u.anker, self._basis))
+                for u in analyse.ueberschriften
+            ]
+            links = begriff_links(text, pfad, await self._begriffe_von(b)) if pfad.lower().endswith((".md", ".markdown")) else []
+            return Seite(
+                bereich=b.id, pfad=pfad, titel=seiten_titel(pfad, analyse), fassung=gelesen.fassung, text=text,
+                adresse=seiten_adresse(b.id, pfad, None, self._basis), abschnitte=abschnitte,
+                bloecke=[km.BlockStelle(art=x.art, nr=x.nr, auszug=x.auszug) for x in seiten_bloecke(text)],
+                begriff_links=[BegriffLinkAntwort(ziel=x.ziel, begriff=x.begriff, mappe=x.mappe) for x in links],
+            )
 
-    async def begriffe(self, s: Schluessel, bereich_id: str) -> list[BegriffAntwort]:
-        with self._vorgang(s, "begriffe", bereich_id):
+    async def begriffe(self, s: Schluessel, bereich_id: str, pfad: str | None = None) -> list[BegriffAntwort]:
+        """Alle Begriffe des Bereichs; mit `pfad` nur die, die auf dieser Seite gelten, in der Reihenfolge der Suche
+        (innerste Mappe zuerst, zuletzt der ganze Bereich)."""
+        with self._vorgang(s, "begriffe", bereich_id, pfad):
             self._recht(s, "lesen")
             b = await self._bereich(s, bereich_id)
-            try:
-                gelesen = await b.lesen(BEGRIFFE_DATEI)
-            except MarkdownCraftFehler as fehler:
-                if fehler.art == "nicht_gefunden":
-                    return []
-                raise
-            text = gelesen.daten.decode("utf-8", errors="replace")
-            return [BegriffAntwort(**vars(x)) for x in begriffe_lesen(text)]
+            if pfad is not None:
+                seitenpfad(pfad)
+            liste = await self._begriffe_von(b)
+            if pfad is not None:
+                liste = begriffe_fuer(liste, pfad)
+            return [BegriffAntwort(**vars(x)) for x in liste]
+
+    async def _begriffe_von(self, b: Bereich) -> list[Begriff]:
+        try:
+            gelesen = await b.lesen(BEGRIFFE_DATEI)
+        except MarkdownCraftFehler as fehler:
+            if fehler.art == "nicht_gefunden":
+                return []
+            raise
+        return begriffe_lesen(gelesen.daten.decode("utf-8", errors="replace"))
 
     # ---- Suchen ----
 
@@ -248,6 +326,89 @@ class Programmzugriff:
             ergebnis = await b.schreibe_text_bedingt(pfad, text, None, geraet_sauber(s.name))
             return Geschrieben(bereich=b.id, pfad=pfad, fassung=ergebnis.fassung)
 
+    # ---- Umbenennen und Verschieben ----
+
+    async def seite_umbenennen(self, s: Schluessel, bereich_id: str, pfad: str, titel: str, vorschau: bool) -> UmbauErgebnis:
+        """Wie Umbenennen in der App: Datei, Unterseiten und Anhänge ziehen um, Links mit Pfad werden angepasst, der
+        Titel im Vorspann gesetzt, Wiki-Links auf den alten Titel führt eine Weiterleitung weiter. `vorschau`: nur die
+        Folgen, nichts ändert sich."""
+        with self._vorgang(s, "seite_umbenennen", bereich_id, pfad):
+            self._recht(s, "schreiben")
+            b = await self._bereich(s, bereich_id)
+            pruefe_pfad(pfad)
+            _nicht_verborgen(pfad)
+            return await self._umbauer.umbenennen(b, self._kataloge.von(b), pfad, titel, vorschau, geraet_sauber(s.name))
+
+    async def seite_verschieben(self, s: Schluessel, bereich_id: str, pfad: str, unter: str | None, vorschau: bool) -> UmbauErgebnis:
+        """Wie Verschieben in der App: unter die Seite `unter` (leer: oberste Ebene). `vorschau`: nur die Folgen."""
+        with self._vorgang(s, "seite_verschieben", bereich_id, pfad):
+            self._recht(s, "schreiben")
+            b = await self._bereich(s, bereich_id)
+            for p in (pfad, unter):
+                if p:
+                    pruefe_pfad(p)
+                    _nicht_verborgen(p)
+            return await self._umbauer.verschieben(b, self._kataloge.von(b), pfad, unter, vorschau, geraet_sauber(s.name))
+
+    # ---- Anhänge und Papierkorb ----
+
+    async def anhang_lesen(self, s: Schluessel, bereich_id: str, pfad: str) -> Anhang:
+        with self._vorgang(s, "anhang_lesen", bereich_id, pfad):
+            self._recht(s, "lesen")
+            b = await self._bereich(s, bereich_id)
+            anhangpfad(pfad, self._anhang_regel)
+            gelesen = await b.lesen(pfad)
+            art = anhang_art(datei_name(pfad)) or "application/octet-stream"
+            return Anhang(bereich=b.id, pfad=pfad, art=art, fassung=gelesen.fassung, daten=gelesen.daten)
+
+    async def anhang_ablegen(self, s: Schluessel, bereich_id: str, pfad: str, daten: bytes, fassung: str | None) -> Geschrieben:
+        """Ohne `fassung` nur anlegen (gibt es die Datei schon, 409 mit ihrer Fassung), sonst nur auf diese Fassung."""
+        with self._vorgang(s, "anhang_ablegen", bereich_id, pfad, erfolg=200 if fassung else 201):
+            self._recht(s, "anhaenge")
+            b = await self._bereich(s, bereich_id)
+            anhangpfad(pfad, self._anhang_regel)
+            self.anhang_groesse_pruefen(len(daten), pfad)
+            ergebnis = await b.schreibe_bedingt(pfad, daten, (fassung or "").strip() or None, geraet_sauber(s.name))
+            return Geschrieben(bereich=b.id, pfad=pfad, fassung=ergebnis.fassung)
+
+    async def anhang_vorab(self, s: Schluessel, bereich_id: str, pfad: str) -> None:
+        """Recht, Bereich und Pfad, bevor der Weg den Rumpf liest: Ein Schlüssel ohne Recht schickt keine 25 MB umsonst."""
+        self._recht(s, "anhaenge")
+        await self._bereich(s, bereich_id)
+        anhangpfad(pfad, self._anhang_regel)
+
+    def anhang_groesse_pruefen(self, groesse: int, pfad: str | None = None) -> None:
+        if groesse > self.anhang_hoechstens:
+            mb = self.anhang_hoechstens / (1024 * 1024)
+            raise MarkdownCraftFehler(
+                "zu_gross",
+                f"Der Anhang ist größer als {mb:g} MB. Es hat sich nichts geändert.",
+                pfad,
+                angaben={"grenze": self.anhang_hoechstens, "groesse": groesse},
+            )
+
+    async def in_papierkorb(self, s: Schluessel, bereich_id: str, pfad: str, fassung: str) -> Entfernt:
+        """Eine Seite (Recht `schreiben`) oder einen Anhang (Recht `anhaenge`) in den Papierkorb, nur in der gelesenen
+        Fassung. Eine Seite mit Unterseiten bleibt liegen: Die Unterseiten verlören sonst ihre Seite."""
+        with self._vorgang(s, "papierkorb", bereich_id, pfad):
+            ist_seite = ist_text_seite(datei_name(pfad))
+            self._recht(s, "schreiben" if ist_seite else "anhaenge")
+            b = await self._bereich(s, bereich_id)
+            seitenpfad(pfad) if ist_seite else anhangpfad(pfad, self._anhang_regel)
+            if not fassung.strip():
+                raise MarkdownCraftFehler("ungueltiger_name", "Gib die Version aus dem Lesen mit. Es hat sich nichts geändert.", pfad)
+            if ist_seite:
+                unter = f"{pfad.rsplit('.', 1)[0]}/"
+                if any(e.pfad.startswith(unter) for e in await b.baum()):
+                    raise MarkdownCraftFehler(
+                        "konflikt",
+                        f"'{pfad}' hat Unterseiten. Leg zuerst sie in den Papierkorb oder verschieb sie mit seite_verschieben. "
+                        "Es hat sich nichts geändert.",
+                        pfad,
+                    )
+            await b.in_papierkorb(pfad, geraet_sauber(s.name), erwartet={pfad: fassung.strip()})
+            return Entfernt(bereich=b.id, pfad=pfad)
+
     # ---- Kommentare ----
 
     KOMMENTAR_VERSUCHE = 3
@@ -294,12 +455,31 @@ class Programmzugriff:
             return Kommentare(bereich=b.id, pfad=pfad, faeden=km.faeden(stand))
 
     async def kommentar_anlegen(
-        self, s: Schluessel, bereich_id: str, pfad: str, zitat: str, text: str, vorkommen: int = 1
+        self,
+        s: Schluessel,
+        bereich_id: str,
+        pfad: str,
+        zitat: str | None,
+        text: str,
+        vorkommen: int = 1,
+        block: km.BlockWahl | None = None,
+        seite: bool = False,
     ) -> KommentarGeschrieben:
+        """Neuer Faden an einer Textstelle (`zitat`), an einem Block (`block`) oder an der ganzen Seite (`seite`)."""
         with self._vorgang(s, "kommentar_anlegen", bereich_id, pfad, erfolg=201):
             self._recht(s, "kommentieren")
+            if sum((zitat is not None, block is not None, seite)) != 1:
+                raise MarkdownCraftFehler(
+                    "ungueltiger_name", "Gib genau eins an: `zitat`, `block` oder `seite`. Es hat sich nichts geändert.", pfad
+                )
             b = await self._bereich(s, bereich_id)
-            anker = km.anker_bilden(pfad, await self._seite_da(b, pfad), zitat, vorkommen)
+            roh = await self._seite_da(b, pfad)
+            if block is not None:
+                anker = km.block_anker_bilden(pfad, roh, block.art, block.nr)
+            elif seite:
+                anker = dict(km.SEITEN_ANKER)
+            else:
+                anker = km.anker_bilden(pfad, roh, zitat or "", vorkommen)
             sauber = km.sauberer_text(text, pfad)
             kennung = await self._kommentare_aendern(s, b, pfad, lambda st: km.anlegen(st, anker, s.name, sauber))
             return KommentarGeschrieben(bereich=b.id, pfad=pfad, id=kennung)

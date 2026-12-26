@@ -202,7 +202,7 @@ Wenn du einen Ordner auf dem Rechner über seine Adresse neu öffnest, etwa nach
 
 <!-- deckt: -->
 
-Anbindungen sind Dienste im Heimnetz, die MarkdownCraft über den Sync-Dienst nutzt. Mit einer Anbindung kannst du zum Beispiel Code in Codeblöcken ausführen. Auch was der Sync-Dienst selbst anbietet, steht hier, etwa der "PDF-Satz" für große Seiten und für Tablet und Telefon.
+Anbindungen sind Dienste im Heimnetz, die MarkdownCraft über den Sync-Dienst nutzt. Mit einer Anbindung kannst du zum Beispiel Code in Codeblöcken ausführen oder Text übersetzen und vorlesen lassen, siehe [[Übersetzen und Vorlesen]]. Auch was der Sync-Dienst selbst anbietet, steht hier, etwa der "PDF-Satz" für große Seiten und für Tablet und Telefon.
 
 Du findest die Anbindungen in den Einstellungen (`Mod+,`) im Tab "Anbindungen". Jede Anbindung hat dort eine eigene Karte mit einer Lampe, der Adresse, der Zeit der letzten Prüfung und der Taste "Prüfen".
 
@@ -226,7 +226,7 @@ So legst du einen Schlüssel an:
 
 1. Öffne die Einstellungen mit `Mod+,` und wechsle zum Tab "Anbindungen".
 2. Klick in der Karte "Zugang für andere Programme" auf "Neuer Schlüssel".
-3. Gib ihm einen Namen, am besten den des Programms. Schalte die Rechte ein, die das Programm braucht. "Lesen" gilt für Seiten, Seitenbaum, Begriffe und Kommentare, "Suchen" für die Volltextsuche, "Schreiben" zum Ändern und Anlegen von Seiten und "Kommentieren" zum Anlegen, Beantworten und Erledigen von Kommentaren.
+3. Gib ihm einen Namen, am besten den des Programms. Schalte die Rechte ein, die das Programm braucht. "Lesen" gilt für Seiten, Seitenbaum, Begriffe und Kommentare, "Suchen" für die Volltextsuche, "Schreiben" zum Ändern und Anlegen von Seiten, "Kommentieren" zum Anlegen, Beantworten und Erledigen von Kommentaren und "Anhänge" zum Ablegen und Wegräumen von Bildern, Tönen und Zeichnungen.
 4. Lass "Alle Bereiche" an oder schalte es aus und wähl einzelne Bereiche.
 5. Klick auf "Anlegen" und kopier den Schlüssel in dein Programm. Bis dahin bleibt er in der Karte stehen, auch wenn du zwischendurch die Hilfe öffnest, einen Schlüssel widerrufen willst, einen weiteren anlegst, den Tab wechselst oder die Einstellungen schließt. Mit "Fertig" ist er weg, ein kopierter auch, sobald du die Karte verlässt. Danach zeigt MarkdownCraft ihn nie wieder. Gespeichert wird er nirgends, lädst du die Seite vor dem Kopieren neu, ist er also auch weg.
 
@@ -243,11 +243,15 @@ curl -H "Authorization: Bearer kt_..." -H "Content-Type: application/json" \
   -d '{"anfrage": "Hochbeet"}' https://markdowncraft.example/api/v1/programme/suche
 ```
 
-Eine Seite liest dein Programm unter `.../programme/bereiche/<Bereich>/seite?pfad=Projekte/Plan.md`. Die Antwort enthält den Text und die Version der Seite im Feld `fassung`. Zum Schreiben schickt das Programm den ganzen neuen Text und genau diese Version zurück. Hat inzwischen jemand anderes die Seite geändert, schreibt MarkdownCraft nichts und nennt die neue Version. Dann liest dein Programm die Seite neu und schreibt danach. So geht nie eine Änderung verloren.
+Eine Seite liest dein Programm unter `.../programme/bereiche/<Bereich>/seite?pfad=Projekte/Plan.md`. Die Antwort enthält den Text, die Version der Seite im Feld `fassung` und unter `abschnitte` jede Überschrift mit ihrer Adresse in MarkdownCraft. Mit dieser Adresse verlinkt ein Programm genau einen Abschnitt, etwa aus einem Kommentar oder von einer Karte der Pinnwand. Zum Schreiben schickt das Programm den ganzen neuen Text und genau diese Version zurück. Hat inzwischen jemand anderes die Seite geändert, schreibt MarkdownCraft nichts und nennt die neue Version. Dann liest dein Programm die Seite neu und schreibt danach. So geht nie eine Änderung verloren.
 
-Kommentare setzt ein Programm an eine Textstelle, ohne den Text der Seite anzufassen. Es nennt dazu die Stelle so, wie sie lesbar dasteht, also ohne Sternchen und andere Markdown-Zeichen. Als Autor steht der Name des Schlüssels am Kommentar. Bearbeiten darf ein Programm nur seine eigenen Kommentare, beantworten und erledigen alle. Die Wege stehen unter `.../programme/bereiche/<Bereich>/kommentare?pfad=...`.
+Kommentare setzt ein Programm an eine Textstelle, ohne den Text der Seite anzufassen. Es nennt dazu die Stelle so, wie sie lesbar dasteht, also ohne Sternchen und andere Markdown-Zeichen. Als Autor steht der Name des Schlüssels am Kommentar. Statt einer Textstelle geht auch ein ganzer Block wie ein Diagramm oder eine Formel: `seite_lesen` nennt die Blöcke der Seite unter `bloecke` mit Art und Nummer, und genau diese gibt das Programm an. Für eine Anmerkung zur ganzen Seite gibt es `seite` an. Bearbeiten darf ein Programm nur seine eigenen Kommentare, beantworten und erledigen alle. Die Wege stehen unter `.../programme/bereiche/<Bereich>/kommentare?pfad=...`.
 
-KI-Programme verbindest du über MCP. Trag dort die Adresse unter "MCP" aus der Karte ein, also `.../api/v1/mcp`, und den Schlüssel als Header `Authorization: Bearer kt_...`. Die KI sieht dann deine Bereiche und Seitenbäume, sucht, liest, schreibt und legt Seiten an, schlägt Begriffe nach und kommentiert, immer nur mit den Rechten ihres Schlüssels.
+Bilder, Töne, Videos, PDF und Zeichnungen legt ein Programm mit dem Recht "Anhänge" in den Anhangordner neben einer Seite, etwa `Projekte/assets/Plan.png`. Es schickt die Datei an `.../programme/bereiche/<Bereich>/anhang?pfad=...`. Ohne Version legt MarkdownCraft sie nur neu an, mit der Version aus dem Lesen ersetzt es genau diese. Wie groß ein Anhang höchstens sein darf, stellt der Sync-Dienst ein, vorgegeben sind 25 MB. Seiten und Anhänge legt ein Programm über `.../papierkorb` in den Papierkorb, auch hier nur in der Version, die es gelesen hat. Eine Seite mit Unterseiten bleibt dabei liegen. Was im Papierkorb liegt, holst du in MarkdownCraft zurück.
+
+Umbenennen und verschieben kann ein Programm mit dem Recht "Schreiben" genauso wie du in MarkdownCraft, über `.../programme/bereiche/<Bereich>/umbenennen` mit dem neuen Titel und `.../programme/bereiche/<Bereich>/verschieben` mit der Seite, unter die sie kommt. Unterseiten, Anhänge und Kommentare ziehen mit, Links mit Pfad passt MarkdownCraft an, und zeigen Links über den alten Titel auf die Seite, legt es eine Weiterleitung an. Mit `vorschau` sagt MarkdownCraft nur, was sich ändern würde, und ändert nichts. Die alte Adresse der Seite führt danach weiter, auch Links aus anderen Programmen, etwa von einer Karte der Pinnwand. Steht der Titel im Vorspann in einer ungewohnten Form, etwa über mehrere Zeilen, benennt MarkdownCraft nicht um und sagt, was zu tun ist.
+
+KI-Programme verbindest du über MCP. Trag dort die Adresse unter "MCP" aus der Karte ein, also `.../api/v1/mcp`, und den Schlüssel als Header `Authorization: Bearer kt_...`. Die KI sieht dann deine Bereiche und Seitenbäume, sucht, liest, schreibt und legt Seiten an, schlägt Begriffe nach, kommentiert, benennt um, verschiebt, legt Anhänge ab und räumt weg, immer nur mit den Rechten ihres Schlüssels.
 
 - Unter "Letzte Zugriffe" siehst du, welches Programm wann auf welche Seite zugegriffen hat. Texte und Suchwörter stehen dort nie.
 - "Widerrufen" sperrt einen Schlüssel sofort. Vorher zeigt MarkdownCraft dir den Schlüssel mit seinen Rechten und Bereichen und fragt nach. Der Schlüssel bleibt danach mit Datum in der Liste.

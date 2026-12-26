@@ -19,6 +19,7 @@
  * Kommentare stehen wörtlich wieder da, unbekannte Angaben bleiben mit Wert und Stelle. Eine Datei in anderer Form (etwa
  * von einem anderen Programm eingerückt) liest MarkdownCraft ebenso und schreibt sie bei der nächsten Änderung in dieser Form.
  */
+import type { BlockArt } from './bloecke';
 import { istKommentarKennung, type Erledigt, type Kommentar, type KommentarAnker } from './modell';
 
 /** Version des Formats, die diese Version schreibt. */
@@ -93,10 +94,24 @@ function istObjekt(wert: unknown): wert is Record<string, unknown> {
 
 const text = (wert: unknown): string | undefined => (typeof wert === 'string' ? wert : undefined);
 
+const ganzzahl = (wert: unknown): number => (typeof wert === 'number' && Number.isFinite(wert) && wert >= 0 ? Math.floor(wert) : 0);
+
+/**
+ * Anker aus der Datei: Textstelle, Block oder ganze Seite. Ein Block unbekannter Art (neuere Version) bleibt
+ * als Anker mit seinen Angaben stehen und gilt als nicht gefunden.
+ */
 function ankerAus(wert: unknown): KommentarAnker | undefined {
-  if (!istObjekt(wert) || typeof wert.zitat !== 'string') return undefined;
-  const stelle = typeof wert.stelle === 'number' && Number.isFinite(wert.stelle) && wert.stelle >= 0 ? Math.floor(wert.stelle) : 0;
-  return { zitat: wert.zitat, vorher: text(wert.vorher) ?? '', nachher: text(wert.nachher) ?? '', stelle };
+  if (!istObjekt(wert)) return undefined;
+  if (typeof wert.zitat === 'string') {
+    return { zitat: wert.zitat, vorher: text(wert.vorher) ?? '', nachher: text(wert.nachher) ?? '', stelle: ganzzahl(wert.stelle) };
+  }
+  if (istObjekt(wert.block) && typeof wert.block.art === 'string') {
+    const b = wert.block;
+    // Eine unbekannte Art (neuere Version) bleibt stehen; kein Block der Seite hat sie, der Faden gilt als nicht gefunden.
+    return { block: { art: b.art as BlockArt, nr: Math.max(1, ganzzahl(b.nr)), auszug: text(b.auszug) ?? '', abdruck: text(b.abdruck) ?? '' } };
+  }
+  if (wert.seite === true) return { seite: true };
+  return undefined;
 }
 
 function erledigtAus(wert: unknown): Erledigt | undefined {
@@ -119,6 +134,15 @@ function kommentarAus(id: string, wert: unknown): Kommentar | null {
   return k;
 }
 
+/** Anker für die Datei: unbekannte Angaben des gelesenen bleiben, auch im Block; eine andere Art von Anker ersetzt ihn. */
+function ankerObjekt(anker: KommentarAnker, roh: unknown): Record<string, unknown> {
+  const alt = istObjekt(roh) ? roh : {};
+  const gleicheArt = Object.keys(anker).some((k) => k in alt);
+  if (!gleicheArt) return { ...anker };
+  if ('block' in anker) return { ...alt, block: { ...(istObjekt(alt.block) ? alt.block : {}), ...anker.block } };
+  return { ...alt, ...anker };
+}
+
 /** Bekannte Angaben in der Reihenfolge, in der ein neuer Kommentar sie bekommt. */
 const BEKANNT = ['zu', 'anker', 'autor', 'erstellt', 'geaendert', 'erledigt', 'text'] as const;
 
@@ -130,7 +154,7 @@ const BEKANNT = ['zu', 'anker', 'autor', 'erstellt', 'geaendert', 'erledigt', 't
 function kommentarObjekt(k: Kommentar): Record<string, unknown> {
   const werte: Record<(typeof BEKANNT)[number], unknown> = {
     zu: k.zu,
-    anker: k.anker && { ...(istObjekt(k.roh?.anker) ? k.roh.anker : {}), ...k.anker },
+    anker: k.anker && ankerObjekt(k.anker, k.roh?.anker),
     autor: k.autor,
     erstellt: k.erstellt,
     geaendert: k.geaendert,

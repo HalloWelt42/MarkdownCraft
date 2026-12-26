@@ -146,6 +146,7 @@ export const ANBINDUNG_TEXTE = {
     bildarchiv: m('ANBINDUNG_TEXTE.zweck.bildarchiv'),
     netzbild: m('ANBINDUNG_TEXTE.zweck.netzbild'),
     pinnwand: m('ANBINDUNG_TEXTE.zweck.pinnwand'),
+    buecherfreunde: m('ANBINDUNG_TEXTE.zweck.buecherfreunde'),
   } as Record<string, string>,
   keineVerbindung: m('ANBINDUNG_TEXTE.keineVerbindung'),
   dienstFehler: (status: number) => m('ANBINDUNG_TEXTE.dienstFehler', { status }),
@@ -156,6 +157,11 @@ export const ANBINDUNG_TEXTE = {
    */
   anmeldungNoetig: m('ANBINDUNG_TEXTE.anmeldungNoetig'),
   anderesZiel: m('ANBINDUNG_TEXTE.anderesZiel'),
+  buchseite: {
+    keineVerbindung: m('ANBINDUNG_TEXTE.buchseite.keineVerbindung'),
+    dienstFehler: (status: number) => m('ANBINDUNG_TEXTE.buchseite.dienstFehler', { status }),
+    unlesbar: m('ANBINDUNG_TEXTE.buchseite.unlesbar'),
+  },
   pdf: {
     keineVerbindung: m('ANBINDUNG_TEXTE.pdf.keineVerbindung'),
     dienstFehler: (status: number) => m('ANBINDUNG_TEXTE.pdf.dienstFehler', { status }),
@@ -197,8 +203,8 @@ export const ANBINDUNG_TEXTE = {
     name: m('ANBINDUNG_TEXTE.zugang.name'),
     namePlatzhalter: m('ANBINDUNG_TEXTE.zugang.namePlatzhalter'),
     rechte: m('ANBINDUNG_TEXTE.zugang.rechte'),
-    recht: { lesen: m('ANBINDUNG_TEXTE.zugang.recht.lesen'), suchen: m('ANBINDUNG_TEXTE.zugang.recht.suchen'), schreiben: m('ANBINDUNG_TEXTE.zugang.recht.schreiben'), kommentieren: m('ANBINDUNG_TEXTE.zugang.recht.kommentieren') },
-    rechtText: { lesen: m('ANBINDUNG_TEXTE.zugang.rechtText.lesen'), suchen: m('ANBINDUNG_TEXTE.zugang.rechtText.suchen'), schreiben: m('ANBINDUNG_TEXTE.zugang.rechtText.schreiben'), kommentieren: m('ANBINDUNG_TEXTE.zugang.rechtText.kommentieren') },
+    recht: { lesen: m('ANBINDUNG_TEXTE.zugang.recht.lesen'), suchen: m('ANBINDUNG_TEXTE.zugang.recht.suchen'), schreiben: m('ANBINDUNG_TEXTE.zugang.recht.schreiben'), kommentieren: m('ANBINDUNG_TEXTE.zugang.recht.kommentieren'), anhaenge: m('ANBINDUNG_TEXTE.zugang.recht.anhaenge') },
+    rechtText: { lesen: m('ANBINDUNG_TEXTE.zugang.rechtText.lesen'), suchen: m('ANBINDUNG_TEXTE.zugang.rechtText.suchen'), schreiben: m('ANBINDUNG_TEXTE.zugang.rechtText.schreiben'), kommentieren: m('ANBINDUNG_TEXTE.zugang.rechtText.kommentieren'), anhaenge: m('ANBINDUNG_TEXTE.zugang.rechtText.anhaenge') },
     bereiche: m('ANBINDUNG_TEXTE.zugang.bereiche'),
     alleBereiche: m('ANBINDUNG_TEXTE.zugang.alleBereiche'),
     alleBereicheText: m('ANBINDUNG_TEXTE.zugang.alleBereicheText'),

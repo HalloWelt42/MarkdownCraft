@@ -109,11 +109,15 @@ def anfrage_zu_gross(grenze: int, meldung: str | None = None) -> MarkdownCraftFe
     return MarkdownCraftFehler("zu_gross", text, angaben={"anfrage_grenze": grenze})
 
 
-def nicht_erreichbar(speicher: str, ursache: str) -> MarkdownCraftFehler:
-    """Speicher gerade weg: nichts ist verloren, das Gerät behält die Änderung und sendet erneut."""
+AENDERUNG_BLEIBT = "Die Änderung geht nicht verloren und wird später gesendet."
+
+
+def nicht_erreichbar(speicher: str, ursache: str, folge: str = AENDERUNG_BLEIBT) -> MarkdownCraftFehler:
+    """Speicher gerade weg: nichts ist verloren, das Gerät behält die Änderung und sendet erneut. Wo nur gelesen wird, sagt
+    `folge`, was stattdessen gilt."""
     return MarkdownCraftFehler(
         "unbekannt",
-        f"{speicher} ist gerade nicht erreichbar ({ursache}). Die Änderung geht nicht verloren und wird später gesendet.",
+        f"{speicher} ist gerade nicht erreichbar ({ursache}). {folge}",
         status=503,
     )
 

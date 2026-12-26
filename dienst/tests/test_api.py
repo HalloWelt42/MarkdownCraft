@@ -114,9 +114,18 @@ def test_anfang_einer_datei(dienst: httpx.Client, speicher: str) -> None:
     # Kürzer als verlangt: die ganze Datei als Bereich
     kurz = dienst.get(f"/bereiche/{bid}/datei", params={"pfad": "Handschrift/A.handschrift.svg"}, headers={"Range": "bytes=0-99999"})
     assert kurz.status_code == 206 and kurz.content == inhalt and kurz.headers["content-range"] == f"bytes 0-{len(inhalt) - 1}/{len(inhalt)}"
-    # Andere Bereiche kennt der Dienst nicht: die ganze Datei
+    # Ein Stück aus der Mitte, auch über das Ende hinaus; ganz dahinter gibt es nichts
     mitte = dienst.get(f"/bereiche/{bid}/datei", params={"pfad": "Handschrift/A.handschrift.svg"}, headers={"Range": "bytes=10-20"})
-    assert mitte.status_code == 200 and mitte.content == inhalt
+    assert mitte.status_code == 206 and mitte.content == inhalt[10:21] and mitte.headers["content-range"] == f"bytes 10-20/{len(inhalt)}"
+    n = len(inhalt)
+    rest = dienst.get(f"/bereiche/{bid}/datei", params={"pfad": "Handschrift/A.handschrift.svg"}, headers={"Range": f"bytes={n - 5}-{n + 99}"})
+    assert rest.status_code == 206 and rest.content == inhalt[-5:] and rest.headers["content-range"] == f"bytes {n - 5}-{n - 1}/{n}"
+    hinter = dienst.get(f"/bereiche/{bid}/datei", params={"pfad": "Handschrift/A.handschrift.svg"}, headers={"Range": f"bytes={n}-{n + 9}"})
+    assert hinter.status_code == 416 and hinter.content == b"" and hinter.headers["content-range"] == f"bytes */{n}"
+    # Andere Formen liefern die ganze Datei
+    for form in ("bytes=5-", "bytes=-5", "bytes=20-10", "bytes=0-1,4-5"):
+        ganze = dienst.get(f"/bereiche/{bid}/datei", params={"pfad": "Handschrift/A.handschrift.svg"}, headers={"Range": form})
+        assert ganze.status_code == 200 and ganze.content == inhalt
     # Leere Datei: ganz und leer
     assert dienst.put(f"/bereiche/{bid}/datei", params={"pfad": "leer.txt"}, content=b"").status_code == 200
     leer = dienst.get(f"/bereiche/{bid}/datei", params={"pfad": "leer.txt"}, headers={"Range": "bytes=0-4095"})
@@ -151,11 +160,16 @@ def test_anfang_liest_nur_den_anfang_aus_der_cloud(tmp_path: Path) -> None:
         bereich = await speicher.bereich_anlegen("B")
         fassung = await speicher.schreiben(bereich.id, "a.svg", b"k" * 100 + b"r" * 1_000_000, None)
         vorher = dict(attrappe.aufrufe)
-        anfang = await speicher.lesen_anfang(bereich.id, "a.svg", 100)
+        anfang = await speicher.lesen_stueck(bereich.id, "a.svg", 100)
         assert anfang is not None and anfang.daten == b"k" * 100 and anfang.groesse == 1_000_100 and anfang.fassung == fassung
         assert attrappe.aufrufe.get("lesen_ganz", 0) == vorher.get("lesen_ganz", 0)
         assert attrappe.aufrufe.get("lesen", 0) == vorher.get("lesen", 0) + 1
-        assert await speicher.lesen_anfang(bereich.id, "fehlt.svg", 100) is None
+        mitte = await speicher.lesen_stueck(bereich.id, "a.svg", 4, 98)
+        assert mitte is not None and mitte.daten == b"kkrr"
+        dahinter = await speicher.lesen_stueck(bereich.id, "a.svg", 4, 1_000_100)
+        assert dahinter is not None and dahinter.daten == b"" and dahinter.groesse == 1_000_100
+        assert attrappe.aufrufe.get("lesen_ganz", 0) == vorher.get("lesen_ganz", 0)
+        assert await speicher.lesen_stueck(bereich.id, "fehlt.svg", 100) is None
 
     asyncio.run(ablauf())
 

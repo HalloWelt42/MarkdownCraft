@@ -9,7 +9,7 @@ A scan folder collects book pages and documents as images. Each page gets its nu
 ## Create a scan folder
 <!-- deckt: -->
 
-1. In the sidebar, tap "New scan folder".
+1. In the sidebar, tap the plus next to "Pages" and choose "New scan folder".
 2. The folder sits in "Scans" and opens right away. In the tree it shows an open book.
 
 You rename and move it in the tree like any folder.

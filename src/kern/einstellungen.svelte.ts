@@ -7,6 +7,7 @@ import type { SchemaId } from '../themen/schemata';
 import type { Dichte, Schriftart, Textbreite } from '../themen/darstellung';
 import type { Papier } from '../handschrift/papier/papier';
 import { PAPIERWAHL_VORGABE, papierwahlLesen, type Papierwahl } from '../handschrift/papier/wahl';
+import { MALEREI_VORGABE, malereiWahlLesen, type MalereiWahl } from '../malerei/wahl';
 import { SCAN_VORGABE, scanWahlLesen, type ScanWahl } from '../scan/wahl';
 import { KALENDER_EINSTELLUNG_VORGABE, kalenderEinstellungLesen, type KalenderEinstellung } from '../kalender/wahl';
 import { autoSpeichernLesen, autoSpeichernVorgabe, type AutoSpeichern } from './autospeichern';
@@ -21,10 +22,12 @@ import { STRICHARTEN, type StrichArt } from '../handschrift/modell';
 import { alleVorgaben, LIEBLINGE_HOECHSTENS, stifteLesen, stiftListeLesen, ZULETZT_HOECHSTENS, type StiftWahl, type StiftWerte } from '../handschrift/stiftwahl';
 import { LAENGEN_RASTER, RASTEN, type LaengenRaster, type Rasten } from '../handschrift/zeichenhilfe';
 import { istSortierung, type Sortierung } from './handschrift';
+import { ORDNER_SORTIERUNGEN, type OrdnerSortierung } from '../tonnotizen/modell';
 import { istFormArt, type FormArt } from '../handschrift/formen/modell';
 import { VerzoegertesAblegen } from './verzoegert-ablegen';
 import { EINSTELLUNGEN_SCHLUESSEL, istSprachWahl, type SprachWahl } from '../sprachen/sprachen';
 import { geraetArt, type GeraetArt } from './geraet';
+import { SPRACHDIENST_VORGABE, sprachdienstLesen, type SprachdienstWahl } from '../sprache/einstellung';
 
 /** Was das Gerät für die Zeit ohne Netz vorhält. */
 export interface OhneNetz {
@@ -65,6 +68,8 @@ export interface Schreibseite {
   leisteGross: boolean;
   /** Mit der Maus zeichnen (Rechner); sonst rollt sie. */
   mausZeichnet: boolean;
+  /** Doppeltippen mit dem Stift wechselt zum Radierer und zurück. */
+  doppelTippen: boolean;
   werkzeug: SchreibWerkzeug;
   /**
    * Je Stift Farbe, Breite, Federwinkel und Druckgefühl (`handschrift/stiftwahl.ts`). Vor standen
@@ -162,6 +167,8 @@ export interface Einstellungen {
   autoSpeichern: AutoSpeichern;
   /** Dateien ab dieser Größe öffnen in der Quelltextansicht (Bytes). */
   quelltextAbBytes: number;
+  /** Dateien ab dieser Größe lädt die App nur ausschnittweise, zum Lesen (Bytes, 0 = nie). */
+  ausschnittAbBytes: number;
   /** SVG-Dateien bis zu dieser Größe werden beim Ablegen und Einfügen ein SVG-Block (Bytes, 0 = nie). */
   svgBlockBisBytes: number;
   /** Bekannte Seitentitel und Begriffe beim Schreiben als Link vorschlagen. */
@@ -194,8 +201,14 @@ export interface Einstellungen {
   papierwahl: Papierwahl;
   /** Kamera der Scanmappe: automatisch auslösen, Doppelseite teilen. */
   scan: ScanWahl;
+  /** Malfläche: Arbeitsplätze, Finger und Gesten, eigene Pinsel und Paletten. */
+  malerei: MalereiWahl;
   /** Notizkalender: Werkzeug und Farben der Kalenderseite, Kennwort zum Löschen (nur als Fingerabdruck). */
   kalender: KalenderEinstellung;
+  /** Sortierung der Ordner der Tonnotizen. */
+  tonOrdner: OrdnerSortierung;
+  /** Übersetzen und Vorlesen: Übersetzer, Ersatz, Zielsprache, Stimmen, Tempo, Mitlesen. */
+  sprachdienste: SprachdienstWahl;
   /**
    * Stand der abgelegten Form (`FORMAT_STAND`). Vor Stand 2 gab es keine Vorgabe je Gerät: Eine abgelegte 17 war die
    * damalige Vorgabe und gilt beim Lesen als "nichts gewählt".
@@ -219,6 +232,7 @@ export const VORGABEN: Einstellungen = {
   lesbareZeichen: LESBAR_VORGABE,
   werkzeugleiste: false,
   statusleiste: false,
+  tonOrdner: 'name',
   woerterJeMinute: 200,
   fokus: false,
   fokusDimmen: true,
@@ -237,6 +251,7 @@ export const VORGABEN: Einstellungen = {
   kommentarName: '',
   autoSpeichern: autoSpeichernVorgabe(),
   quelltextAbBytes: 2 * 1024 * 1024,
+  ausschnittAbBytes: 10 * 1024 * 1024,
   svgBlockBisBytes: 256 * 1024,
   linkVorschlaege: true,
   druckRaender: SEITENBILD_VORGABE.raender,
@@ -255,6 +270,7 @@ export const VORGABEN: Einstellungen = {
     leisteZu: false,
     leisteGross: false,
     mausZeichnet: false,
+    doppelTippen: true,
     werkzeug: 'fueller',
     stifte: alleVorgaben(),
     letzterStift: 'fueller',
@@ -274,12 +290,17 @@ export const VORGABEN: Einstellungen = {
   abschreiben: { ...ABSCHREIBEN_VORGABE },
   papierwahl: PAPIERWAHL_VORGABE,
   scan: { ...SCAN_VORGABE },
+  malerei: MALEREI_VORGABE,
   kalender: { ...KALENDER_EINSTELLUNG_VORGABE },
+  sprachdienste: { ...SPRACHDIENST_VORGABE },
   formatStand: 2,
 };
 
 /** Wahl für `svgBlockBisBytes`; 0 heißt, SVG-Dateien bleiben immer Bilddateien. */
 export const SVG_BLOCK_STUFEN = [0, 64, 256, 1024].map((kb) => kb * 1024);
+
+/** Wahl für `ausschnittAbBytes`; 0 heißt, jede Datei lädt ganz. */
+export const AUSSCHNITT_STUFEN = [0, 5, 10, 25, 50, 100].map((mb) => mb * 1024 * 1024);
 
 /** Wahl für `woerterJeMinute`: langsam, üblich, zügig, schnell. */
 export const LESETEMPO_STUFEN = [150, 200, 250, 300] as const;
@@ -335,12 +356,13 @@ export function einstellungenLesen(roh: string | null): Einstellungen {
   if (!roh) return vorgaben();
   try {
     const gelesen = JSON.parse(roh) as Partial<Einstellungen> & { speichernNach?: unknown };
-    const { speichernNach, autoSpeichern, ohneNetz, schreibseite, abschreiben, papierwahl, scan, kalender, schriftgroesse, formatStand, ...rest } = gelesen;
+    const { speichernNach, autoSpeichern, ohneNetz, schreibseite, abschreiben, papierwahl, scan, malerei, kalender, sprachdienste, schriftgroesse, formatStand, ...rest } = gelesen;
     const v = vorgaben();
     return {
       ...v,
       ...bekannteFelder(v, rest),
       sprache: istSprachWahl(rest.sprache) ? rest.sprache : v.sprache,
+      tonOrdner: (ORDNER_SORTIERUNGEN as readonly unknown[]).includes(rest.tonOrdner) ? (rest.tonOrdner as OrdnerSortierung) : v.tonOrdner,
       schriftgroesse: schriftLesen(schriftgroesse, formatStand),
       formatStand: FORMAT_STAND,
       autoSpeichern: autoSpeichernLesen(autoSpeichern, speichernNach),
@@ -349,7 +371,9 @@ export function einstellungenLesen(roh: string | null): Einstellungen {
       abschreiben: abschreibenLesen(v.abschreiben, abschreiben),
       papierwahl: papierwahlLesen(papierwahl),
       scan: scanWahlLesen(scan),
+      malerei: malereiWahlLesen(malerei),
       kalender: kalenderEinstellungLesen(kalender),
+      sprachdienste: sprachdienstLesen(sprachdienste),
     };
   } catch {
     return vorgaben();
@@ -403,6 +427,7 @@ function schreibseiteLesen(vorgabe: Schreibseite, gelesen: (Partial<Schreibseite
     lieblinge: stiftListeLesen(rest.lieblinge, LIEBLINGE_HOECHSTENS),
     zuletzt: stiftListeLesen(rest.zuletzt, ZULETZT_HOECHSTENS),
     linkshand: rest.linkshand === true,
+    doppelTippen: rest.doppelTippen !== false,
     rasten: (RASTEN as readonly unknown[]).includes(rest.rasten) ? (rest.rasten as Rasten) : vorgabe.rasten,
     laengenRaster: (LAENGEN_RASTER as readonly unknown[]).includes(rest.laengenRaster) ? (rest.laengenRaster as LaengenRaster) : vorgabe.laengenRaster,
     mathematik: typeof rest.mathematik === 'boolean' ? rest.mathematik : vorgabe.mathematik,

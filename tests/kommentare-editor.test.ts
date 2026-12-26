@@ -5,10 +5,12 @@ import { TextSelection } from '@tiptap/pm/state';
 import { erstelleEditor } from '../src/editor';
 import { indexAus, lesetext, posAus } from '../src/editor/erweiterungen/basis/kommentare';
 import type { EditorKontext, MarkdownCraftEditor } from '../src/editor/vertrag';
-import type { KommentarAnker } from '../src/kern/kommentare/modell';
+import type { KommentarAnker, TextAnker } from '../src/kern/kommentare/modell';
 import { ankerAus } from '../src/kern/kommentare/anker';
 import { kontext as grundKontext } from './bloecke-hilfe';
-import { blockAn, verschieben } from '../src/editor/menues/blockoperationen';
+import { blockAn, blockTeile, verschieben } from '../src/editor/menues/blockoperationen';
+import { blockKommentarBeginnen } from '../src/editor/erweiterungen/basis/kommentare';
+import type { BlockAnker } from '../src/kern/kommentare/modell';
 
 // jsdom misst keine Layouts; ProseMirror braucht die Rechtecke nur zum Rollen ("Nach unten" rollt zum Block).
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
@@ -79,7 +81,7 @@ describe('Kommentare im Editor', () => {
     e.kommentareSetzen!([{ id: 'k-1', anker, erledigt: false }]);
     expect(e.kommentarStellen!()).toHaveLength(1);
     e.tiptap.commands.insertContentAt(1, 'Neuer ');
-    const neu = e.kommentarAnker!().get('k-1');
+    const neu = e.kommentarAnker!().get('k-1') as TextAnker | undefined;
     expect(neu?.zitat).toBe('Hof');
     expect(neu?.vorher).toHaveLength(32);
     expect(neu?.vorher.endsWith('Titel\nDer Hund bellt laut im ')).toBe(true);
@@ -100,7 +102,7 @@ describe('Kommentare im Editor', () => {
     const ende = e.kommentarStellen!()[0].bis;
     e.tiptap.view.dispatch(e.tiptap.state.tr.insertText(' sehr', ende));
     expect(ziel.querySelector('.kt-kommentar')?.textContent).toBe('bellt leise');
-    expect(e.kommentarAnker!().get('k-1')?.zitat).toBe('bellt leise');
+    expect((e.kommentarAnker!().get('k-1') as TextAnker | undefined)?.zitat).toBe('bellt leise');
   });
 
   it('zieht mit, wenn ihr Block als Ganzes umzieht (Abschnitt verschieben, Rückgängig),', () => {
@@ -167,5 +169,81 @@ describe('Kommentare im Editor', () => {
     const { e } = editor(TEXT, { kommentare: undefined });
     waehlen(e, 'Hund');
     expect(e.kommentarBeginnen!()).toBe(false);
+  });
+
+  describe('an ganzen Blöcken', () => {
+    const SEITE = 'Vorher.\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\nDazwischen.\n\n$$a^2$$\n';
+    const diagrammPos = (e: MarkdownCraftEditor): number => {
+      let pos = -1;
+      e.tiptap.state.doc.forEach((k, p) => {
+        if (pos < 0 && k.type.name !== 'paragraph') pos = p;
+      });
+      return pos;
+    };
+
+    it('beginnt am Griff einen Kommentar zum Diagramm, hinterlegt den Block und setzt eine Marke', () => {
+      const { e, neu, ziel } = editor(SEITE);
+      expect(blockKommentarBeginnen(e.tiptap, diagrammPos(e))).toBe(true);
+      expect(neu).toHaveLength(1);
+      expect((neu[0] as BlockAnker).block).toMatchObject({ art: 'diagramm', nr: 1, auszug: 'flowchart LR A --> B' });
+      expect(ziel.querySelectorAll('.kt-kommentar-block.aktiv')).toHaveLength(1);
+      e.kommentarBeenden!();
+      e.kommentareSetzen!([{ id: 'k-1', anker: neu[0], erledigt: false }]);
+      expect(ziel.querySelectorAll('.kt-kommentar-block')).toHaveLength(1);
+      expect(ziel.querySelector('.kt-kommentar-marke')?.textContent).toBe('1');
+      expect(e.kommentarStellen!().map((s) => s.id)).toEqual(['k-1']);
+      expect(e.markdown()).toBe(SEITE);
+    });
+
+    it('wählt den Faden mit einem Tipp auf die Marke', () => {
+      const { e, neu, gewaehlt, ziel } = editor(SEITE);
+      blockKommentarBeginnen(e.tiptap, diagrammPos(e));
+      e.kommentarBeenden!();
+      e.kommentareSetzen!([{ id: 'k-1', anker: neu[0], erledigt: false }]);
+      (ziel.querySelector('.kt-kommentar-marke') as HTMLButtonElement).click();
+      expect(gewaehlt).toEqual(['k-1']);
+    });
+
+    it('findet einen verschobenen Block wieder und nennt den neuen Anker eines geänderten', () => {
+      const { e, neu } = editor(SEITE);
+      blockKommentarBeginnen(e.tiptap, diagrammPos(e));
+      const anker = neu[0] as BlockAnker;
+      e.kommentarBeenden!();
+      // Block nach oben über "Vorher." schieben: Er bleibt kommentiert.
+      e.kommentareSetzen!([{ id: 'k-1', anker, erledigt: false }]);
+      expect(verschieben(e.tiptap, blockAn(e.tiptap, diagrammPos(e))!, -1)).toBe(true);
+      expect(e.kommentarStellen!()).toHaveLength(1);
+      expect((e.kommentarAnker!().get('k-1') as BlockAnker).block.abdruck).toBe(anker.block.abdruck);
+      // Neu geladen mit geändertem Inhalt: über Art und Nummer gefunden, der Anker trägt den neuen Abdruck.
+      const { e: e2 } = editor(SEITE.replace('A --> B', 'A --> C'));
+      e2.kommentareSetzen!([{ id: 'k-1', anker, erledigt: false }]);
+      expect(e2.kommentarStellen!()).toHaveLength(1);
+      const neuerAnker = e2.kommentarAnker!().get('k-1') as BlockAnker;
+      expect(neuerAnker.block.abdruck).not.toBe(anker.block.abdruck);
+      expect(neuerAnker.block.auszug).toBe('flowchart LR A --> C');
+    });
+
+    it('meldet einen gelöschten Block nicht mehr als Stelle', () => {
+      const { e, neu } = editor(SEITE);
+      blockKommentarBeginnen(e.tiptap, diagrammPos(e));
+      e.kommentarBeenden!();
+      e.kommentareSetzen!([{ id: 'k-1', anker: neu[0], erledigt: false }]);
+      const pos = diagrammPos(e);
+      e.tiptap.view.dispatch(e.tiptap.state.tr.delete(pos, pos + e.tiptap.state.doc.nodeAt(pos)!.nodeSize));
+      expect(e.kommentarStellen!()).toHaveLength(0);
+    });
+
+    it('nimmt bei einem Absatz am Griff seinen ganzen Text als Stelle', () => {
+      const { e, neu } = editor(SEITE);
+      expect(blockKommentarBeginnen(e.tiptap, 0)).toBe(true);
+      expect(neu[0]).toMatchObject({ zitat: 'Vorher.' });
+    });
+
+    it('bietet im Griffmenü "Kommentieren" nur, wo Kommentare gehen', () => {
+      const titel = (e: MarkdownCraftEditor) =>
+        blockTeile(e.tiptap, blockAn(e.tiptap, diagrammPos(e))!, null).flatMap((t) => ('titel' in t && t.art === 'eintrag' ? [t.titel] : []));
+      expect(titel(editor(SEITE).e)).toContain('Kommentieren');
+      expect(titel(editor(SEITE, { kommentare: undefined }).e)).not.toContain('Kommentieren');
+    });
   });
 });

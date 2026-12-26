@@ -27,6 +27,9 @@ MarkdownCraft gibt es in zwei Ausgaben:
   Schlagwörter und Eigenschaften
 - **Handschrift:** Notizen mit dem Stift, Blätter und Stapel, Hefte mit Seiten, Handschrift mitten in Seiten; die Hand
   darf beim Schreiben auf dem Bildschirm liegen
+- **Malen und Konstruieren:** eine Malfläche mit Pinseln, Ebenen, Masken, Formen, Hilfslinien und Rastern, für Stift und
+  Maus eigens bedienbar; das Handbuch "Malen und Konstruieren" (652 Seiten) steckt in der Hilfe und liegt als PDF und EPUB
+  [kostenlos zum Laden](https://hallowelt42.github.io/buecher/) bereit
 - **Speicher:** Bereiche im Browser oder in einem Ordner auf dem Rechner, einzelne Dokumente ohne Bereich
 - **Ohne Netz:** Einmal geöffnet, startet und speichert die App auch ohne Netz
 - **Export:** PDF, PNG, HTML, Markdown und ZIP, oder eine Seite über das Teilen des Systems an eine andere App geben
@@ -63,10 +66,10 @@ docker compose up -d --build          # danach unter http://<Server>:8597
 
 Wer von außerhalb des eigenen Netzes zugreift, stellt einen Proxy mit HTTPS und Anmeldung davor.
 
-Die App für den Mac:
+Die App für den Mac, als App und DMG in `src-tauri/target/release/bundle/`:
 
 ```bash
-npm run paket -- --bundles app
+npm run paket
 ```
 
 Prüfen: `npm run check`, `npm test` und `pytest` in `dienst/`. Das Dateiformat beschreibt

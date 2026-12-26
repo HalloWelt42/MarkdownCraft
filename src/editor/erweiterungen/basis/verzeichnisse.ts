@@ -22,6 +22,7 @@ import { element, symbol } from './dom';
 import { seitenWikiZiel } from './links';
 import { springeZuAnker } from './klappen';
 import { ueberschriftenListe } from './ueberschriften';
+import { startVorwaerts } from '../../../markdown/startsuche';
 
 /**
  * Absatz, der `[TOC]` allein in einer Zeile als Inhaltsverzeichnis liest. Ein Bild allein bleibt im Absatz: Tiptap
@@ -149,7 +150,7 @@ export function unterseitenListe(kontext: EditorKontext) {
     markdownTokenizer: {
       name: 'unterseiten',
       level: 'block',
-      start: (src) => zeilenAnfangVon(src, /<!-- kt:unterseiten -->/),
+      start: startVorwaerts((src: string) => zeilenAnfangVon(src, /<!-- kt:unterseiten -->/)),
       tokenize(src) {
         const treffer = findeUnterseiten(src);
         return treffer ? { type: 'unterseiten', raw: treffer.raw, text: treffer.liste } : undefined;

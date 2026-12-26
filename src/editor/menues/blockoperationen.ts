@@ -15,6 +15,8 @@ import { T } from '../../texte/editor-menues';
 import { aktuellerBlocktyp, verfuegbareBlocktypen, type Blocktyp } from './aktionen';
 import { istUmwandelbar } from './schema';
 import { slashOeffnen } from './slash';
+import { blockKommentarBeginnen, blockKommentarMoeglich } from '../erweiterungen/basis/kommentare';
+import { kuerzelText } from '../../kern/befehle';
 
 export interface BlockOrt {
   pos: number;
@@ -217,6 +219,13 @@ export function blockTeile(
     { art: 'eintrag', titel: T.griff.nachUnten, symbol: 'fa-solid fa-arrow-down', gesperrt: !kannVerschieben(editor, ort, 1), aktion: frisch((o) => verschieben(editor, o, 1)) },
     { art: 'eintrag', titel: T.griff.alsMarkdown, symbol: 'fa-regular fa-clipboard', aktion: frisch((o) => void markdownKopieren(editor, o, kontext)) },
   );
+  // Kommentar am ganzen Block: nur wo Kommentare gehen und nur am obersten Block, wie der Griff ihn zeigt.
+  if (editor.state.doc.resolve(ort.pos).depth === 0 && blockKommentarMoeglich(editor, ort.pos)) {
+    teile.push({
+      art: 'eintrag', titel: T.griff.kommentieren, symbol: 'fa-regular fa-comment', kuerzel: kuerzelText('Mod+Alt+M'),
+      aktion: frisch((o) => void blockKommentarBeginnen(editor, o.pos)),
+    });
+  }
   if (!optionen.ohneLoeschen) {
     teile.push(
       { art: 'trenner' },

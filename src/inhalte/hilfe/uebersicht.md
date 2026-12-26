@@ -4,18 +4,18 @@ icon: 🗂️
 reihenfolge: 3
 kapitel: arbeitsbereiche
 ---
-Die Übersicht zeigt alle Dokumente, Handschriften und Scanmappen eines Bereichs auf einen Blick. Jeder Ordner gleich im Bereich ist dort eine Mappe, wie eine echte Mappe im Regal, mit Farbe, Umschlag und Etikett.
+Die Übersicht zeigt alle Dokumente, Handschriften, Bilder und Scanmappen eines Bereichs auf einen Blick. Jeder Ordner gleich im Bereich ist dort eine Mappe, wie eine echte Mappe im Regal, mit Farbe, Umschlag und Etikett.
 
 ## Übersicht öffnen
 <!-- deckt: befehl:datei.uebersicht -->
 
 Tippe in der Seitenleiste auf "Übersicht". Auf der Startseite öffnet die Karte "Übersicht" den Bereich, in dem du zuletzt warst, gleich dort. Sie zeigt die Umschläge deiner Mappen und darunter die vier zuletzt bearbeiteten Dokumente, ein Tipp öffnet eines direkt. Unter "Neu" legst du dort auch gleich eine Scanmappe oder eine Mappe an.
 
-Links steht das Regal. Unter "Schnell" findest du die zuletzt bearbeiteten Dokumente, deine Favoriten und alles, was in keiner Mappe liegt. Unter "Arten" stehen Dokumente, Handschrift und Scanmappen getrennt. Darunter folgen deine Mappen, nach Regalbrettern geordnet. Ist das Fenster schmal, etwa auf dem iPad hochkant, steht das Regal als Zeile über dem Inhalt.
+Links steht das Regal. Unter "Schnell" findest du die zuletzt bearbeiteten Dokumente, deine Favoriten und alles, was in keiner Mappe liegt. Unter "Arten" stehen Dokumente, Handschrift, Bilder und Scanmappen getrennt. Darunter folgen deine Mappen, nach Regalbrettern geordnet. Ist das Fenster schmal, etwa auf dem iPad hochkant, steht das Regal als Zeile über dem Inhalt.
 
 Oben steht, wo du gerade bist: Übersicht, Regalbrett und Mappe. Ein Tipp auf "Übersicht" führt zurück. Ist die Seitenleiste zugeklappt, klappt die Taste ganz links sie wieder aus. Daneben suchst du über alle Titel, mit Befehl+F springst du ins Suchfeld. Ist das Fenster schmal, öffnet die Lupe eine eigene Suchzeile unter dem Kopf, das Kreuz schließt sie wieder. Mit den zwei Tasten daneben wechselst du zwischen Kacheln und einer Liste. Die Liste ist bei sehr vielen Dokumenten übersichtlicher, sie ordnet nach Heute, Gestern, dieser Woche und älter und zeigt bei Heften die Zahl der Seiten.
 
-"Neu" legt eine Mitschrift, ein Dokument, eine Scanmappe, einen Notizkalender oder eine Mappe an, in der Mappe und dem Register, die gerade offen sind. Ganz rechts stellst du Hell oder Dunkel ein, auf dem Telefon über "Darstellung" in der Seitenleiste.
+"Neu" legt eine Mitschrift, ein Dokument, ein Bild, eine Scanmappe oder eine Mappe an, in der Mappe und dem Register, die gerade offen sind. Ganz rechts stellst du Hell oder Dunkel ein, auf dem Telefon über "Darstellung" in der Seitenleiste.
 
 ## Mappe anlegen und gestalten
 

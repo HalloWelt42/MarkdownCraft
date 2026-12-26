@@ -11,7 +11,7 @@ import { dokumentArt, HANDSCHRIFT_ORDNER, type DokumentArt } from '../../kern/pf
 import { istStapelKnoten } from '../../kern/handschrift';
 import type { Knoten } from '../../kern/vertrag';
 
-export const ARTEN = ['bereich', 'markdown', 'text', 'handschrift', 'scan', 'kalender', 'datei'] as const;
+export const ARTEN = ['bereich', 'markdown', 'text', 'handschrift', 'scan', 'malerei', 'kalender', 'datei'] as const;
 export type Art = (typeof ARTEN)[number];
 
 /** Symbol je Art (Font Awesome). */
@@ -21,6 +21,7 @@ export const ART_SYMBOL: Record<Art, string> = {
   text: 'fa-regular fa-file',
   handschrift: 'fa-solid fa-signature',
   scan: 'fa-solid fa-book-open',
+  malerei: 'fa-solid fa-palette',
   kalender: 'fa-solid fa-calendar-days',
   datei: 'fa-solid fa-file-import',
 };
@@ -42,7 +43,7 @@ export function bereichSymbol(b: { art?: AblageArt; einzeldatei?: boolean }): st
 }
 
 /** Art eines Dokuments nach seiner Dokumentart. */
-export function artVonDokument(art: DokumentArt): Exclude<Art, 'scan' | 'kalender'> {
+export function artVonDokument(art: DokumentArt): Exclude<Art, 'scan' | 'malerei' | 'kalender'> {
   return art;
 }
 
@@ -58,6 +59,7 @@ export function artKlasse(art: Art): string {
 export function artVonKnoten(k: Knoten): Art | null {
   if (k.art !== 'seite') return null;
   if (k.mappe) return 'scan';
+  if (k.malerei) return 'malerei';
   if (k.kalender) return 'kalender';
   if (k.datei) return dokumentArt(k.datei);
   return k.ordner === HANDSCHRIFT_ORDNER || istStapelKnoten(k) ? 'handschrift' : null;

@@ -1,7 +1,7 @@
 /**
  * Eigenes Kontextmenü des Editors: Rechtsklick (oder die Kontextmenü-Taste, Umschalt+F10) zeigt statt des
- * Browsermenüs MarkdownCrafts Menü je nach Stelle: Zwischenablage, Format, Link, die Beiträge der Pakete (Tabellenzelle,
- * Bild und andere Medien, kontextbeitrag.ts) und den Block. Umschalt und Rechtsklick öffnen das Menü des Browsers,
+ * Browsermenüs MarkdownCrafts Menü je nach Stelle: Zwischenablage, Format, Kommentar, Sprache (Übersetzen und Vorlesen,
+ *), Link, die Beiträge der Pakete (Tabellenzelle, Bild und andere Medien, kontextbeitrag.ts) und den Block. Umschalt und Rechtsklick öffnen das Menü des Browsers,
  * etwa für Rechtschreibvorschläge, die eine Webseite nicht abfragen kann.
  *
  * Mit dem Finger bleibt langes Drücken auf Text beim Gerät (Textauswahl, Kopieren, Einsetzen). MarkdownCrafts Menü öffnet
@@ -28,6 +28,7 @@ import { adresseKopieren, linkFensterOeffnen, linkMoeglich } from './link';
 import { alsBegriffAnlegen, begriffMoeglich, linkBereich, linkEntfernen, linkInNeuemTabMoeglich, linkOeffnen, linkZielAnAuswahl } from './links';
 import { imCodeblock } from './schema';
 import { kommentarBeginnen, kommentarMoeglich } from '../erweiterungen/basis/kommentare';
+import { abHierBereich, karteOeffnen, textAuswahl as sprachAuswahl, uebersetzenMoeglich } from './sprache';
 
 export interface KontextmenueOptionen {
   kontext: EditorKontext | null;
@@ -165,8 +166,32 @@ function formatTeile(editor: Editor): MenueTeil[] {
 
 /** "Kommentar" zur Auswahl, auch mit dem Finger und im Code. */
 function kommentarTeile(editor: Editor): MenueTeil[] {
-  if (!kommentarMoeglich(editor)) return [];
+  // Ein gewählter ganzer Block bekommt "Kommentieren" im Blockteil, hier nur die Textauswahl.
+  if (!kommentarMoeglich(editor) || editor.state.selection instanceof NodeSelection) return [];
   return [{ art: 'eintrag', titel: T.format.kommentar, symbol: 'fa-regular fa-comment', kuerzel: kuerzelText('Mod+Alt+M'), aktion: () => kommentarBeginnen(editor) }];
+}
+
+/**
+ * Übersetzen der Auswahl und Vorlesen (Auswahl oder ab dem Absatz an der Stelle). Antwortet ein Dienst
+ * gerade nicht, steht sein Eintrag gesperrt mit dem Grund da, statt zu verschwinden.
+ */
+function sprachTeile(editor: Editor, stelle: KontextStelle): MenueTeil[] {
+  const sprache = editor.storage.ktSprache?.kontext?.sprache;
+  if (!sprache) return [];
+  const teile: MenueTeil[] = [];
+  const auswahl = sprachAuswahl(editor);
+  const uebersetzenSperre = sprache.uebersetzenGesperrt();
+  if (auswahl && (uebersetzenMoeglich(editor) || (uebersetzenSperre && editor.isEditable))) {
+    teile.push({ art: 'eintrag', titel: T.sprache.uebersetzen, symbol: 'fa-solid fa-language', gesperrt: !!uebersetzenSperre,
+      hinweis: uebersetzenSperre ?? undefined, aktion: () => karteOeffnen(editor) });
+  }
+  const vorlesenSperre = sprache.vorlesenGesperrt();
+  const bereich = auswahl ?? abHierBereich(editor, stelle.pos);
+  if (bereich && (sprache.vorlesenMoeglich() || vorlesenSperre)) {
+    teile.push({ art: 'eintrag', titel: auswahl ? T.kontext.auswahlVorlesen : T.kontext.abHierVorlesen, symbol: 'fa-solid fa-volume-high',
+      gesperrt: !!vorlesenSperre, hinweis: vorlesenSperre ?? undefined, aktion: () => sprache.vorlesen(bereich.from, bereich.to) });
+  }
+  return teile;
 }
 
 function linkTeile(editor: Editor, kontext: EditorKontext | null): MenueTeil[] {
@@ -204,6 +229,7 @@ export function kontextTeile(editor: Editor, kontext: EditorKontext | null, stel
     abschnitte.push({ titel: T.kontext.format, teile: formatTeile(editor) });
   }
   abschnitte.push({ titel: null, teile: kommentarTeile(editor) });
+  abschnitte.push({ titel: T.kontext.sprache, teile: sprachTeile(editor, stelle) });
   abschnitte.push({ titel: T.kontext.link, teile: linkTeile(editor, kontext) });
   const beitraege = kontextBeitraege(editor, stelle);
   for (const a of beitraege) abschnitte.push({ titel: a.titel, teile: a.teile });

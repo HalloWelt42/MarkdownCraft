@@ -196,6 +196,7 @@ export class SpeicherVerzeichnis implements SpeicherRegister {
           ort: ABLAGE_TEXTE.zentralOrt,
           ablage: anschluss.ablage(s.id),
           erreichbar: verbunden && s.erreichbar,
+          ...(s.fremd ? { fremd: true } : {}),
         }))
       : [];
     this.eintraege = [this.lokal(), ...zentrale];

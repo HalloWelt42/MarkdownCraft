@@ -1,24 +1,30 @@
-"""Anbindung Bildarchiv: Bilder aus der eigenen Bildersammlung als Karte mit Titel, Bild, Maßen und Format.
+"""Anbindung Bildarchiv: Bilder aus der eigenen Bildersammlung, in voller Größe für die Seite oder als
+Karte mit Titel, Bild, Maßen und Format.
 
 Bildarchiv nimmt den App-Schlüssel der Cloud an (Bearer), wenn das Konto des Schlüssels das Konto ist, dem
-Bildarchiv gehört (oder dort als weiteres Konto steht). Genutzt werden nur lesende Wege:
+Bildarchiv gehört (oder dort als weiteres Konto steht). Für die Karten werden nur lesende Wege genutzt:
 - `GET /api/v1/app`: `{kennung: "bildarchiv", fassung, einrichtung_noetig, ...}` (Prüfung, ohne Anmeldung),
 - `GET /api/v1/bilder?q=&ordnung=passung&je_seite=`: Suche, ohne geschützte Bilder; `je_seite=1` prüft den Schlüssel,
 - `GET /api/v1/bilder/{id}`: Angaben zu einem Bild,
-- `GET /api/v1/inhalt/vorschau/{id}`: Vorschaubild (WebP, 480 Pixel breit; geschützte nur verdeckt).
+- `GET /api/v1/inhalt/vorschau/{id}`: Vorschaubild (WebP, 480 Pixel breit; geschützte nur verdeckt),
+- `GET /api/v1/inhalt/bild/{id}`: die Bilddatei selbst; geschützte bekommt eine andere App nie.
 
 Links führen auf das Bild in der Suche von Bildarchiv (`/suche/<uuid>`); `/zeitleiste/<uuid>` und `/aehnliche/<uuid>`
-werden auch erkannt.
+werden auch erkannt. Sammlungen und Ablegen fürs Malen stehen in `bildarchiv_sammlungen`.
 """
 
 from __future__ import annotations
 
+from typing import Any
+
 import httpx
+from fastapi import APIRouter
 
 from ..fehler import MarkdownCraftFehler
 from ..vorschau.ablage import KartenAngaben
 from .basis import AnbindungInfo
 from .dienstkarten import UUID_MUSTER, Eintrag, HttpDienstkarten, Treffer, einzeilig, format_aus, pfad_nach, ursache, zahl
+from .bildarchiv_sammlungen import Sammlungen
 
 
 class Bildarchiv(HttpDienstkarten):
@@ -28,10 +34,20 @@ class Bildarchiv(HttpDienstkarten):
     dieser_eintrag = "Dieses Bild"
     im_dienst = "in Bildarchiv"
     adress_einstellung = "MARKDOWNCRAFT_BILDARCHIV_ADRESSE"
+    liefert_bilder = True
+
+    def __init__(self, adresse: str, schluessel: str, *, sammlung: str, original_hoechstens: int, original_zeitgrenze_s: float, **weiter: Any) -> None:
+        super().__init__(adresse, schluessel, **weiter)
+        self._sammlungen = Sammlungen(self, eigene=sammlung, hoechstens=original_hoechstens, zeitgrenze_s=original_zeitgrenze_s)
+
+    def wege(self) -> APIRouter:
+        r = super().wege()
+        self._sammlungen.wege(r)
+        return r
 
     def _nicht_eingerichtet(self) -> str:
         if not self.adresse:
-            return "Nicht eingerichtet. Setz im Sync-Dienst MARKDOWNCRAFT_BILDARCHIV_ADRESSE, dann kannst du Bilder aus Bildarchiv als Karte einfügen."
+            return "Nicht eingerichtet. Setz im Sync-Dienst MARKDOWNCRAFT_BILDARCHIV_ADRESSE, dann kannst du Bilder aus Bildarchiv einfügen."
         return self._ohne_schluessel()
 
     def _abgewiesen(self) -> str:
@@ -118,3 +134,6 @@ class Bildarchiv(HttpDienstkarten):
 
     async def _bild(self, kennung: str, hoechstens: int) -> bytes | None:
         return await self._bilddaten(f"/api/v1/inhalt/vorschau/{kennung}", hoechstens)
+
+    async def _original(self, kennung: str, hoechstens: int) -> bytes:
+        return await self._originaldaten(f"/api/v1/inhalt/bild/{kennung}", hoechstens)

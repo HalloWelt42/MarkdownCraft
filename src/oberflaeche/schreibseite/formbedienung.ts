@@ -32,6 +32,10 @@ export interface FormGastgeber {
   vorschau(f: Form | null, verborgen: ReadonlySet<string>): void;
   /** Rahmen in Blattpixeln zu Pixeln der Fläche. */
   aufSchirm(r: Rahmen): Rahmen;
+  /** Liegt eine Form in dem, was gerade offen ist (auf einer Buchseite: Seite oder Zettel)? */
+  zuSehen(f: Form): boolean;
+  /** Die Form mit der Zugehörigkeit, die ihr Ort ergibt (Buchseite: auf dem Zettel oder auf der Seite). */
+  zugeordnet<F extends Form>(f: F): F;
   /** Neue Form aus einem Umriss mit Farbe und Stärke (und Füllung) der Wahl. */
   neueForm(umriss: FormUmriss, vorbild?: { farbe: string; staerke: number }): Form;
   /** Gewählte Form geändert: Rahmen auf dem Schirm (für ihr Menü, mit Platz für den Drehgriff) oder null. */
@@ -74,7 +78,7 @@ export class FormBedienung {
    * dort nicht (wie ein Strich ganz auf dem Tisch).
    */
   private aufDemBlatt(f: Form): boolean {
-    return rahmenTreffen(formRahmen(f), this.gast.seite);
+    return this.gast.zuSehen(f) && rahmenTreffen(formRahmen(f), this.gast.seite);
   }
 
   /** Punkt waagrecht auf die offene Seite geholt: Aufziehen und Griffe enden am Rand der Seite. */
@@ -166,7 +170,7 @@ export class FormBedienung {
       // Wie gezogen muss sie die Seite berühren (ganz auf dem Tisch entsteht keine), dann endet sie an ihrem Rand.
       const gezogen = this.gast.neueForm(aufziehen(z.formArt, z.start, p));
       const umriss = aufziehen(z.formArt, this.waagrechtAufSeite(z.start), this.waagrechtAufSeite(p));
-      z.form = this.aufDemBlatt(gezogen) && sichtbar(umriss) ? this.amRandGehalten(this.gast.neueForm(umriss)) : null;
+      z.form = this.aufDemBlatt(this.gast.zugeordnet(gezogen)) && sichtbar(umriss) ? this.amRandGehalten(this.gast.neueForm(umriss)) : null;
       this.gast.vorschau(z.form, new Set());
       return;
     }
@@ -201,7 +205,7 @@ export class FormBedienung {
     // Erst übernehmen, dann die Vorschau weg: Die neue Form steht so ohne Lücke da (kein Aufblitzen der alten).
     if (z.art === 'griff') {
       if (uebernehmen && !formGleich(z.form, z.basis)) {
-        const neu = this.massGewichen(formGeaendert(z.form));
+        const neu = this.gast.zugeordnet(this.massGewichen(formGeaendert(z.form)));
         // Hängen andere Linien an einem bewegten Ende, ziehen ihre Enden mit, im selben Schritt.
         const mit = mitziehen(z.basis, neu, this.gast.blatt.formen);
         const nachbarn = massNachbarnAusweichen([neu, ...mit.map(([, g]) => g)], this.umgebung(neu.id)).filter(([a]) => !mit.some(([b]) => b.id === a.id));
@@ -213,11 +217,11 @@ export class FormBedienung {
       return;
     }
     const f = z.form;
-    if (!uebernehmen || !f || !sichtbar(f) || !this.aufDemBlatt(f)) {
+    if (!uebernehmen || !f || !sichtbar(f) || !this.aufDemBlatt(this.gast.zugeordnet(f))) {
       this.gast.vorschau(null, new Set());
       return;
     }
-    const neu = formNeu(f);
+    const neu = this.gast.zugeordnet(formNeu(f));
     this.gast.ausfuehren(this.hinzuMitAusweichen(neu), [neu]);
     this.gast.vorschau(null, new Set());
     this.wahlId = neu.id;
@@ -244,8 +248,8 @@ export class FormBedienung {
 
   /** Eine fertige Form ablegen und wählen (Werkzeug Formen, Automatisch); ganz auf dem Tisch neben der Seite entsteht keine. */
   ablegen(form: Form, waehlen = true): void {
-    if (!this.aufDemBlatt(form)) return;
-    const f = this.amRandGehalten(form);
+    const f = this.gast.zugeordnet(this.amRandGehalten(form));
+    if (!this.aufDemBlatt(this.gast.zugeordnet(form))) return;
     this.gast.ausfuehren(this.hinzuMitAusweichen(f), [f]);
     // Eine Linie am Lineal (Profil Mathematik) bleibt ungewählt: Man zeichnet einfach weiter wie mit dem Stift.
     if (!waehlen) return;
@@ -276,7 +280,7 @@ export class FormBedienung {
     const f = this.gewaehlt;
     if (!f) return;
     const d = aufSeiteGehalten(formRahmen(f), F.versatz, F.versatz, this.gast.seite);
-    const [kopie] = formKopien([f], d.dx, d.dy);
+    const kopie = this.gast.zugeordnet(formKopien([f], d.dx, d.dy)[0]);
     this.gast.ausfuehren(befehlFormenHinzu([kopie]), [kopie]);
     this.wahlId = kopie.id;
     this.zeigen();

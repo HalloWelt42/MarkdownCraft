@@ -12,6 +12,8 @@
   import { kalenderwoche, plus, teile, wochentag } from '../../kalender/datum';
   import { T } from '../../texte/huelle';
   import * as aktion from '../dienste/aktionen';
+  import { arbeitsbereich } from '../../kern/arbeitsbereich.svelte';
+  import { kalenderBereich } from './kalenderbereich.svelte';
   import { uebersichtAdresse } from '../dienste/adresse.svelte';
   import { anzeige } from '../zustand/anzeige.svelte';
   import { leisteSichtbar, leisteUmschalten } from '../zustand/flaechen';
@@ -77,10 +79,12 @@
   const schmal = $derived(kopfBreite > 0 && kopfBreite <= SCHMAL_KOPF);
   const telefon = $derived(kopfBreite > 0 && kopfBreite <= TELEFON_KOPF);
 
+  /** Im gemeinsamen Kalender führt die Übersicht zurück in den Bereich, aus dem man kam. */
   function zurUebersicht(e: MouseEvent): void {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
-    void aktion.uebersichtOeffnen();
+    if (kalenderBereich.ist(arbeitsbereich.zustand.bereich)) void kalenderBereich.zurueck();
+    else void aktion.uebersichtOeffnen();
   }
 </script>
 

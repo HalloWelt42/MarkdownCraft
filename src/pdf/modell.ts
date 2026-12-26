@@ -191,6 +191,18 @@ export interface Seitenumbruch {
   art: 'seitenumbruch';
 }
 
+/**
+ * Eine ganze PDF-Seite aus einem Bild, ohne Rand, Kopf und Fuß: eine Seite eines Handschrift-Blatts. Die
+ * Seite hat die Maße des Bilds (Millimeter), so steht jede Blattseite in ihrem eigenen Verhältnis da.
+ */
+export interface Vollseite {
+  art: 'vollseite';
+  datei: string;
+  alt: string;
+  breite: number;
+  hoehe: number;
+}
+
 /** Wörtlicher Quelltext (unbekannte Blöcke, Diagramme mit Fehler). */
 export interface Quelltext {
   art: 'quelltext';
@@ -219,6 +231,7 @@ export type Block =
   | Verzeichnis
   | Trennlinie
   | Seitenumbruch
+  | Vollseite
   | Quelltext
   | Platzhalter;
 
@@ -275,6 +288,8 @@ export interface Druckdokument {
   gestaltung: Gestaltung;
   texte: SatzTexte;
   bloecke: Block[];
+  /** Kein Titel vor den Blöcken: Das Dokument besteht nur aus ganzen Seiten (Handschrift). */
+  ohneTitel?: boolean;
   /** Begriffe der Seite in der Reihenfolge ihres ersten Vorkommens; leer heißt kein Glossar. */
   glossar: GlossarEintrag[];
 }

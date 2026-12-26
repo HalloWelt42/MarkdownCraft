@@ -89,7 +89,7 @@ describe('der gezogene Link trifft nach dem Neuladen die gezogene Seite', () => 
   it('ein Begriff "Plan" zeigt auf eine andere Seite', () => {
     const k = bereich(
       [{ pfad: 'Plan.md', titel: 'Plan' }, { pfad: 'Projekte/Plan.md', titel: 'Plan' }, { pfad: 'Ziel.md', titel: 'Ziel' }],
-      [{ name: 'Plan', ziel: 'Ziel', varianten: [], beschreibung: '' }],
+      [{ name: 'Plan', ziel: 'Ziel', varianten: [], beschreibung: '', mappe: '' }],
     );
     expect(ziel(k, ziehenUndNeuLaden(k, { titel: 'Plan', pfad: 'Plan.md', handschrift: false }))).toEqual(seite('Plan.md'));
   });

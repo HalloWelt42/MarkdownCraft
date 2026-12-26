@@ -19,6 +19,8 @@ import { dateiSchluessel, textAusDaten, type BereitEintrag, type StandEintrag, t
 export const BEREITHALTEN_VORGABEN = {
   /** Ruhe nach der letzten Änderung eines anderen Geräts, bevor der Bereich nachgeholt wird. */
   ruheMs: 2_000,
+  /** Ein größerer Text wartet beim Vorhalten, bis alle kleineren liegen. */
+  grossAbBytes: 10 * 1024 * 1024,
 } as const;
 
 export interface BereithaltenGrenzen {
@@ -160,14 +162,17 @@ export class Bereithalter {
     }
   }
 
-  /** Texte des Baums bis zur Grenze: die zuletzt geöffneten Seiten (`benutzt`) in ihrer Reihenfolge, dann die neuesten. */
+  /**
+   * Texte des Baums bis zur Grenze: die zuletzt geöffneten Seiten (`benutzt`) in ihrer Reihenfolge, dann die neuesten.
+   * Sehr große Dateien kommen zuletzt: Ein einziges Protokoll verdrängt sonst alle Seiten.
+   */
   private auswaehlen(baum: DienstEintrag[], benutzt: readonly RelPfad[]): { auswahl: DienstEintrag[]; ausgelassen: number } {
     const grenze = this.o.grenzen().texteBytes;
     const rang = new Map(benutzt.map((pfad, i) => [pfad, i]));
     const reihe = (e: DienstEintrag) => rang.get(e.pfad) ?? benutzt.length;
     const texte = baum
       .filter((e) => e.art === 'datei' && this.o.istText(e.pfad))
-      .sort((a, b) => reihe(a) - reihe(b) || b.geaendert - a.geaendert);
+      .sort((a, b) => Number(a.groesse > BEREITHALTEN_VORGABEN.grossAbBytes) - Number(b.groesse > BEREITHALTEN_VORGABEN.grossAbBytes) || reihe(a) - reihe(b) || b.geaendert - a.geaendert);
     const auswahl: DienstEintrag[] = [];
     let summe = 0;
     for (const e of texte) {

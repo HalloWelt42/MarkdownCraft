@@ -2,7 +2,7 @@
   Wechsler oben in der Seitenleiste: zeigt Bereich und Speicher; das Menü listet alle Speicher mit
   Zustandslampe und ihren Bereichen, springt frei hin und her (jeder Bereich öffnet mit seiner zuletzt offenen
   Seite) und legt je Speicher einen neuen Bereich an. Darunter die Wege Ordner, Datei, Dateimanager, den offenen
-  Bereich als ZIP, den offenen eigenen Bereich in den Papierkorb und Startseite.
+  Bereich als ZIP, den offenen eigenen Bereich in den Papierkorb und Startseite. Das Malbuch steht als fester Bereich für sich: Es gehört zur App und lässt sich weder umbenennen noch löschen.
 -->
 <script lang="ts">
   import MenueEintrag from '../../editor/menues/MenueEintrag.svelte';
@@ -19,6 +19,8 @@
   import Lampe from '../bausteine/Lampe.svelte';
   import { bereichInPapierkorb, kannInPapierkorb } from '../dienste/bereich-entfernen';
   import { bereichSymbol } from '../logik/arten';
+  import { hilfeOeffnen } from '../hilfe/zustand.svelte';
+  import { MALBUCH } from '../../inhalte/malbuch/index';
   import { ordnerZipExportieren, zipExportMoeglich } from '../dienste/export';
 
   const bereich = $derived(arbeitsbereich.zustand.bereich);
@@ -113,6 +115,8 @@
         <MenueEintrag klasse="gedimmt" symbol="fa-solid fa-plus" titel={sp.id === LOKAL ? `${T.speicher.neuerBereich} (${bereicheImBrowser(sp.ablage) ? T.speicher.imBrowser : T.speicher.inDerApp})` : T.speicher.neuerBereich} onclick={() => neuBeginnen(sp.id)} />
       {/if}
     {/each}
+    <div class="kt-menue-kopf kopf"><i class="fa-solid fa-lock"></i><span>{T.malbuch.fest}</span></div>
+    <MenueEintrag symbol="fa-solid fa-book-open" titel={T.malbuch.titel} onclick={() => tun(() => hilfeOeffnen(MALBUCH))} />
     <hr class="kt-trenner" />
     {#if ablage.echteDateien}
       <MenueEintrag symbol="fa-regular fa-folder-open" titel={T.leiste.ordnerOeffnen} onclick={() => tun(aktion.ordnerOeffnen)} />

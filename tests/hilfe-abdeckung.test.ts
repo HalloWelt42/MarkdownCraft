@@ -33,8 +33,15 @@ const kontext: EditorKontext = {
   zeichnungQuelle: () => '',
   // Mit Anbindung der Handschrift, damit auch ihre Slash-Einträge eine Hilfe brauchen.
   handschrift: { anlegenMoeglich: () => true, nurLesen: () => false, anlegen: async () => null, waehlen: async () => null, oeffnen: () => {} },
+  // Ebenso mit Tonnotizen.
+  tonnotizen: {
+    bereit: () => true, aufnehmenMoeglich: () => true, holen: async () => null, beiAenderung: () => () => {}, aufnehmen: async () => null,
+    weiterAufnehmen: () => {}, waehlen: async () => null, oeffnen: () => {}, umbenennen: async () => null,
+  },
   // Ebenso mit Karten aus eigenen Diensten.
   dienstkarten: { bereit: () => true, erkennen: () => null, waehlen: async () => null },
+  // Ebenso mit Textstellen aus BücherFreunde.
+  textstellen: { bereit: () => true, waehlen: async () => null },
 };
 
 function slashIds(): string[] {

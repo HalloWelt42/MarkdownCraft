@@ -66,6 +66,10 @@ export interface HilfeSeite {
   abschnitte: HilfeAbschnitt[];
   /** Beispiele in der Reihenfolge ihrer Kästen. */
   beispiele: HilfeBeispiel[];
+  /** Teil des Malbuchs, unter dem die Seite in der Navigation steht. */
+  teil?: string;
+  /** Der Text ist noch nicht geladen, nur Titel und Überschriften stehen da. */
+  ausstehend?: boolean;
 }
 
 // ---------- Code-Zäune ----------
@@ -300,7 +304,7 @@ function hilfeFelder(text: string): { titel?: string; icon?: string; reihenfolge
   return { titel: felder.titel?.text, icon: felder.symbol, reihenfolge: Number(wert('reihenfolge') ?? NaN), kapitel: wert('kapitel') || null };
 }
 
-function seiteBauen(quelle: HilfeQuelle): HilfeSeite {
+export function hilfeSeiteBauen(quelle: HilfeQuelle): HilfeSeite {
   const rumpf = ohneVorspann(quelle.text);
   const { titel, icon, reihenfolge, kapitel } = hilfeFelder(quelle.text);
   const mitVermerken = beispieleUmwandeln(rumpf);
@@ -358,7 +362,7 @@ export function hilfeFuerAusgabe(quellen: HilfeQuelle[], pro: boolean): HilfeQue
 
 /** Alle Seiten der Hilfe nach `reihenfolge`, dann Titel. */
 export function hilfeSeitenBauen(quellen: HilfeQuelle[]): HilfeSeite[] {
-  const seiten = quellen.map(seiteBauen);
+  const seiten = quellen.map(hilfeSeiteBauen);
   if (!seiten.some((s) => s.datei === HILFE_KUERZEL)) seiten.push(kuerzelSeite());
   return seiten.sort((a, b) => a.reihenfolge - b.reihenfolge || a.titel.localeCompare(b.titel, sprache()));
 }
@@ -460,11 +464,13 @@ function seiteFinden(seiten: HilfeSeite[], name: string): HilfeSeite | undefined
 }
 
 /**
- * Ziel eines Links in der Hilfe: `#anker` (auf der Seite `aktuell`), `datei.md#anker`, `datei`, `/~hilfe/datei#anker`
- * oder ein Wiki-Ziel `[[Titel#Anker]]` (Seitentitel oder Dateiname). Null, wenn keine Hilfe-Seite passt.
+ * Ziel eines Links in der Hilfe: `#anker` (auf der Seite `aktuell`), `datei.md#anker`, `datei`, `/~hilfe/datei#anker`,
+ * `/~malbuch/kapitel#anker` oder ein Wiki-Ziel `[[Titel#Anker]]` (Seitentitel oder Dateiname). Null, wenn keine Hilfe-Seite passt.
  */
 export function hilfeZielAufloesen(seiten: HilfeSeite[], ziel: string, aktuell: string): HilfeZiel | null {
-  const voll = entschluesselt(ziel.trim());
+  const voll = entschluesselt(ziel.trim())
+    .replace(/^\/?~malbuch\/(?=[^#])/, '/~hilfe/malbuch-')
+    .replace(/^\/?~malbuch(?=\/?(?:$|#))/, '/~hilfe/malbuch');
   const imBereich = /^\/?~hilfe(?:\/|$|#)/.test(voll);
   const roh = imBereich ? voll.replace(/^\/?~hilfe\/?/, '') : voll;
   const raute = roh.indexOf('#');

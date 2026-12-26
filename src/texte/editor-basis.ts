@@ -56,6 +56,8 @@ export const TEXTE_EDITOR_BASIS = {
   vorschau: {
     aktualisieren: m('TEXTE_EDITOR_BASIS.vorschau.aktualisieren'),
     ausschalten: m('TEXTE_EDITOR_BASIS.vorschau.ausschalten'),
+    /** Karte durch das Bild selbst ersetzen. */
+    alsBild: m('TEXTE_EDITOR_BASIS.vorschau.alsBild'),
     wirdGeholt: m('TEXTE_EDITOR_BASIS.vorschau.wirdGeholt'),
     nochNichtGeholt: m('TEXTE_EDITOR_BASIS.vorschau.nochNichtGeholt'),
     keineAbgelegt: m('TEXTE_EDITOR_BASIS.vorschau.keineAbgelegt'),

@@ -1,0 +1,232 @@
+{
+ "einzeln": [
+  {
+   "md": "```mermaid\nflowchart LR\n  A[Planung] --> B[Bewegung] --> C[Kampf] --> A\n```",
+   "art": "diagramm",
+   "auszug": "flowchart LR A[Planung] --> B[Bewegung] --> C[Kampf] --> A",
+   "abdruck": "3ed78107"
+  },
+  {
+   "md": "```mermaid\n%%{init: {'theme': 'base'}}%%\nsequenceDiagram\n  Alice->>Bob: Hallo\n```",
+   "art": "diagramm",
+   "auszug": "sequenceDiagram Alice->>Bob: Hallo",
+   "abdruck": "4ea5b9c0"
+  },
+  {
+   "md": "```svg w=300 align=center\n<svg xmlns=\"http://www.w3.org/2000/svg\"><title>Hexfeld</title><polygon points=\"0,0 1,1\"/></svg>\n```",
+   "art": "svg",
+   "auszug": "Hexfeld",
+   "abdruck": "d6b8f56e"
+  },
+  {
+   "md": "```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\"><rect/></svg>\n```",
+   "art": "svg",
+   "auszug": "",
+   "abdruck": "c1ff4ff7"
+  },
+  {
+   "md": "```python wrap=off\nprint('hallo')   \n```",
+   "art": "code",
+   "auszug": "print('hallo')",
+   "abdruck": "8318991b"
+  },
+  {
+   "md": "~~~\nohne Sprache\n~~~",
+   "art": "code",
+   "auszug": "ohne Sprache",
+   "abdruck": "c2cb3257"
+  },
+  {
+   "md": "$$\nS = \\sum_i a_i \\cdot w_i\n$$",
+   "art": "formel",
+   "auszug": "S = \\sum_i a_i \\cdot w_i",
+   "abdruck": "0bdb5038"
+  },
+  {
+   "md": "$$E = mc^2$$",
+   "art": "formel",
+   "auszug": "E = mc^2",
+   "abdruck": "f043d5ad"
+  },
+  {
+   "md": "| Einheit | Kosten | Stärke |\n|:---|---:|:---:|\n| Jäger | 3 | 2 |",
+   "art": "tabelle",
+   "auszug": "Einheit, Kosten, Stärke",
+   "abdruck": "27ba39b8"
+  },
+  {
+   "md": "> [!warning] Achtung Hyperraum\n> Sprünge kosten Treibstoff.",
+   "art": "hinweis",
+   "auszug": "Achtung Hyperraum",
+   "abdruck": "40a04d2d"
+  },
+  {
+   "md": "> [!note]\n> Nur der Inhalt, kein Titel.",
+   "art": "hinweis",
+   "auszug": "Nur der Inhalt, kein Titel.",
+   "abdruck": "9199d05f"
+  },
+  {
+   "md": "![Karte mit sechseckigen Feldern](assets/karte.png \"width=60; align=center\")",
+   "art": "bild",
+   "auszug": "Karte mit sechseckigen Feldern",
+   "abdruck": "30bb14e5"
+  },
+  {
+   "md": "![](assets/Feld%20gross.png)",
+   "art": "bild",
+   "auszug": "Feld%20gross.png",
+   "abdruck": "53e213b0"
+  },
+  {
+   "md": "![Titel](<assets/mit leerzeichen.jpg>)",
+   "art": "bild",
+   "auszug": "Titel",
+   "abdruck": "ac31495e"
+  },
+  {
+   "md": "![Schlachtmusik](assets/schlacht.mp3)",
+   "art": "ton",
+   "auszug": "Schlachtmusik",
+   "abdruck": "b1722040"
+  },
+  {
+   "md": "![Einführung](assets/film.mp4 \"width=80\")",
+   "art": "video",
+   "auszug": "Einführung",
+   "abdruck": "bb9ecc6c"
+  },
+  {
+   "md": "![Regeln](assets/regeln.pdf \"height=600\")",
+   "art": "pdf",
+   "auszug": "Regeln",
+   "abdruck": "dd1bce77"
+  },
+  {
+   "md": "![Skizze](assets/plan.excalidraw.svg)",
+   "art": "zeichnung",
+   "auszug": "Skizze",
+   "abdruck": "9fe624fc"
+  },
+  {
+   "md": "![Ablauf](assets/ablauf.drawio.svg)",
+   "art": "zeichnung",
+   "auszug": "Ablauf",
+   "abdruck": "65268dd3"
+  },
+  {
+   "md": "![Regal](assets/Handschrift.handschrift.svg \"width=60\")",
+   "art": "handschrift",
+   "auszug": "Regal",
+   "abdruck": "ffb6a88f"
+  },
+  {
+   "md": "[Video](https://www.youtube.com/watch?v=x \"embed; height=450\")",
+   "art": "einbettung",
+   "auszug": "Video",
+   "abdruck": "27002ee4"
+  },
+  {
+   "md": "Ein ganz normaler Absatz mit ![Bild](a.png) darin.",
+   "art": null,
+   "auszug": null,
+   "abdruck": null
+  },
+  {
+   "md": "# Überschrift",
+   "art": null,
+   "auszug": null,
+   "abdruck": null
+  },
+  {
+   "md": "- eins\n- zwei",
+   "art": null,
+   "auszug": null,
+   "abdruck": null
+  },
+  {
+   "md": "> Ein Zitat",
+   "art": null,
+   "auszug": null,
+   "abdruck": null
+  },
+  {
+   "md": "```mermaid\nflowchart TD\n  Knoten0 --> Knoten1 --> Knoten2 --> Knoten3 --> Knoten4 --> Knoten5 --> Knoten6 --> Knoten7 --> Knoten8 --> Knoten9 --> Knoten10 --> Knoten11 --> Knoten12 --> Knoten13 --> Knoten14 --> Knoten15 --> Knoten16 --> Knoten17 --> Knoten18 --> Knoten19 --> Knoten20 --> Knoten21 --> Knoten22 --> Knoten23 --> Knoten24 --> Knoten25 --> Knoten26 --> Knoten27 --> Knoten28 --> Knoten29\n```",
+   "art": "diagramm",
+   "auszug": "flowchart TD Knoten0 --> Knoten1 --> Knoten2 --> Knoten3 ...",
+   "abdruck": "4cfe249d"
+  },
+  {
+   "md": "```\nZeile mit Emoji 🚀 und Umlauten äöü xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```",
+   "art": "code",
+   "auszug": "Zeile mit Emoji 🚀 und Umlauten äöü xxxxxxxxxxxxxxxxxxxxx ...",
+   "abdruck": "713eb15e"
+  }
+ ],
+ "seiten": [
+  {
+   "md": "---\ntitle: Spielablauf\n---\n\n# Spielablauf\n\nJede Runde beginnt mit der Planung.\n\n```mermaid\nflowchart LR\n  A[Planung] --> B[Bewegung]\n```\n\nDie Stärke ergibt sich aus\n\n$$\nS = \\sum_i a_i\n$$\n\n## Karte\n\n![Karte](assets/karte.png)\n\n- Liste\n\n  ```js\n  eingerückt();\n  ```\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n> [!tip] Tipp\n> Weniger ist mehr.\n\n```mermaid\nflowchart TD\n  X --> Y\n```\n",
+   "bloecke": [
+    {
+     "art": "diagramm",
+     "nr": 1,
+     "auszug": "flowchart LR A[Planung] --> B[Bewegung]",
+     "abdruck": "d214b39e"
+    },
+    {
+     "art": "formel",
+     "nr": 1,
+     "auszug": "S = \\sum_i a_i",
+     "abdruck": "610cfd1b"
+    },
+    {
+     "art": "bild",
+     "nr": 1,
+     "auszug": "Karte",
+     "abdruck": "1a481de0"
+    },
+    {
+     "art": "tabelle",
+     "nr": 1,
+     "auszug": "A, B",
+     "abdruck": "8215424b"
+    },
+    {
+     "art": "hinweis",
+     "nr": 1,
+     "auszug": "Tipp",
+     "abdruck": "0cee410d"
+    },
+    {
+     "art": "diagramm",
+     "nr": 2,
+     "auszug": "flowchart TD X --> Y",
+     "abdruck": "26886c3b"
+    }
+   ]
+  },
+  {
+   "md": "Absatz\n\n::::spalten gleich\n:::spalte\n\n```mermaid\nflowchart LR\n  innen\n```\n\n:::\n:::spalte\n\nText\n\n:::\n::::\n\n```mermaid\nflowchart LR\n  aussen\n```\n\n![Ton](assets/a.mp3)\n\n![Bild](assets/b.png)\n",
+   "bloecke": [
+    {
+     "art": "diagramm",
+     "nr": 1,
+     "auszug": "flowchart LR aussen",
+     "abdruck": "c57fc6f1"
+    },
+    {
+     "art": "ton",
+     "nr": 1,
+     "auszug": "Ton",
+     "abdruck": "94c2044d"
+    },
+    {
+     "art": "bild",
+     "nr": 1,
+     "auszug": "Bild",
+     "abdruck": "0accf847"
+    }
+   ]
+  }
+ ]
+}

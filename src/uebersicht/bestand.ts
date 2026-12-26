@@ -1,13 +1,13 @@
 /**
  * Bestand der Übersicht aus dem Seitenbaum des offenen Bereichs: alle Dokumente (Markdown, Text,
- * Handschrift samt Heften, Scanmappen) und die Mappen. Eine Mappe ist ein Ordner auf oberster Ebene; ihre Unterordner
- * sind Register. Die Sammelordner `Handschrift/` und `Scans/` sind keine Mappen: Was dort liegt, gilt als "Ohne Mappe".
+ * Handschrift samt Heften, Scanmappen, gemalte Bilder) und die Mappen. Eine Mappe ist ein Ordner auf oberster Ebene; ihre Unterordner
+ * sind Register. Die Sammelordner `Handschrift/`, `Scans/` und `Malerei/` sind keine Mappen: Was dort liegt, gilt als "Ohne Mappe".
  * Ohne DOM; Zeiten kommen über `geaendert`.
  */
 import type { Knoten } from '../kern/vertrag';
-import { dokumentArt, HANDSCHRIFT_ORDNER, KALENDER_ORDNER, SCAN_ORDNER } from '../kern/pfade';
+import { dokumentArt, HANDSCHRIFT_ORDNER, KALENDER_ORDNER, MALEREI_ORDNER, SCAN_ORDNER } from '../kern/pfade';
 
-export type DokArt = 'markdown' | 'text' | 'handschrift' | 'scan' | 'kalender';
+export type DokArt = 'markdown' | 'text' | 'handschrift' | 'scan' | 'malerei' | 'kalender';
 
 export interface Dok {
   /** Kennung des Knotens im Baum. */
@@ -15,7 +15,7 @@ export interface Dok {
   titel: string;
   art: DokArt;
   /** Wie es öffnet: als Seite (Datei), als Heft oder als Scanmappe (Ordner). */
-  oeffnen: { wie: 'seite' | 'heft' | 'scan' | 'kalender'; pfad: string };
+  oeffnen: { wie: 'seite' | 'heft' | 'scan' | 'malerei' | 'kalender'; pfad: string };
   /** Ordner der Mappe, in der es liegt; fehlt: ohne Mappe. */
   mappe?: string;
   /** Name des Registers (Unterordner der Mappe), in dem es liegt. */
@@ -43,19 +43,20 @@ export interface Bestand {
   mappen: MappeEintrag[];
 }
 
-const SAMMELORDNER = new Set([HANDSCHRIFT_ORDNER, SCAN_ORDNER, KALENDER_ORDNER]);
+const SAMMELORDNER = new Set([HANDSCHRIFT_ORDNER, SCAN_ORDNER, KALENDER_ORDNER, MALEREI_ORDNER]);
 
 /**
  * Im Baum ist ein Ordner eine Seite mit `ordner` (ohne `datei`, oder mit `index.md` bzw. `Ordner.md` als ihrem Text).
  * Hefte und Scanmappen sind Ordner, zählen aber als ein Dokument.
  */
 function istBehaelter(k: Knoten): boolean {
-  return !!k.ordner && !k.heft && !k.mappe && !k.kalender && k.art === 'seite';
+  return !!k.ordner && !k.heft && !k.mappe && !k.kalender && !k.malerei && k.art === 'seite';
 }
 
 /** Ein Knoten als Dokument, oder null, wenn er keinen eigenen Inhalt hat (reiner Ordner, fremde Datei). */
 function alsDok(k: Knoten): Omit<Dok, 'mappe' | 'register' | 'geaendert'> | null {
   if (k.mappe && k.ordner) return { id: k.id, titel: k.titel, art: 'scan', oeffnen: { wie: 'scan', pfad: k.ordner } };
+  if (k.malerei && k.ordner) return { id: k.id, titel: k.titel, art: 'malerei', oeffnen: { wie: 'malerei', pfad: k.ordner } };
   if (k.kalender && k.ordner) return { id: k.id, titel: k.titel, art: 'kalender', oeffnen: { wie: 'kalender', pfad: k.ordner } };
   if (k.heft && k.ordner) {
     const blaetter = k.kinder.filter((x) => x.datei);
@@ -85,7 +86,7 @@ export function bestandBilden(baum: readonly Knoten[], geaendert: (pfad: string)
   /** Alles unter einem Knoten (samt ihm) in Mappe und Register. */
   const tief = (k: Knoten, mappe?: MappeEintrag, register?: string): void => {
     aufnehmen(k, mappe, register);
-    if (k.heft || k.mappe || k.kalender) return;
+    if (k.heft || k.mappe || k.kalender || k.malerei) return;
     for (const kind of k.kinder) tief(kind, mappe, register);
   };
   for (const k of baum) {

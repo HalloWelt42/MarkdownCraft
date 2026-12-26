@@ -12,6 +12,8 @@ import { sprache, type Sprache } from '../../sprachen/sprachen';
 
 /** Ordner aller Bilder der Hilfe relativ zur Wurzel der App, darunter einer je Sprache. */
 export const BILDER_WURZEL = 'hilfe-bilder';
+/** Ordner der Bilder des Malbuchs, nur eine Sprache. */
+export const MALBUCH_BILDER = 'malbuch';
 
 /** Ordner der Bilder einer Sprache unter der Basis der App (`/` oder etwa `/MarkdownCraft/`), ohne Angabe die der Sitzung. */
 export function bildOrdner(s: Sprache = sprache()): string {

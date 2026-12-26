@@ -29,6 +29,8 @@ from .bereiche import (
     TextErgebnis,
     Verbleib,
 )
+from .buecherfreunde import BuecherFreundeZugang
+from .buecherfreunde_speicher import BuecherFreundeSpeicher
 from .einstellungen import Einstellungen
 from .ereignisse import sse_strom
 from .fehler import MarkdownCraftFehler
@@ -40,7 +42,7 @@ from .programme.dienst import Programmzugriff
 from .programme.mcp import mcp_wege
 from .programme.wege import router as programm_wege
 from .rumpf import koerper_lesen
-from .speicher import Eintrag, GelesenerAnfang, Speicher, SpeicherInfo
+from .speicher import Eintrag, GelesenesStueck, Speicher, SpeicherInfo
 from .zugang.pruefung import Torwache, Zugang
 from .zugang.verwaltung import router as zugangs_wege
 
@@ -234,10 +236,13 @@ async def baum(b: BereichDep) -> list[Eintrag]:
     return await b.baum()
 
 
-def anfang_aus_kopf(kopf: str | None) -> int | None:
-    """Länge aus `Range: bytes=0-N` (nur der Anfang einer Datei); andere Bereiche liefern die ganze Datei."""
-    treffer = re.fullmatch(r"\s*bytes\s*=\s*0-(\d{1,12})\s*", kopf or "")
-    return int(treffer.group(1)) + 1 if treffer else None
+def stueck_aus_kopf(kopf: str | None) -> tuple[int, int] | None:
+    """Start und Länge aus `Range: bytes=A-B`; andere Formen liefern die ganze Datei."""
+    treffer = re.fullmatch(r"\s*bytes\s*=\s*(\d{1,12})-(\d{1,12})\s*", kopf or "")
+    if not treffer:
+        return None
+    start, ende = int(treffer.group(1)), int(treffer.group(2))
+    return (start, ende - start + 1) if ende >= start else None
 
 
 # Kopfzeile, mit der ein Gerät eine fehlende Datei als leere Antwort (204) statt als 404 erbittet.
@@ -253,9 +258,9 @@ async def datei_lesen(
     teil: Annotated[str | None, Header(alias="Range")] = None,
     fehlt: Annotated[str | None, Header(alias=FEHLT_KOPF)] = None,
 ) -> Response:
-    laenge = anfang_aus_kopf(teil)
+    stueck = stueck_aus_kopf(teil)
     try:
-        gelesen = await (b.lesen(pfad) if laenge is None else b.lesen_anfang(pfad, laenge))
+        gelesen = await (b.lesen(pfad) if stueck is None else b.lesen_stueck(pfad, stueck[1], stueck[0]))
     except MarkdownCraftFehler as f:
         # Wer fragt, ob es eine Datei gibt (Reihenfolge, Begriffe, Kommentare einer Seite), bekommt "gibt es nicht"
         # als gewöhnliche Antwort statt als Fehler; sonst färbt jede fehlende Datei die Konsole des Browsers rot.
@@ -271,8 +276,11 @@ async def datei_lesen(
         return Response(status_code=304, headers=kopf)
     art = inhaltstyp(pfad) or "application/octet-stream"
     # Eine leere Datei hat keinen Anfang: Sie kommt ganz (leer) zurück, wie es HTTP für Bereiche erlaubt.
-    if isinstance(gelesen, GelesenerAnfang) and gelesen.groesse > 0:
-        bereich = f"bytes 0-{len(gelesen.daten) - 1}/{gelesen.groesse}"
+    if stueck and isinstance(gelesen, GelesenesStueck) and gelesen.groesse > 0:
+        start = stueck[0]
+        if start >= gelesen.groesse:
+            return Response(status_code=416, headers={**kopf, "Content-Range": f"bytes */{gelesen.groesse}"})
+        bereich = f"bytes {start}-{start + len(gelesen.daten) - 1}/{gelesen.groesse}"
         return Response(status_code=206, content=gelesen.daten, media_type=art, headers={**kopf, "Content-Range": bereich})
     return Response(content=gelesen.daten, media_type=art, headers=kopf)
 
@@ -392,6 +400,15 @@ def speicher_aus(e: Einstellungen) -> list[Speicher]:
         liste.append(CloudSpeicher("cloud", e.cloud_name, zugang))
     if e.nas_ordner is not None:
         liste.append(OrdnerSpeicher("nas", e.nas_name, e.nas_ordner, e.nas_abfrage_s, e.nas_muss_eingehaengt_sein))
+    if e.buecherfreunde_eingerichtet:
+        liste.append(
+            BuecherFreundeSpeicher(
+                BuecherFreundeZugang.aus(e),
+                e.daten_ordner / "buecherfreunde",
+                bereich_name=e.buecherfreunde_name,
+                abfrage_s=e.buecherfreunde_abfrage_s,
+            )
+        )
     return liste
 
 

@@ -5,11 +5,16 @@
  *   /<speicher>/<bereich>/<pfad ohne .md>     Seite, `#anker` springt zum Abschnitt, `?ansicht=lesen|quelltext`
  *   /<speicher>/<bereich>/~begriffe           Begriffe des Bereichs
  *   /<speicher>/<bereich>/~handschrift/<pfad> Handschrift des Bereichs
+ *   /<speicher>/<bereich>/~malerei/<Ordner>   Gemaltes Bild
+ *   /<speicher>/<bereich>/~tonnotizen/<id>    Tonnotizen, mit Kennung eine davon
  *   /~einstellungen/<tab>                     Einstellungen
  *   /~hilfe/<datei>                           Hilfe-Seite, `#anker` springt zum Abschnitt
+ *   /~malbuch/<kapitel>                       Malbuch, ein eigener Bereich mit denselben Seiten
  *
  * Pfadteile bleiben lesbar: Umlaute stehen wörtlich, Leerzeichen werden zu `_` (ein echter `_` zu `%5F`),
- * kodiert wird nur, was die Adresse sonst bräche.
+ * kodiert wird nur, was die Adresse oder ein Markdown-Linkziel sonst bräche (runde Klammern beenden `[text](ziel)`,
+ *). Der Sync-Dienst bildet Seitenadressen gleich (`dienst/markdowncraft_sync/seiten/adresse.py`), die gemeinsame
+ * Probe steht in `dienst/tests/gleich_adresse.json`.
  */
 import type { RelPfad } from '../../ablage/schnittstelle';
 import { HANDSCHRIFT_ENDUNG, HANDSCHRIFT_ORDNER } from '../../kern/pfade';
@@ -18,7 +23,7 @@ export { HANDSCHRIFT_ENDUNG, HANDSCHRIFT_ORDNER };
 
 export type AdressAnsicht = 'bearbeiten' | 'lesen' | 'quelltext';
 
-export const EINSTELLUNGS_TABS = ['darstellung', 'editor', 'speichern', 'dateien', 'sicherung', 'kalender', 'drucken', 'anbindungen', 'kuerzel', 'info'] as const;
+export const EINSTELLUNGS_TABS = ['darstellung', 'editor', 'speichern', 'dateien', 'sprache', 'anbindungen', 'sicherung', 'kalender', 'drucken', 'kuerzel', 'info'] as const;
 export type AdressTab = (typeof EINSTELLUNGS_TABS)[number];
 
 export type Ort =
@@ -30,11 +35,19 @@ export type Ort =
   | { art: 'handschrift'; speicher: string; bereich: string; pfad?: string }
   /** Scanmappe: `pfad` ist der Ordner der Mappe im Bereich. */
   | { art: 'scan'; speicher: string; bereich: string; pfad: string }
+  /** Gemaltes Bild: `pfad` ist sein Ordner im Bereich. */
+  | { art: 'malerei'; speicher: string; bereich: string; pfad: string }
+  /** Tonnotizen, mit `id` eine davon. */
+  | { art: 'tonnotizen'; speicher: string; bereich: string; id?: string }
   /** Übersicht, mit `mappe` der Ordner einer Mappe. */
   | { art: 'uebersicht'; speicher: string; bereich: string; mappe?: string };
 
 /** Reservierte Namen hinter dem Bereich und auf oberster Ebene. */
-export const SONDER = { begriffe: '~begriffe', handschrift: '~handschrift', scan: '~scan', uebersicht: '~uebersicht', einstellungen: '~einstellungen', hilfe: '~hilfe' } as const;
+export const SONDER = { begriffe: '~begriffe', handschrift: '~handschrift', scan: '~scan', malerei: '~malerei', uebersicht: '~uebersicht', tonnotizen: '~tonnotizen', einstellungen: '~einstellungen', hilfe: '~hilfe', malbuch: '~malbuch' } as const;
+
+/** Hilfe-Seiten dieses Namens und mit ihm als Vorsilbe stehen unter der Adresse des Malbuchs. */
+const MALBUCH = SONDER.malbuch.slice(1);
+const buchTeil = (datei: string): string | null => (datei === MALBUCH ? '' : datei.startsWith(`${MALBUCH}-`) ? datei.slice(MALBUCH.length + 1) : null);
 
 // ---------- Pfadteile ----------
 
@@ -45,6 +58,8 @@ export function teilKodieren(teil: string): string {
   for (const z of teil) {
     if (z === ' ') aus += '_';
     else if (z === '_') aus += '%5F';
+    else if (z === '(') aus += '%28';
+    else if (z === ')') aus += '%29';
     else if (z === '%' || z === '/' || z === '?' || z === '#' || z === '\\' || z === '"' || z === '<' || z === '>' || z === '`'
       || z === '^' || z === '{' || z === '}' || z === '|' || /[\u0000-\u001f\u007f]/.test(z)) {
       aus += encodeURIComponent(z);
@@ -98,8 +113,9 @@ export function adresseBilden(ort: Ort, vorgabe: 'bearbeiten' | 'lesen' = 'bearb
     case 'einstellungen':
       return `/${SONDER.einstellungen}/${ort.tab}`;
     case 'hilfe': {
-      const datei = ort.datei ? `/${teilKodieren(ort.datei)}` : '';
-      return `/${SONDER.hilfe}${datei}${ort.anker ? `#${encodeURIComponent(ort.anker)}` : ''}`;
+      const kapitel = ort.datei ? buchTeil(ort.datei) : null;
+      const teil = kapitel ?? ort.datei;
+      return `/${kapitel === null ? SONDER.hilfe : SONDER.malbuch}${teil ? `/${teilKodieren(teil)}` : ''}${ort.anker ? `#${encodeURIComponent(ort.anker)}` : ''}`;
     }
     case 'begriffe':
       return `${bereichsWurzel(ort.speicher, ort.bereich)}/${SONDER.begriffe}`;
@@ -109,6 +125,10 @@ export function adresseBilden(ort: Ort, vorgabe: 'bearbeiten' | 'lesen' = 'bearb
     }
     case 'scan':
       return `${bereichsWurzel(ort.speicher, ort.bereich)}/${SONDER.scan}/${pfadKodieren(ort.pfad)}`;
+    case 'malerei':
+      return `${bereichsWurzel(ort.speicher, ort.bereich)}/${SONDER.malerei}/${pfadKodieren(ort.pfad)}`;
+    case 'tonnotizen':
+      return `${bereichsWurzel(ort.speicher, ort.bereich)}/${SONDER.tonnotizen}${ort.id ? `/${teilKodieren(ort.id)}` : ''}`;
     case 'uebersicht':
       return `${bereichsWurzel(ort.speicher, ort.bereich)}/${SONDER.uebersicht}${ort.mappe ? `/${pfadKodieren(ort.mappe)}` : ''}`;
     case 'seite': {
@@ -168,6 +188,10 @@ export function adresseLesen(pfadname: string, suche = '', hash = ''): Ort {
     const anker = ankerLesen(hash);
     return { art: 'hilfe', ...(roh[1] ? { datei: teilLesen(roh[1]) } : {}), ...(anker ? { anker } : {}) };
   }
+  if (roh[0] === SONDER.malbuch) {
+    const anker = ankerLesen(hash);
+    return { art: 'hilfe', datei: roh[1] ? `${MALBUCH}-${teilLesen(roh[1])}` : MALBUCH, ...(anker ? { anker } : {}) };
+  }
   if (roh.length < 2) return { art: 'start' };
   const speicher = teilLesen(roh[0]);
   const bereich = teilLesen(roh[1]);
@@ -181,6 +205,11 @@ export function adresseLesen(pfadname: string, suche = '', hash = ''): Ort {
     const pfad = rest.slice(1).map(teilLesen).join('/');
     return pfad ? { art: 'scan', speicher, bereich, pfad } : { art: 'seite', speicher, bereich };
   }
+  if (rest[0] === SONDER.malerei) {
+    const pfad = rest.slice(1).map(teilLesen).join('/');
+    return pfad ? { art: 'malerei', speicher, bereich, pfad } : { art: 'seite', speicher, bereich };
+  }
+  if (rest[0] === SONDER.tonnotizen) return { art: 'tonnotizen', speicher, bereich, ...(rest[1] ? { id: teilLesen(rest[1]) } : {}) };
   if (rest[0] === SONDER.uebersicht) {
     const mappe = rest.slice(1).map(teilLesen).join('/');
     return { art: 'uebersicht', speicher, bereich, ...(mappe ? { mappe } : {}) };
@@ -214,7 +243,7 @@ export interface OrtsZustand {
   seite?: RelPfad;
   anker?: string;
   ansicht: AdressAnsicht;
-  sonder?: { art: 'begriffe' } | { art: 'handschrift'; pfad?: string } | { art: 'scan'; pfad: string } | { art: 'uebersicht'; mappe?: string };
+  sonder?: { art: 'begriffe' } | { art: 'handschrift'; pfad?: string } | { art: 'scan'; pfad: string } | { art: 'malerei'; pfad: string } | { art: 'uebersicht'; mappe?: string } | { art: 'tonnotizen'; id?: string };
   /** Ein Bereich wartet auf "Fortsetzen": seine Adresse bleibt stehen. */
   wartet?: Ort;
 }
@@ -227,6 +256,8 @@ export function ortAusZustand(z: OrtsZustand): Ort {
     if (z.sonder?.art === 'begriffe') return { art: 'begriffe', ...basis };
     if (z.sonder?.art === 'handschrift') return { art: 'handschrift', ...basis, ...(z.sonder.pfad ? { pfad: z.sonder.pfad } : {}) };
     if (z.sonder?.art === 'scan') return { art: 'scan', ...basis, pfad: z.sonder.pfad };
+    if (z.sonder?.art === 'malerei') return { art: 'malerei', ...basis, pfad: z.sonder.pfad };
+    if (z.sonder?.art === 'tonnotizen') return { art: 'tonnotizen', ...basis, ...(z.sonder.id ? { id: z.sonder.id } : {}) };
     if (z.sonder?.art === 'uebersicht') return { art: 'uebersicht', ...basis, ...(z.sonder.mappe ? { mappe: z.sonder.mappe } : {}) };
     if (!z.seite) return { art: 'seite', ...basis };
     return {

@@ -32,8 +32,8 @@ from ..fehler import MarkdownCraftFehler
 
 log = logging.getLogger(__name__)
 
-Recht = Literal["lesen", "suchen", "schreiben", "kommentieren"]
-RECHTE: tuple[Recht, ...] = ("lesen", "suchen", "schreiben", "kommentieren")
+Recht = Literal["lesen", "suchen", "schreiben", "kommentieren", "anhaenge"]
+RECHTE: tuple[Recht, ...] = ("lesen", "suchen", "schreiben", "kommentieren", "anhaenge")
 PRAEFIX = "kt_"
 ANFANG_ZEICHEN = 8
 """So viele Zeichen des Werts (samt `kt_`) bleiben zum Wiedererkennen sichtbar."""
@@ -213,7 +213,7 @@ class Schluesselbund:
         self._bereit()
         rechte_sauber = [r for r in RECHTE if r in set(rechte)]
         if not rechte_sauber:
-            raise MarkdownCraftFehler("ungueltiger_name", "Wähl mindestens ein Recht: lesen, suchen, schreiben oder kommentieren.")
+            raise MarkdownCraftFehler("ungueltiger_name", "Wähl mindestens ein Recht: lesen, suchen, schreiben, kommentieren oder anhaenge.")
         if bereiche is not None:
             bereiche = sorted(set(bereiche))
             if not bereiche:

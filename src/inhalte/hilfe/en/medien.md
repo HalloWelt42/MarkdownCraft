@@ -196,13 +196,15 @@ Type `/embed` and enter the address in the field. You can also find this entry v
 <!-- /ausgabe -->
 
 <!-- ausgabe: pro -->
-## Cards from video archive, Cloud, and image archive
+## Cards from video archive and Cloud, images from image archive
 
 <!-- deckt: slash:medien-dienstkarte-videoarchiv, slash:medien-dienstkarte-cloud-dateien, slash:medien-dienstkarte-bildarchiv, format:Karte aus einem eigenen Dienst -->
 
-You can place a video from video archive, a file from Cloud, or an image from image archive in the page as a card. The card shows an image, the title, and a few details: for a video, duration and channel; for a file, type, size, and date; for an image, the dimensions. If a file has no image, such as a PDF, the icon for its type appears instead. A click opens the entry in the service in a new tab.
+You can add a video from video archive or a file from Cloud to a page as a card. The card shows the image, the title, and a few details: for videos, length and channel; for files, type, size, and date. If a file has no image, such as a PDF, the card shows the icon for its type. Clicking it opens the item in the service in a new tab.
 
-Type `/videoarchiv`, `/cloud`, or `/bildarchiv` and search for a few words from the title. Use the arrow keys or a tap to pick a result; press Enter or "Insert" to add it to the page. If you've already copied the address, paste it into an empty paragraph and click "As card". If the service is currently turned off in the sync service, a message tells you, and the link stays a link.
+Type `/videoarchiv`, `/cloud` or `/bildarchiv` and search for a few words from the title. Use the arrow keys or a tap to pick a result, and Enter or "Insert" puts it in the page. If you already copied the address, paste it into an empty paragraph and click "As card", or, for an image from image archive, click "Embed". If the service has since been turned off in the sync service, a message tells you, and the link stays a link.
+
+An image from image archive then sits with the page at full size, like an image you insert yourself. You drag it by the handles to make it bigger or smaller, align it, and give it a caption. It stays there even if you delete it in image archive. If a page still has an older card for an image, click "Embed as image" on the card.
 
 ```markdown
 [Talk in the garden](https://tube.example.org/watch/aB3dE5fG7hJ) <!-- kt:vorschau -->
@@ -215,4 +217,22 @@ Type `/videoarchiv`, `/cloud`, or `/bildarchiv` and search for a few words from 
 - Offline, the card keeps showing the stored image and the details.
 - When printing and in the PDF, the card appears as an image with title and address.
 - The entries in the menu appear as soon as the sync service manages the workspace and the service is ready under Settings, Connections. If the light there is yellow, the text next to it says what's missing.
+
+## Passages from books
+
+<!-- deckt: slash:medien-textstelle -->
+
+Whatever you highlighted while reading in BücherFreunde, you can pull in as a quote on your page. Type `/passage`: the newest highlights come first, and search finds older ones by text, book, or your note. Tick what you need, even across several searches, and click "Insert".
+
+```markdown
+> A dike is only as strong as the sod that holds it together.
+>
+> [Clouds over the dike, page 47](https://buecher.example.org/book/12/read?page=47)
+```
+
+- The link under the quote opens the book at exactly that spot.
+- The quote belongs to your page. It stays, even if you delete the highlight or the book.
+- It works the other way around too: while reading in BücherFreunde, select a passage, tap "MarkdownCraft", then tap a page. The quote then appears at the bottom of the page.
+- For books without fixed pages, the link gives the location as a percentage. If a quote comes from a highlight in an EPUB, only the book title shows.
+- If the entry is missing from the menu, BücherFreunde isn't reachable right now. The BücherFreunde card under Settings, Connections shows why.
 <!-- /ausgabe -->

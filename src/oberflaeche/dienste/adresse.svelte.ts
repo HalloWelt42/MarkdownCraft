@@ -64,7 +64,10 @@ function aktuellerOrt(): Ort {
   const dialog = dialoge.offen;
   const bereich = arbeitsbereich.zustand.bereich;
   const dok = dokumente.zustand.aktuell;
-  const pfad = dok?.pfad;
+  // Eine sehr große Datei in Ausschnitten hat die Adresse ihrer Seite.
+  const sonder = sitzung.sonderansicht ?? undefined;
+  const gross = sonder?.art === 'grosseDatei' ? sonder : undefined;
+  const pfad = gross ? gross.pfad : dok?.pfad;
   return ortAusZustand({
     // Liegt die Hilfe über den Einstellungen, gilt ihre Adresse.
     einstellungen: dialog?.art === 'einstellungen' && !hilfeUeberDialog() ? dialog.tab : undefined,
@@ -74,8 +77,8 @@ function aktuellerOrt(): Ort {
     seite: bereich ? pfad : undefined,
     anker: sitzung.adresseAnker,
     // Bei wörtlichem Text heißt die interne Ansicht 'quelltext' Bearbeiten: kein `?ansicht=quelltext` in der Adresse.
-    ansicht: gezeigteAnsicht(dok),
-    sonder: sitzung.sonderansicht ?? undefined,
+    ansicht: gross ? einstellungen.startModus : gezeigteAnsicht(dok),
+    sonder: sonder?.art === 'grosseDatei' ? undefined : sonder,
     wartet: adresse.wartet?.ort,
   });
 }
@@ -220,6 +223,11 @@ function zurueckspringen(ziel: number): void {
   history.go(ziel - verlauf.stelle);
 }
 
+/** Sehr große Datei in Ausschnitten: Sie kennt keine Ansichten. */
+function grosseDateiOffen(): boolean {
+  return sitzung.sonderansicht?.art === 'grosseDatei';
+}
+
 async function ortAnwenden(ort: Ort): Promise<Ausgang> {
   if (ort.art === 'einstellungen') {
     // Die Adresse nennt die Einstellungen: Eine Hilfe über ihnen tritt zurück.
@@ -241,16 +249,19 @@ async function ortAnwenden(ort: Ort): Promise<Ausgang> {
   if (ort.art === 'begriffe') return ausgang(await aktion.begriffeOeffnen());
   if (ort.art === 'handschrift') return ausgang(await aktion.handschriftOeffnen(ort.pfad));
   if (ort.art === 'scan') return ausgang(await aktion.scanmappeOeffnen(ort.pfad));
+  if (ort.art === 'malerei') return ausgang(await aktion.malereiOeffnen(ort.pfad));
+  if (ort.art === 'tonnotizen') return ausgang(await aktion.tonnotizenOeffnen({ id: ort.id }));
   if (ort.art === 'uebersicht') return ausgang(await aktion.uebersichtOeffnen(ort.mappe));
   sitzung.sonderansicht = null;
   if (!ort.seite) return 'gefolgt';
-  const pfad = seiteFinden(ort.seite);
+  const pfad = seiteFinden(ort.seite) ?? seiteFinden(ort.seite, await arbeitsbereich.gemerkteUmzuege());
   if (!pfad) {
     melden(T.adresse.seiteFehlt(ort.seite), 'fehler');
     return 'gefolgt';
   }
   const gewechselt = dokumente.zustand.aktuell?.pfad !== pfad;
   if (!(await aktion.seiteOeffnen(pfad, ort.anker))) return 'abgelehnt';
+  if (grosseDateiOffen()) return 'gefolgt';
   if (!ort.ansicht || ort.ansicht === gezeigteAnsicht(dokumente.zustand.aktuell)) return 'gefolgt';
   // Nur wenn die Seite schon offen war, heißt eine abgelehnte Ansicht: Die App bleibt, wo sie war. Nach einem Wechsel
   // der Seite, oder wenn die Ansicht hier nicht geht (etwa nur Quelltext), ist die App gefolgt; die Adresse nennt dann
@@ -321,9 +332,13 @@ async function warten(ort: BereichsOrt, name: string | undefined): Promise<Ausga
   return 'gefolgt';
 }
 
-function seiteFinden(adressPfad: string): RelPfad | undefined {
+/**
+ * Datei zum Seitenpfad einer Adresse: wie sie heißt, sonst nach den Umzügen dieser Sitzung. Mit `gemerkt` nach den
+ * Umzügen aus `.klartext/umzuege.json`, so führen alte Adressen auch nach einem Neustart weiter.
+ */
+function seiteFinden(adressPfad: string, gemerkt?: readonly Umzug[]): RelPfad | undefined {
   const bereich = arbeitsbereich.zustand.bereich;
-  const liste = bereich ? (umzuege.get(bereich.id) ?? []) : [];
+  const liste = gemerkt ?? (bereich ? (umzuege.get(bereich.id) ?? []) : []);
   const kandidaten = seitenKandidaten(adressPfad);
   for (const pfad of [...kandidaten, ...kandidaten.map((k) => pfadNachUmzuegen(k, liste))]) {
     const k = arbeitsbereich.knoten(pfad);

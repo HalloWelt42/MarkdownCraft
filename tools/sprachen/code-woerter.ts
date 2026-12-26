@@ -21,12 +21,18 @@ export const FORMAT_KENNUNGEN: readonly RegExp[] = [
   /https?:\/\/\S+/g, // Adressen bleiben beim Übersetzen Byte für Byte (tools/sprachen/hilfe_uebersetzen.py)
   /(?:\.\.\.|\/api\/v\d+)\/programme\/[\w/<>-]*(?:\?\w+=)?/g, // Pfade der Schnittstelle für Programme
   /^fassung$/g, // Feld der Antwort der Schnittstelle für Programme (src/inhalte/hilfe/arbeitsbereiche.md)
+  /^abschnitte$/g,
+  /^bloecke$/g, // Blöcke einer Seite für Kommentare
+  /^seite$/g, // Kommentar an der ganzen Seite
+  /^seite_lesen$/g, // Werkzeug des MCP
+  /^vorschau$/g, // Feld der Anfrage beim Umbenennen und Verschieben über den Programmweg
   /"\w+"\s*:/g, // Felder in JSON
   /\/~[\w-]+(?:\/[\w-]+)?/g, // Adressen der App, etwa /~einstellungen/editor oder /~begriffe
   /\/lokal\//g, // Adresse eines Bereichs im Browser
   /\?ansicht=\w+/g, // Ansicht in der Adresse
+  /~tonnotizen\b|"tonnotiz"/g, // Verweis auf eine Tonnotiz
   /"anhang"|^anhang$/g, // Schlüsselwort eines Anhangs im Titel des Links
-  /^\|\s*Begriff\s*\|\s*Ziel\s*\|\s*Varianten\s*\|\s*Beschreibung\s*\|$/g, // Kopfzeile der Begriffe-Datei (docs/FORMAT.md)
+  /^\|\s*Begriff\s*\|\s*Ziel\s*\|\s*Varianten\s*\|\s*Beschreibung\s*\|(?:\s*Mappe\s*\|)?$/g, // Kopfzeile der Begriffe-Datei, Spalte Mappe (docs/FORMAT.md)
 ];
 
 /** Einzelne Buchstaben (`Mod+O`, `H~2~O`) sind keine Wörter. */

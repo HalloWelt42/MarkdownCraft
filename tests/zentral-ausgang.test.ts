@@ -565,7 +565,8 @@ describe('Ereignisstrom', () => {
       },
       ausgang: { sperren: null },
       wiederverbindenAbMs: 10,
-      stilleBisMs: 40,
+      // Reichlich Abstand zu den Herzschlägen alle 20 ms: unter Last (volle Testreihe) kamen sie sonst zu spät
+      stilleBisMs: 200,
     });
     angehalten.push(anschluss);
     const bereich = new ZentralArbeitsbereich(anschluss, { id: 'nas:1', speicher: 'nas', name: 'Test', fassung: 0 }, 0);

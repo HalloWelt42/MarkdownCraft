@@ -10,7 +10,7 @@ import type { NetzbildAnbindung, NetzbildGespeichert } from '../../editor/vertra
 import { AnbindungsFehler, anbindungen, NETZBILD } from '../../kern/anbindungen.svelte';
 import { dokumente } from '../../kern/dokument.svelte';
 import { netz } from '../../kern/netz.svelte';
-import { netzbildName, NetzbildFehler, type NetzbildQuelle } from '../../kern/netzbild';
+import { netzbildName, NetzbildFehler, type DienstBild, type NetzbildQuelle } from '../../kern/netzbild';
 import { ermittleUmgebung } from '../../kern/umgebung';
 import { T } from '../../texte/huelle';
 import { fehlerText } from '../logik/fehler';
@@ -71,13 +71,16 @@ function beiAenderung(rueckruf: () => void): () => void {
 /** Ablegen nacheinander: Name und Vergleich mit dem Ordner gelten erst, wenn das vorige Bild liegt. */
 let kette: Promise<unknown> = Promise.resolve();
 
-async function speichern(adresse: string): Promise<NetzbildGespeichert> {
+/**
+ * Holt ein Bild mit `holen` und legt es bei der Seite ab, die beim Aufruf offen war, derselbe Inhalt nur einmal. Auch für
+ * Bilder aus eigenen Diensten (`dienstbild.ts`).
+ */
+export async function bildAblegen<B extends DienstBild>(holen: () => Promise<B>, nameVon: (bild: B) => string): Promise<NetzbildGespeichert> {
   const seite = dokumente.zustand.aktuell;
-  const bild = await quelle().holen(adresse);
+  const bild = await holen();
   const ablegen = async (): Promise<NetzbildGespeichert> => {
     if (dokumente.zustand.aktuell !== seite) throw new NetzbildFehler(T.netzbild.seiteGewechselt);
-    const name = netzbildName(adresse, bild.medientyp, T.netzbild.ersatzName);
-    const datei = new File([bild.daten as BlobPart], name, { type: bild.medientyp });
+    const datei = new File([bild.daten as BlobPart], nameVon(bild), { type: bild.medientyp });
     const erg = await dokumente.anhangSpeichern(datei, { gleichenInhaltNutzen: true });
     if (!erg.ok) throw new NetzbildFehler(fehlerText(erg.fehler, 'netzbild'));
     return erg.wert;
@@ -85,6 +88,10 @@ async function speichern(adresse: string): Promise<NetzbildGespeichert> {
   const lauf = kette.then(ablegen, ablegen);
   kette = lauf.catch(() => undefined);
   return lauf;
+}
+
+function speichern(adresse: string): Promise<NetzbildGespeichert> {
+  return bildAblegen(() => quelle().holen(adresse), (bild) => netzbildName(adresse, bild.medientyp, T.netzbild.ersatzName));
 }
 
 export const netzbildAnbindung: NetzbildAnbindung = { gesperrt, beiAenderung, speichern };

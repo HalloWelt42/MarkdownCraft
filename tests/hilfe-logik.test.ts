@@ -106,6 +106,9 @@ describe('Suche und Ziele', () => {
     expect(hilfeZielAufloesen(seiten, 'Text gestalten#Fett und kursiv', HILFE_START)).toEqual({ datei: 'text', anker: 'fett-und-kursiv' });
     expect(hilfeZielAufloesen(seiten, '/~hilfe/text#%C3%BCberschriften', HILFE_START)).toEqual({ datei: 'text', anker: 'überschriften' });
     expect(hilfeZielAufloesen(seiten, '/~hilfe', 'text')).toEqual({ datei: HILFE_START });
+    const buch = hilfeSeitenBauen([{ datei: 'malbuch', text: '# Buch' }, { datei: 'malbuch-ebenen', text: '# Ebenen\n\n## Masken' }]);
+    expect(hilfeZielAufloesen(buch, '/~malbuch', 'text')).toEqual({ datei: 'malbuch' });
+    expect(hilfeZielAufloesen(buch, '/~malbuch/ebenen#masken', 'text')).toEqual({ datei: 'malbuch-ebenen', anker: 'masken' });
     expect(hilfeZielAufloesen(seiten, 'Projekte/Alpha', 'text')).toBeNull();
   });
 });
@@ -114,6 +117,18 @@ describe('Adresse der Hilfe', () => {
   it('liest und bildet /~hilfe/<datei>#<anker>', () => {
     expect(adresseLesen('/~hilfe/links-und-begriffe', '', '#wiki-links')).toEqual({ art: 'hilfe', datei: 'links-und-begriffe', anker: 'wiki-links' });
     expect(adresseLesen('/~hilfe')).toEqual({ art: 'hilfe' });
+  });
+
+  it('gibt dem Malbuch eine eigene Adresse, die alte führt weiter hin', () => {
+    const kapitel = { art: 'hilfe', datei: 'malbuch-ebenen', anker: 'masken' } as const;
+    expect(adresseBilden(kapitel)).toBe('/~malbuch/ebenen#masken');
+    expect(adresseLesen('/~malbuch/ebenen', '', '#masken')).toEqual(kapitel);
+    expect(adresseLesen('/~hilfe/malbuch-ebenen', '', '#masken')).toEqual(kapitel);
+    expect(adresseBilden({ art: 'hilfe', datei: 'malbuch' })).toBe('/~malbuch');
+    expect(adresseLesen('/~malbuch')).toEqual({ art: 'hilfe', datei: 'malbuch' });
+  });
+
+  it('liest weitere Adressen der Hilfe', () => {
     expect(adresseBilden({ art: 'hilfe', datei: 'tablet-und-telefon', anker: 'gesten' })).toBe('/~hilfe/tablet-und-telefon#gesten');
     expect(adresseBilden({ art: 'hilfe', datei: 'start' })).toBe('/~hilfe/start');
   });

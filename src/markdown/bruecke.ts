@@ -116,6 +116,20 @@ export class MarkdownBruecke {
 
   /** Liest den Dateitext und liefert das Dokument; merkt sich die Herkunft jedes Blocks. */
   laden(text: string): PMKnoten {
+    const { doc, herkunft } = this.einlesen(text);
+    this.herkunftSetzen(herkunft);
+    return doc;
+  }
+
+  /**
+   * Liest Markdown wie `laden`, ohne den Originaltext der Datei zu ersetzen: für Text, der in ein Dokument eingesetzt
+   * wird (Übersetzung). Unveränderte Blöcke der Datei bleiben so beim Speichern wörtlich.
+   */
+  lesen(text: string): PMKnoten {
+    return this.einlesen(text).doc;
+  }
+
+  private einlesen(text: string): { doc: PMKnoten; herkunft: Herkunft } {
     const zerlegt = zerlegeText(text);
     const laenge = vorspannLaenge(zerlegt.einheitlich);
     const rumpf = zerlegt.einheitlich.slice(laenge);
@@ -137,12 +151,11 @@ export class MarkdownBruecke {
       bloecke,
       ende: abschnitte.length ? original(abschnitte[abschnitte.length - 1].ende, rumpf.length) : original(0, rumpf.length),
     };
-    this.herkunftSetzen(herkunft);
     const inhalt = bloecke.flatMap((block) => block.knoten);
     // Ein leeres Dokument bekommt den Absatz, den das Schema verlangt.
     const typ = this.teile.schema.topNodeType;
     const attribute = { [VORSPANN_ATTRIBUT]: herkunft.vorspann };
-    return typ.createAndFill(attribute, inhalt) ?? typ.create(attribute, inhalt);
+    return { doc: typ.createAndFill(attribute, inhalt) ?? typ.create(attribute, inhalt), herkunft };
   }
 
   /** Datei für das Dokument; unveränderte Blöcke stehen wörtlich darin. */

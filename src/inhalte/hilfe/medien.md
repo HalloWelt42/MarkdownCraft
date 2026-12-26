@@ -196,13 +196,15 @@ Tippe `/einbetten` und trag die Adresse ins Feld ein. Den Eintrag findest du auc
 <!-- /ausgabe -->
 
 <!-- ausgabe: pro -->
-## Karten aus Videoarchiv, Cloud und Bildarchiv
+## Karten aus Videoarchiv und Cloud, Bilder aus Bildarchiv
 
 <!-- deckt: slash:medien-dienstkarte-videoarchiv, slash:medien-dienstkarte-cloud-dateien, slash:medien-dienstkarte-bildarchiv, format:Karte aus einem eigenen Dienst -->
 
-Ein Video aus Videoarchiv, eine Datei aus der Cloud oder ein Bild aus Bildarchiv kannst du als Karte in die Seite setzen. Die Karte zeigt Bild, Titel und ein paar Angaben: beim Video Länge und Kanal, bei einer Datei Art, Größe und Datum, beim Bild die Maße. Hat eine Datei kein Bild, etwa ein PDF, steht dort das Symbol ihrer Art. Ein Klick öffnet den Eintrag im Dienst in einem neuen Tab.
+Ein Video aus Videoarchiv oder eine Datei aus der Cloud kannst du als Karte in die Seite setzen. Die Karte zeigt Bild, Titel und ein paar Angaben: beim Video Länge und Kanal, bei einer Datei Art, Größe und Datum. Hat eine Datei kein Bild, etwa ein PDF, steht dort das Symbol ihrer Art. Ein Klick öffnet den Eintrag im Dienst in einem neuen Tab.
 
-Tippe `/videoarchiv`, `/cloud` oder `/bildarchiv` und such nach ein paar Wörtern aus dem Titel. Mit den Pfeiltasten oder einem Tipp wählst du einen Treffer, mit Enter oder "Einfügen" kommt er in die Seite. Hast du die Adresse schon kopiert, füg sie in einen leeren Absatz ein und klick auf "Als Karte". Ist der Dienst inzwischen im Sync-Dienst aus, sagt dir eine Meldung das, und der Link bleibt ein Link.
+Tippe `/videoarchiv`, `/cloud` oder `/bildarchiv` und such nach ein paar Wörtern aus dem Titel. Mit den Pfeiltasten oder einem Tipp wählst du einen Treffer, mit Enter oder "Einfügen" kommt er in die Seite. Hast du die Adresse schon kopiert, füg sie in einen leeren Absatz ein und klick auf "Als Karte", bei einem Bild aus Bildarchiv auf "Einbetten". Ist der Dienst inzwischen im Sync-Dienst aus, sagt dir eine Meldung das, und der Link bleibt ein Link.
+
+Ein Bild aus Bildarchiv liegt danach in voller Größe bei der Seite, wie ein Bild, das du selbst einfügst. Du ziehst es an den Griffen größer oder kleiner, richtest es aus und gibst ihm eine Bildunterschrift. Es bleibt da, auch wenn du es in Bildarchiv löschst. Steht in einer Seite noch eine ältere Karte zu einem Bild, klick an der Karte auf "Als Bild einbetten".
 
 ```markdown
 [Vortrag im Garten](https://tube.example.org/watch/aB3dE5fG7hJ) <!-- kt:vorschau -->
@@ -215,4 +217,22 @@ Tippe `/videoarchiv`, `/cloud` oder `/bildarchiv` und such nach ein paar Wörter
 - Ohne Netz zeigt die Karte das gespeicherte Bild und die Angaben weiter.
 - Beim Drucken und im PDF steht die Karte als Bild mit Titel und Adresse da.
 - Die Einträge im Menü gibt es, sobald der Sync-Dienst den Bereich führt und der Dienst unter Einstellungen, Anbindungen bereit ist. Steht die Lampe dort auf Gelb, sagt der Text daneben, was fehlt.
+
+## Textstellen aus Büchern
+
+<!-- deckt: slash:medien-textstelle -->
+
+Was du beim Lesen in BücherFreunde markiert hast, holst du als Zitat in deine Seite. Tippe `/textstelle`: Zuerst stehen die neuesten Markierungen da, mit der Suche findest du ältere über Text, Buch oder deine Notiz. Kreuz an, was du brauchst, auch über mehrere Suchen hinweg, und klick auf "Einfügen".
+
+```markdown
+> Ein Deich ist nur so stark wie die Grasnarbe, die ihn zusammenhält.
+>
+> [Wolken über dem Deich, Seite 47](https://buecher.example.org/book/12/read?page=47)
+```
+
+- Der Link unter dem Zitat öffnet das Buch an genau dieser Stelle.
+- Das Zitat gehört zu deiner Seite. Es bleibt, auch wenn du die Markierung oder das Buch löschst.
+- Umgekehrt geht es auch: Wähl beim Lesen in BücherFreunde eine Stelle aus, tipp auf "MarkdownCraft" und dann auf eine Seite. Das Zitat steht danach unten auf der Seite.
+- Bei Büchern ohne feste Seiten nennt der Link die Stelle in Prozent. Kommt ein Zitat aus einer Markierung in einem EPUB, steht dort nur der Buchtitel.
+- Fehlt der Eintrag im Menü, ist BücherFreunde gerade nicht erreichbar. Den Grund zeigt die Karte BücherFreunde unter Einstellungen, Anbindungen.
 <!-- /ausgabe -->

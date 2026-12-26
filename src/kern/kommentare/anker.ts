@@ -13,7 +13,7 @@
  * Von beiden gewinnt die Stelle mit mehr passender Umgebung, bei Gleichstand die mit unverändertem Text. Gibt es keine,
  * gilt die Stelle als nicht mehr gefunden. Der Kommentar bleibt, nur ohne Stelle.
  */
-import { ANKER_UMGEBUNG, type KommentarAnker } from './modell';
+import { ANKER_UMGEBUNG, type TextAnker } from './modell';
 
 /** Mindestlänge eines Ausschnitts, der für sich allein eine Stelle sicher bestimmt. */
 export const ANKER_SICHER = 8;
@@ -27,7 +27,7 @@ export interface Bereich {
 }
 
 /** Anker für den Bereich `von` bis `bis` im Lesetext. */
-export function ankerAus(text: string, von: number, bis: number): KommentarAnker {
+export function ankerAus(text: string, von: number, bis: number): TextAnker {
   return {
     zitat: text.slice(von, bis),
     vorher: text.slice(Math.max(0, von - ANKER_UMGEBUNG), von),
@@ -37,7 +37,7 @@ export function ankerAus(text: string, von: number, bis: number): KommentarAnker
 }
 
 /** Bereich des Ankers im Lesetext oder null, wenn er sich nicht mehr finden lässt. */
-export function ankerFinden(anker: KommentarAnker, text: string): Bereich | null {
+export function ankerFinden(anker: TextAnker, text: string): Bereich | null {
   if (!anker.zitat) return null;
   const genau = nachZitat(anker, text);
   const umgebung = nachUmgebung(anker, text);
@@ -51,7 +51,7 @@ export function ankerFinden(anker: KommentarAnker, text: string): Bereich | null
  * Text geändert hat oder die Umgebung auf beiden Seiten zu mehr als der Hälfte. Kleine Änderungen daneben schreiben die
  * Datei nicht jedes Mal neu.
  */
-export function ankerVeraltet(alt: KommentarAnker, neu: KommentarAnker): boolean {
+export function ankerVeraltet(alt: TextAnker, neu: TextAnker): boolean {
   if (alt.zitat !== neu.zitat) return true;
   const vorherWeg = gemeinsamesEnde(alt.vorher, neu.vorher) * 2 < alt.vorher.length;
   const nachherWeg = gemeinsamerAnfang(alt.nachher, neu.nachher) * 2 < alt.nachher.length;
@@ -60,7 +60,7 @@ export function ankerVeraltet(alt: KommentarAnker, neu: KommentarAnker): boolean
 
 // ---------- 1. Nach dem markierten Text ----------
 
-function nachZitat(anker: KommentarAnker, text: string): (Bereich & { wert: number }) | null {
+function nachZitat(anker: TextAnker, text: string): (Bereich & { wert: number }) | null {
   const { zitat, stelle } = anker;
   const noetig = Math.min(Math.max(0, ANKER_SICHER - zitat.length), umgebungMoeglich(anker));
   let bester: { von: number; wert: number; abstand: number } | null = null;
@@ -74,14 +74,14 @@ function nachZitat(anker: KommentarAnker, text: string): (Bereich & { wert: numb
 }
 
 /** Zeichen Umgebung, die überhaupt passen können; der Anfang oder das Ende des Textes zählt wie ein Zeichen. */
-function umgebungMoeglich(anker: KommentarAnker): number {
+function umgebungMoeglich(anker: TextAnker): number {
   const anfang = anker.vorher.length < ANKER_UMGEBUNG ? 1 : 0;
   const ende = anker.nachher.length < ANKER_UMGEBUNG ? 1 : 0;
   return anker.vorher.length + anker.nachher.length + anfang + ende;
 }
 
 /** Wie viel der gespeicherten Umgebung um den Bereich herum passt. */
-function umgebungWert(anker: KommentarAnker, text: string, von: number, bis: number): number {
+function umgebungWert(anker: TextAnker, text: string, von: number, bis: number): number {
   const davor = text.slice(Math.max(0, von - ANKER_UMGEBUNG), von);
   const danach = text.slice(bis, bis + ANKER_UMGEBUNG);
   let wert = gemeinsamesEnde(anker.vorher, davor) + gemeinsamerAnfang(anker.nachher, danach);
@@ -92,7 +92,7 @@ function umgebungWert(anker: KommentarAnker, text: string, von: number, bis: num
 
 // ---------- 2. Nach der Umgebung ----------
 
-function nachUmgebung(anker: KommentarAnker, text: string): Bereich | null {
+function nachUmgebung(anker: TextAnker, text: string): Bereich | null {
   const anfaenge = anfangsStellen(anker.vorher, text);
   const enden = endStellen(anker.nachher, text);
   if (!anfaenge.length || !enden.length) return null;

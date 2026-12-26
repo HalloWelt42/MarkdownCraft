@@ -9,7 +9,9 @@ Wege je Anbindung unter `/api/v1/anbindungen/<kennung>`:
 - `GET /suche?q=&anzahl=`: Treffer mit Adresse, Titel, Angaben und Kennung des Vorschaubilds,
 - `GET /bild/{kennung}`: kleines Vorschaubild für die Suche (WebP, nicht abgelegt, kurz gemerkt, mit eigener kleinerer
   Größengrenze und eigener Zahl gleichzeitiger Abrufe, damit viele Treffer weder Speicher noch Netz fluten),
-- `POST /holen` mit `{bereich, adresse}`: Antwort ist der Inhalt der abgelegten JSON-Datei.
+- `POST /holen` mit `{bereich, adresse}`: Antwort ist der Inhalt der abgelegten JSON-Datei,
+- `POST /original` mit `{adresse}`: das Bild selbst in voller Größe mit seinem Medientyp, nur bei Diensten, deren
+  Einträge Bilder sind (`liefert_bilder`). Abgelegt wird es im Gerät wie jede eingefügte Datei; hier bleibt nichts liegen.
 
 Woran die Geräte eine Adresse des Dienstes erkennen (Ursprung der Oberfläche, Pfadanfänge), meldet die Anbindung in
 ihrem Zustand (`karten`); ob die Adresse wirklich zu einem Eintrag führt, prüft nur `eintrag_aus`.
@@ -40,6 +42,7 @@ from ..geraet import GeraetDep
 from ..vorschau.ablage import Dienstvorschau, KartenAngaben, ablegen, bild_name, schluessel
 from ..vorschau.abruf import HOECHSTE_ADRESSLAENGE, adresse_pruefen
 from ..vorschau.bild import verkleinern
+from ..vorschau.bildtyp import bildtyp_von, ist_svg
 from .basis import Anbindung, AnbindungInfo, KartenAngebot
 from .vorschauen import bereich_von
 
@@ -69,8 +72,8 @@ SCHLUESSEL_FEHLT = "Im Sync-Dienst fehlt der App-Schlüssel der Cloud (MARKDOWNC
 UUID_MUSTER = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _STEUERZEICHEN = re.compile(r"[\x00-\x1f\x7f]")
 
-#: Wofür MarkdownCraft einen Weg des Dienstes fragt: die Suche oder die Angaben eines Eintrags (für Meldungen)
-Weg = Literal["suche", "angaben"]
+#: Wofür MarkdownCraft einen Weg des Dienstes fragt: die Suche, die Angaben eines Eintrags oder das Original (für Meldungen)
+Weg = Literal["suche", "angaben", "original"]
 
 
 class Treffer(BaseModel):
@@ -96,6 +99,8 @@ class Bildgrenzen:
     """Größtes Bild in Bytes, aus dem die Suche ein kleines Bild macht; größere Treffer zeigen das Symbol."""
     suche_gleichzeitig: int
     """So viele kleine Bilder der Suche holt eine Anbindung höchstens gleichzeitig."""
+    original_hoechstens: int
+    """Größtes Original in Bytes, das MarkdownCraft in eine Seite legt; größere lehnt der Dienst mit Meldung ab."""
 
 
 @dataclass(frozen=True)
@@ -106,6 +111,18 @@ class Eintrag:
     angaben: KartenAngaben
     bild: str | None
     """Kennung des Vorschaubilds (für `_bild`); None ohne."""
+
+
+@dataclass(frozen=True)
+class Original:
+    """Ein Bild in voller Größe: Medientyp nach dem Inhalt (nie nach dem Kopf der Antwort) und die Daten, wie sie kamen."""
+
+    medientyp: str
+    daten: bytes
+
+
+class OriginalAnfrage(BaseModel):
+    adresse: str = Field(min_length=1, max_length=HOECHSTE_ADRESSLAENGE)
 
 
 class HolenAnfrage(BaseModel):
@@ -133,6 +150,11 @@ def zahl(roh: object) -> int | None:
         return None
     wert = int(roh)
     return wert if wert > 0 else None
+
+
+def megabyte_text(grenze: int) -> str:
+    """Eine Grenze in MB, wie man sie schreibt ("50", "0,5")."""
+    return f"{round(grenze / (1024 * 1024), 2):g}".replace(".", ",")
 
 
 def gross_vorn(text: str) -> str:
@@ -220,6 +242,8 @@ class Dienstkarten(Anbindung):
     dieser_eintrag: str = "Dieser Eintrag"
     #: Wo die Einträge liegen, für Meldungen ("in der Cloud")
     im_dienst: str = ""
+    #: Sind die Einträge Bilder, die der Dienst in voller Größe liefert (`_original`)?
+    liefert_bilder: bool = False
 
     def __init__(self, *, bilder: Bildgrenzen, merken_s: float) -> None:
         super().__init__()
@@ -253,8 +277,14 @@ class Dienstkarten(Anbindung):
     async def _bild(self, kennung: str, hoechstens: int) -> bytes | None:
         """Rohdaten des Vorschaubilds beim Dienst; None, wenn es keins gibt oder es größer als `hoechstens` Bytes ist."""
 
+    async def _original(self, kennung: str, hoechstens: int) -> bytes:
+        """Rohdaten des Bildes in voller Größe; MarkdownCraftFehler mit Meldung, wenn es fehlt oder größer als `hoechstens` ist."""
+        raise NotImplementedError
+
     def karten_angebot(self) -> KartenAngebot | None:
-        return KartenAngebot(oberflaeche=self.oberflaeche, pfade=list(self.pfade)) if self.eingerichtet else None
+        if not self.eingerichtet:
+            return None
+        return KartenAngebot(oberflaeche=self.oberflaeche, pfade=list(self.pfade), bilder=self.liefert_bilder)
 
     # ---- Nutzen ----
 
@@ -301,6 +331,8 @@ class Dienstkarten(Anbindung):
         wieder bereit."""
         if weg == "suche":
             was, folge = "die Suche", "Solange findet MarkdownCraft dort nichts. Eingefügte Karten bleiben, wie sie sind."
+        elif weg == "original":
+            was, folge = "das Bild in voller Größe", SEITE_BLEIBT
         else:
             was, folge = "die Angaben", f"Ob es {klein_vorn(self.dieser_eintrag)} noch gibt, ist damit offen. {SEITE_BLEIBT}"
         meldung = f"{gross_vorn(self.im_dienst)} fehlt der Weg für {was} (404), vermutlich passen die Fassungen nicht zusammen. {folge}"
@@ -369,6 +401,33 @@ class Dienstkarten(Anbindung):
         await ablegen(bereich, "seite", daten, bild[0] if bild else None, geraet)
         return daten
 
+    async def original(self, adresse: str) -> Original:
+        """Holt das Bild eines Eintrags in voller Größe, für die Ablage bei der Seite; hier wird nichts abgelegt."""
+        adresse = adresse_pruefen(adresse)
+        if not self.eingerichtet:
+            raise self._aus_beim_holen()
+        kennung = self.eintrag_aus(adresse)
+        if kennung is None:
+            raise MarkdownCraftFehler(
+                "ungueltiger_name", f"Diese Adresse führt zu keinem Eintrag {self.im_dienst}. Es wurde nichts geholt.", status=422
+            )
+        await self._bereit_zum_holen()
+        async with self._gleichzeitig:
+            daten = await self._original(kennung, self._bilder.original_hoechstens)
+        medientyp = bildtyp_von(daten) or ("image/svg+xml" if ist_svg(daten) else None)
+        if medientyp is None:
+            raise MarkdownCraftFehler(
+                "abgebrochen", f"{self.dieser_eintrag} hat ein Format, das MarkdownCraft nicht in eine Seite legen kann. {SEITE_BLEIBT}", status=502
+            )
+        return Original(medientyp, daten)
+
+    def _original_zu_gross(self, hoechstens: int) -> MarkdownCraftFehler:
+        return MarkdownCraftFehler(
+            "abgebrochen",
+            f"{self.dieser_eintrag} ist größer als {megabyte_text(hoechstens)} MB, so groß legt MarkdownCraft kein Bild in eine Seite. {SEITE_BLEIBT}",
+            status=413,
+        )
+
     async def _verkleinert(self, kennung: str, breite: int, hoechstens: int) -> tuple[bytes, int, int] | None:
         """Vorschaubild verkleinert als WebP; fehlt es, ist es zu groß oder kein Bild, bleibt die Karte ohne."""
         try:
@@ -402,6 +461,16 @@ class Dienstkarten(Anbindung):
         async def holen(anfrage: HolenAnfrage, request: Request, g: GeraetDep) -> Dienstvorschau:
             """Holt Angaben und Bild eines Eintrags neu und legt sie im Bereich ab."""
             return await anbindung.holen(await bereich_von(request, anfrage.bereich), anfrage.adresse, g)
+
+        if self.liefert_bilder:
+
+            @r.post("/original", response_class=Response, responses={200: {"content": {"image/png": {}, "image/jpeg": {}}}})
+            async def original(anfrage: OriginalAnfrage) -> Response:
+                """Das Bild in voller Größe mit dem Medientyp nach seinem Inhalt; nichts wird abgelegt."""
+                bild = await anbindung.original(anfrage.adresse)
+                # Eine SVG kann Skripte enthalten: nie als Seite dieses Ursprungs anzeigen, nur als Datei.
+                kopf = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Disposition": "attachment"}
+                return Response(bild.daten, media_type=bild.medientyp, headers=kopf)
 
         return r
 
@@ -494,7 +563,7 @@ class HttpDienstkarten(Dienstkarten):
             self.nicht_bereit(meldung)
             return MarkdownCraftFehler("keine_berechtigung", meldung, status=403)
         if status == 404:
-            if weg == "angaben" and self._sagt_eintrag_fehlt(detail_aus(antwort)):
+            if weg != "suche" and self._sagt_eintrag_fehlt(detail_aus(antwort)):
                 return self._eintrag_fehlt()
             return self._weg_fehlt(weg)
         return MarkdownCraftFehler("abgebrochen", f"{self.name} meldet einen Fehler ({status}). Es wurde nichts geholt.", status=502)
@@ -525,6 +594,26 @@ class HttpDienstkarten(Dienstkarten):
         except httpx.HTTPError as f:
             log.info("Vorschaubild %s bei %s nicht geholt: %s", pfad, self.name, ursache(f))
             return None
+
+    async def _originaldaten(self, pfad: str, hoechstens: int) -> bytes:
+        """Ein Bild beim Dienst in voller Größe; anders als bei `_bilddaten` nennt jede Ablehnung ihren Grund."""
+        try:
+            async with self.client().stream("GET", pfad, headers={"Accept": "image/*"}) as antwort:
+                if antwort.status_code != 200:
+                    await antwort.aread()
+                    raise self._ablehnung(antwort, "original")
+                teile: list[bytes] = []
+                gelesen = 0
+                async for teil in antwort.aiter_bytes():
+                    gelesen += len(teil)
+                    if gelesen > hoechstens:
+                        raise self._original_zu_gross(hoechstens)
+                    teile.append(teil)
+                return b"".join(teile)
+        except httpx.HTTPError as f:
+            raise MarkdownCraftFehler(
+                "abgebrochen", f"{self.name} hat das Bild nicht geliefert ({ursache(f)}). {SEITE_BLEIBT}", status=503
+            ) from f
 
     async def _pruefen_mit(self, pfad: str, erkennen: Callable[[dict[str, object]], str | None]) -> AnbindungInfo | str:
         """Fragt einen Prüfweg; Zustand bei Fehlern, sonst die Version aus `erkennen` (leer erlaubt, None heißt fremd)."""

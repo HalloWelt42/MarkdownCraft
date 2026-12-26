@@ -9,6 +9,7 @@
   import { ART_SYMBOL, artKlasse } from '../logik/arten';
   import { wannKurz, wannText } from '../logik/text';
   import { vorschauen } from '../handschrift/vorschauen.svelte';
+  import { bildvorschauen } from '../malerei/bilder.svelte';
   import { seitenAdresse } from '../dienste/adresse.svelte';
   import * as aktion from '../dienste/aktionen';
 
@@ -24,6 +25,7 @@
   let { dok, ort, band, favorit }: Props = $props();
 
   const bild = $derived(dok.vorschau ? vorschauen.von(dok.vorschau.datei, dok.vorschau.art) : undefined);
+  const gemalt = $derived(dok.art === 'malerei' ? bildvorschauen.von(dok.id) : undefined);
 
   function klick(e: MouseEvent): void {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -33,10 +35,12 @@
 </script>
 
 <a class="karte" href={seitenAdresse(dok.id)} onclick={klick} draggable="false" title={dok.titel}>
-  <span class="bild" class:papier={!bild?.svg}>
+  <span class="bild" class:papier={!bild?.svg && !gemalt} class:gemalt={!!gemalt}>
     {#if bild?.svg}
       <!-- Selbst erzeugt aus den Zahlen des Blatts (handschrift/vorschau.ts), nie Text aus der Datei. -->
       {@html bild.svg}
+    {:else if gemalt}
+      <img src={gemalt} alt="" draggable="false" />
     {:else}
       <i class="{ART_SYMBOL[dok.art]} {artKlasse(dok.art)} art" aria-hidden="true"></i>
     {/if}
@@ -55,6 +59,8 @@
   .bild { aspect-ratio: 210 / 297; background: #fdfcf8; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); border-radius: 2px; position: relative; overflow: hidden; display: block; }
   .bild :global(svg) { width: 100%; height: 100%; display: block; }
   .bild.papier { display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(#fdfcf8 0 13px, #e3e8f0 13px 14px); }
+  .bild.gemalt { background: var(--kt-flaeche-aktiv); }
+  .bild img { width: 100%; height: 100%; display: block; object-fit: contain; }
   /* Das Blatt ist immer hell: das Symbol in fester, ruhiger Farbe, in beiden Modi lesbar. */
   .bild .art { font-size: 1.8rem; color: #6b7280; }
   .band { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }

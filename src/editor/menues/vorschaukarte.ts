@@ -2,7 +2,7 @@
  * Was beim Überfahren eines Links erscheint: interne Links (Wiki) zeigen eine Karte der Seite,
  * Adressen die Linkleiste. Reine Logik ohne Oberfläche, damit sie sich prüfen lässt.
  */
-import type { EditorKontext } from '../vertrag';
+import type { BegriffVorschau, EditorKontext } from '../vertrag';
 import { wikiZielZerlegen } from '../../markdown/dialekt';
 
 /** Pause, bis die Karte eines internen Links erscheint. */
@@ -17,6 +17,8 @@ export interface KartenInhalt {
   ort: string;
   text: string;
   bild?: string;
+  /** Der Link geht über einen Begriff: Die Karte zeigt ihn statt der Seite. */
+  begriff?: BegriffVorschau;
 }
 
 /** Ergebnis für einen überfahrenen Link. */
@@ -50,6 +52,15 @@ export async function vorschauLaden(kontext: EditorKontext, ziel: string): Promi
   const titel = wikiZielZerlegen(ziel).seite || ziel;
   if (aufgeloest?.art === 'extern') return { art: 'leiste', href: aufgeloest.adresse };
   if (aufgeloest?.art === 'fehlt') return { art: 'karte', inhalt: { titel, ort: '', text: '' }, fehlt: true };
+  if (aufgeloest?.ueber && kontext.begriffVorschau) {
+    let begriff: BegriffVorschau | null = null;
+    try {
+      begriff = kontext.begriffVorschau(aufgeloest.ueber);
+    } catch (fehler) {
+      console.error(fehler);
+    }
+    if (begriff) return { art: 'karte', inhalt: { titel: begriff.name, ort: '', text: '', begriff }, fehlt: false };
+  }
   if (!kontext.seitenVorschau) return { art: 'leiste', href: ziel };
   let daten: Awaited<ReturnType<NonNullable<EditorKontext['seitenVorschau']>>> = null;
   try {

@@ -1,7 +1,7 @@
 """Attrappe der drei eigenen Dienste für Dienstkarten: Videoarchiv, Bildarchiv und die Ablage der Cloud.
 
-Antwortet wie die echten Schnittstellen (Repos Videoarchiv, bildarchiv und Cloud, nur die lesenden Wege, die
-MarkdownCraft nutzt) über einen `httpx.MockTransport`, je Rechner ein Dienst. Keine Anfrage erreicht einen echten Dienst.
+Antwortet wie die echten Schnittstellen (Repos Videoarchiv, bildarchiv und Cloud, nur die Wege, die
+MarkdownCraft nutzt; abgelegt wird im Speicher) über einen `httpx.MockTransport`, je Rechner ein Dienst. Keine Anfrage erreicht einen echten Dienst.
 Genutzt von dienst/tests/test_dienstkarten.py und tools/pruefen/dienst_mit_dienste_attrappe.py.
 
 Schalter für die Tests: `alles_lesen` (Freigabe der Cloud), `proxy_laesst_durch` (Proxy vor Videoarchiv),
@@ -15,7 +15,8 @@ import io
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from uuid import UUID
+from email import message_from_bytes
+from uuid import UUID, uuid4
 
 import httpx
 from PIL import Image
@@ -51,6 +52,10 @@ class Bildeintrag:
     breite: int
     hoehe: int
     inhaltstyp: str
+    frei: bool = True
+    sammlungen: list[str] = field(default_factory=list)
+    inhalt: bytes | None = None
+    stufe: str = "eigenes-foto"
 
 
 @dataclass
@@ -77,7 +82,7 @@ def _videos() -> list[Video]:
 
 def _bilder() -> list[Bildeintrag]:
     return [
-        Bildeintrag("6f1c2a4e-9b0d-4c3e-8a71-2d5f6e7a8b90", "sonnenblumen.jpg", "Sonnenblumen am Zaun", 4032, 3024, "image/jpeg"),
+        Bildeintrag("6f1c2a4e-9b0d-4c3e-8a71-2d5f6e7a8b90", "sonnenblumen.jpg", "Sonnenblumen am Zaun", 4032, 3024, "image/jpeg", sammlungen=["Garten"]),
         Bildeintrag("0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d", "skizze-grundriss.png", "", 1600, 900, "image/png"),
     ]
 
@@ -100,6 +105,11 @@ class DiensteAttrappe:
     proxy_laesst_durch: bool = True
     bildarchiv_nimmt_an: bool = True
     erreichbar: dict[str, bool] = field(default_factory=lambda: {"tube.attrappe": True, "bilder.attrappe": True, "wolke.attrappe": True})
+    sammlungen: list[dict[str, object]] = field(default_factory=lambda: [
+        {"name": "Garten", "art": "eigen", "schutz": False}, {"name": "Geheim", "art": "eigen", "schutz": True},
+    ])
+    originale: dict[str, bytes] = field(default_factory=dict)
+    """Inhalt der Bilddatei je Kennung in Bildarchiv, wenn er nicht aus Maßen und Art entstehen soll."""
     fehlende_wege: set[tuple[str, str]] = field(default_factory=set)
     """(Rechner, Pfadanfang) der Wege, die der Dienst nicht kennt, etwa ("tube.attrappe", "/api/videos/")."""
     anfragen: list[tuple[str, str, str]] = field(default_factory=list)
@@ -169,34 +179,81 @@ class DiensteAttrappe:
     def _bild(self, kennung: str) -> Bildeintrag | None:
         return next((b for b in self.bilder if b.id == kennung), None)
 
+    @staticmethod
+    def _ganzes(b: Bildeintrag) -> dict[str, object]:
+        angaben = {"id": b.id, "datei": b.datei, "bytes": 2_400_000, "inhaltstyp": b.inhaltstyp, "breite": b.breite, "hoehe": b.hoehe,
+                   "titel": b.titel, "beschreibung": "", "erstellt_am": "2026-05-01T10:00:00Z", "sammlungen": b.sammlungen}
+        return {"angaben": angaben, "knoten_id": str(UUID(int=1)), "pfad": f"Bilder/{b.datei}", "begleitdatei": None, "frei": b.frei}
+
+    def _hochladen(self, anfrage: httpx.Request) -> httpx.Response:
+        """Nimmt ein Bild wie Bildarchiv an: denselben Inhalt nur einmal (200 statt 201)."""
+        kopf = f"Content-Type: {anfrage.headers['content-type']}\r\n\r\n".encode()
+        teile = {t.get_param("name", header="content-disposition"): t for t in message_from_bytes(kopf + anfrage.content).get_payload()}  # type: ignore[union-attr]
+        inhalt = teile["datei"].get_payload(decode=True)
+        da = next((b for b in self.bilder if b.inhalt == inhalt), None)
+        if da is not None:
+            return httpx.Response(200, json=self._ganzes(da))
+        stufe = json.loads(teile["herkunft"].get_payload(decode=True))["stufe"]
+        with Image.open(io.BytesIO(inhalt)) as gelesen:
+            breite, hoehe = gelesen.size
+        name = teile["datei"].get_filename() or "bild"
+        neu = Bildeintrag(str(uuid4()), name, name.rpartition(".")[0], breite, hoehe, teile["datei"].get_content_type(), stufe != "ungeklaert", [], inhalt, stufe)
+        self.bilder.insert(0, neu)
+        return httpx.Response(201, json=self._ganzes(neu))
+
     def _bildarchiv(self, anfrage: httpx.Request, angemeldet: bool) -> httpx.Response:
         pfad, p = anfrage.url.path, anfrage.url.params
         if pfad == "/api/v1/app":
             return httpx.Response(200, json={"kennung": "bildarchiv", "fassung": "0.5.0", "einrichtung_noetig": False, "besitzer": "admin"})
         if not (angemeldet and self.bildarchiv_nimmt_an):
             return httpx.Response(401, json={"detail": "Nicht angemeldet"}, headers={"WWW-Authenticate": "Cloud-Sitzung"})
+        if pfad == "/api/v1/sammlungen" and anfrage.method == "POST":
+            neu = {"art": "eigen", "schutz": False, **json.loads(anfrage.content)}
+            self.sammlungen.append(neu)
+            return httpx.Response(201, json=neu)
+        if pfad == "/api/v1/sammlungen":
+            return httpx.Response(200, json=[{**s, "anzahl": sum(s["name"] in b.sammlungen for b in self.bilder), "vorschau": []} for s in self.sammlungen])
+        if pfad == "/api/v1/bilder" and anfrage.method == "POST":
+            return self._hochladen(anfrage)
+        if pfad.startswith("/api/v1/bilder/") and pfad.endswith("/sammlungen"):
+            b, e = self._bild(pfad.split("/")[4]), json.loads(anfrage.content)
+            if b is None or not any(s["name"] == e["name"] for s in self.sammlungen):
+                return httpx.Response(404, json={"detail": f"Keine Sammlung \"{e['name']}\""})
+            b.sammlungen = [*{*b.sammlungen, e["name"]}]
+            return httpx.Response(200, json=self._ganzes(b))
+        if pfad.startswith(("/api/v1/einfuegen/", "/api/v1/inhalt/bild/")):
+            b = self._bild(pfad.removesuffix("/datei").rpartition("/")[2])
+            if b is None:
+                return httpx.Response(404, json={"detail": f"Kein Bild {pfad.removesuffix('/datei').rpartition('/')[2]}"})
+            if pfad.startswith("/api/v1/einfuegen/") and not b.frei:
+                return httpx.Response(403, json={"detail": "Gesperrt (Fremd ohne Freigabe): Nur zum Ansehen und als Anregung."})
+            inhalt = b.inhalt or self.originale.get(b.id) or bild("PNG" if b.inhaltstyp == "image/png" else "JPEG", b.breite, b.hoehe, (60, 130, 90))
+            return httpx.Response(200, content=inhalt, headers={"Content-Type": b.inhaltstyp})
         if pfad == "/api/v1/bilder":
             q = p.get("q", "").casefold()
-            gefunden = [b for b in self.bilder if q in b.titel.casefold() or q in b.datei.casefold()]
+            sammlung = p.get("sammlung", "")
+            gefunden = [b for b in self.bilder if (q in b.titel.casefold() or q in b.datei.casefold()) and (not sammlung or sammlung in b.sammlungen)]
             je_seite = int(p.get("je_seite", "60"))
+            ab = (int(p.get("seite", "1")) - 1) * je_seite
             eintraege = [
-                {"id": b.id, "datei": b.datei, "pfad": f"Bilder/{b.datei}", "stufe": "gut", "frei": True, "breite": b.breite, "hoehe": b.hoehe,
+                {"id": b.id, "datei": b.datei, "pfad": f"Bilder/{b.datei}", "stufe": b.stufe, "frei": b.frei, "breite": b.breite, "hoehe": b.hoehe,
                  "titel": b.titel, "beschreibung": "", "favorit": False, "geschuetzt": False, "erstellt_am": "2026-05-01T10:00:00Z"}
-                for b in gefunden[:je_seite]
+                for b in gefunden[ab : ab + je_seite]
             ]
-            return httpx.Response(200, json={"eintraege": eintraege, "gesamt": len(gefunden), "seite": 1, "je_seite": je_seite})
+            return httpx.Response(200, json={"eintraege": eintraege, "gesamt": len(gefunden), "seite": ab // je_seite + 1, "je_seite": je_seite})
         if pfad.startswith("/api/v1/bilder/"):
             b = self._bild(pfad.removeprefix("/api/v1/bilder/"))
             if b is None:
                 return httpx.Response(404, json={"detail": f"Kein Bild {pfad.rpartition('/')[2]}"})
-            angaben = {"id": b.id, "datei": b.datei, "bytes": 2_400_000, "inhaltstyp": b.inhaltstyp, "breite": b.breite, "hoehe": b.hoehe,
-                       "titel": b.titel, "beschreibung": "", "erstellt_am": "2026-05-01T10:00:00Z"}
-            return httpx.Response(200, json={"angaben": angaben, "knoten_id": str(UUID(int=1)), "pfad": f"Bilder/{b.datei}", "begleitdatei": None, "frei": True})
+            return httpx.Response(200, json=self._ganzes(b))
         if pfad.startswith("/api/v1/inhalt/vorschau/"):
             b = self._bild(pfad.rpartition("/")[2])
             if b is None:
                 return httpx.Response(404, json={"detail": "Kein Bild"})
-            return httpx.Response(200, content=bild("WEBP", 480, round(480 * b.hoehe / b.breite), (230, 190, 40)), headers={"Content-Type": "image/webp"})
+            klein = io.BytesIO()
+            with Image.open(io.BytesIO(b.inhalt or bild("PNG", 480, round(480 * b.hoehe / b.breite), (230, 190, 40)))) as ganz:
+                ganz.convert("RGB").resize((480, round(480 * b.hoehe / b.breite))).save(klein, "WEBP")
+            return httpx.Response(200, content=klein.getvalue(), headers={"Content-Type": "image/webp"})
         return httpx.Response(404, json={"detail": "Not Found"})
 
     # ---- Cloud, Ablage für Apps ----

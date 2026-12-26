@@ -16,6 +16,7 @@
  */
 import { pfeilSpitze, welt } from '../formen/geometrie';
 import { DREIECK_VORGABE, formGestuft, istFormArt, istOffen, type Form, type Ende, type MassVersatz, type Ort, type Verbindung } from '../formen/modell';
+import { kachelKennung } from '../buchseite';
 import { farbName } from '../modell';
 import { standAus } from '../stand';
 import { VORGABEN } from '../vorgaben';
@@ -80,6 +81,7 @@ function eigene(f: Form): Angaben {
       : []),
     ...(!istOffen(f) && f.fuellung ? [['kt:fuellung', 'ja'] as [string, string]] : []),
     ['kt:t', String(Math.round(f.beginn))],
+    ...(f.zettel !== undefined ? [['kt:zettel', f.zettel] as [string, string]] : []),
     ...(f.stand !== undefined ? [['kt:stand', String(Math.round(f.stand))] as [string, string]] : []),
   ];
 }
@@ -154,6 +156,7 @@ export function formAusElement(el: Element, zeile: () => string): Form | null {
     farbe: farbName(kt('f')),
     staerke: positiv(kt('s'), VORGABEN.stift.staerke),
     beginn: Math.round(Number(kt('t')) || 0),
+    ...zettelFeld(kachelKennung(kt('zettel'))),
     ...standFeld(standAus(kt('stand'))),
   };
   let f: Form;
@@ -178,6 +181,10 @@ export function formAusElement(el: Element, zeile: () => string): Form | null {
   f = formGestuft(f);
   if (!wieGeschrieben(el, f)) woertlich.set(f, zeile());
   return f;
+}
+
+function zettelFeld(zettel: string | undefined): { zettel?: string } {
+  return zettel === undefined ? {} : { zettel };
 }
 
 /** Der Stand als Angabe des Modells; ohne Stand fehlt sie. */

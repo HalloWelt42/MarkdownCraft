@@ -329,6 +329,13 @@ describe('Begriffe in einem zentralen Bereich', () => {
     expect(ab.knoten('Handschrift/Einkauf.handschrift.svg')?.symbol).toBe('🛒');
     const zurNotiz = anfragen.filter((x) => x.adresse.includes('Einkauf.handschrift.svg'));
     expect(zurNotiz.map((x) => x.bereich)).toEqual(['bytes=0-4095']);
+    // Ein Stück aus der Mitte: genau diese Bytes, und hinter dem Ende nichts.
+    const alles = new TextEncoder().encode(notiz);
+    const mitte = await bereichB.leseStueck('Handschrift/Einkauf.handschrift.svg', 100, 50);
+    expect(mitte.ok && [...mitte.wert.daten]).toEqual([...alles.subarray(100, 150)]);
+    expect(mitte.ok && mitte.wert.fassung.groesse).toBe(alles.length);
+    const dahinter = await bereichB.leseStueck('Handschrift/Einkauf.handschrift.svg', alles.length, 50);
+    expect(dahinter.ok && dahinter.wert.daten.length).toBe(0);
     // Der Anfang liegt nicht im Gerät: ohne Netz gibt es ihn nicht, und es wird nicht erst gewartet.
     const anfang = await bereichB.leseAnfang('Handschrift/Einkauf.handschrift.svg', 4096);
     expect(anfang.ok && anfang.wert.text.length).toBeLessThanOrEqual(4096);

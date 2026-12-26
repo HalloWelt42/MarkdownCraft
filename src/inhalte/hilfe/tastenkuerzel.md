@@ -83,6 +83,7 @@ Im Browser öffnet `Mod+N` ein neues Fenster des Browsers. Deshalb nimmst du dor
 | Ansicht wechseln | `Mod+Shift+M` |
 | Fokus ein/aus | `Mod+Alt+Enter` |
 | Schreibmaschine ein/aus | `Mod+Alt+S` |
+| Vorlesen ein/aus | `Mod+Alt+V` |
 | Schrift größer | `Mod+=` oder `Mod++` |
 | Schrift kleiner | `Mod+-` |
 | Schrift Standard | `Mod+0` |

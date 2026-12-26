@@ -18,6 +18,7 @@
  */
 import { dokumentLesen } from './dokument';
 import { mittlereDeckung } from '../bleistift';
+import { buchAus, buchFuerDatei, kachelKennung, type Buchangabe } from '../buchseite';
 import { pfadMerken, pfadVon } from '../geometrie';
 import { begrenzt, farbName, gefuehlAus, KANAL_REIHE, KANAL_STUFEN, neuesBlatt, strichArtAus, winkelAus, stufenZahl, symbolAus, type Blatt, type Papier, type Punkt, type Strich } from '../modell';
 import { standAus } from '../stand';
@@ -44,6 +45,8 @@ export interface Kopf {
   /** Papier wie in der Datei (`papierFuerDatei`), gelesen mit `papierAusDatei`. */
   papier: Record<string, unknown>;
   kanaele: { reihe: string; stufen: Record<string, number> };
+  /** Seite eines Buchs unter der Tinte (`buchFuerDatei`), gelesen mit `buchAus`. */
+  buch?: Record<string, unknown>;
   /** Symbol vor dem Titel, als letzte Angabe; ohne Symbol fehlt sie. */
   symbol?: string;
 }
@@ -177,6 +180,7 @@ function strichZeileBilden(s: Strich): string {
     ...(s.winkel !== undefined ? [`kt:winkel="${zahl(s.winkel)}"`] : []),
     ...(s.gefuehl && s.gefuehl !== 'mittel' ? [`kt:gefuehl="${s.gefuehl}"`] : []),
     `kt:t="${Math.round(s.beginn)}"`,
+    ...(s.zettel !== undefined ? [`kt:zettel="${xml(s.zettel)}"`] : []),
     ...(s.stand !== undefined ? [`kt:stand="${Math.round(s.stand)}"`] : []),
     ...(s.ohneDruck ? ['kt:druck="geschaetzt"'] : []),
     `kt:p="${punkteKodieren(s.punkte)}"`,
@@ -191,7 +195,7 @@ function strichZeileBilden(s: Strich): string {
 export function strichInhalt(s: Strich): string {
   // Federwinkel und Druckgefühl nur, wo sie stehen: Striche ohne sie ergeben denselben Text wie vorher.
   const stil = [...(s.winkel !== undefined ? [`w${zahl(s.winkel)}`] : []), ...(s.gefuehl && s.gefuehl !== 'mittel' ? [s.gefuehl] : [])];
-  return [s.unbekannteArt ?? s.werkzeug, s.farbe, zahl(s.staerke), ...stil, Math.round(s.beginn), s.ohneDruck ? 'geschaetzt' : '', punkteKodieren(s.punkte)].join(' ');
+  return [s.unbekannteArt ?? s.werkzeug, s.farbe, zahl(s.staerke), ...stil, ...(s.zettel !== undefined ? [`z${s.zettel}`] : []), Math.round(s.beginn), s.ohneDruck ? 'geschaetzt' : '', punkteKodieren(s.punkte)].join(' ');
 }
 
 export function kopfVon(b: Blatt): Kopf {
@@ -202,6 +206,7 @@ export function kopfVon(b: Blatt): Kopf {
     ...(b.fest ? { fest: true as const } : {}),
     papier: papierFuerDatei(b.papier),
     kanaele: { reihe: KANAL_REIHE.join(' '), stufen: { ...KANAL_STUFEN } },
+    ...(b.buch ? { buch: buchFuerDatei(b.buch) } : {}),
     ...(b.symbol ? { symbol: b.symbol } : {}),
   };
 }
@@ -219,7 +224,8 @@ export function blattSchreiben(b: Blatt): string {
     `<svg xmlns="${SVG_NAMENSRAUM}" xmlns:kt="${KT_NAMENSRAUM}" viewBox="0 0 ${zahl(b.breite)} ${zahl(b.hoehe)}" width="${zahl(b.breite)}" height="${zahl(b.hoehe)}" kt:fassung="1">`,
     '<title>Handschrift</title>',
     `<metadata><kt:kopf>${xmlInhalt(kopf)}</kt:kopf></metadata>`,
-    blattPapierSvg(b, { ziel: 'datei', app: DATEI_FARBEN, grund: true, kennung: 'kt-papier' }),
+    // Das Papier einer Buchseite ist ihr Bild; es gehört zum Buch und steht nie in der Datei.
+    b.buch ? '' : blattPapierSvg(b, { ziel: 'datei', app: DATEI_FARBEN, grund: true, kennung: 'kt-papier' }),
     ...b.aussen.vor,
     ...formenZeilen(b),
     '<g id="tinte" fill-rule="nonzero">',
@@ -249,17 +255,19 @@ function zahlOder(wert: unknown, ersatz: number): number {
 }
 
 
-function kopfLesen(svg: Element): Partial<Omit<Kopf, 'papier'>> & { papier?: Papier } {
+function kopfLesen(svg: Element): Partial<Omit<Kopf, 'papier' | 'buch'>> & { papier?: Papier; buch?: Buchangabe } {
   const kopf = svg.getElementsByTagNameNS(KT_NAMENSRAUM, 'kopf')[0];
   if (!kopf?.textContent) return {};
   try {
     const roh = JSON.parse(kopf.textContent) as Record<string, unknown>;
     const symbol = symbolAus(roh.symbol);
+    const buch = buchAus(roh.buch);
     return {
       breite: zahlOder(roh.breite, 0),
       hoehe: zahlOder(roh.hoehe, 0),
       ...(roh.fest === true ? { fest: true as const } : {}),
       papier: papierAusDatei(roh.papier),
+      ...(buch ? { buch } : {}),
       ...(symbol ? { symbol } : {}),
     };
   } catch {
@@ -326,6 +334,8 @@ function strichAusAngaben(id: string | null, kt: (name: string) => string | null
   if (winkel !== undefined) s.winkel = winkel;
   const gefuehl = gefuehlAus(kt('gefuehl'));
   if (gefuehl) s.gefuehl = gefuehl;
+  const zettel = kachelKennung(kt('zettel'));
+  if (zettel) s.zettel = zettel;
   const stand = standAus(kt('stand'));
   if (stand !== undefined) s.stand = stand;
   // Der Umriss der Datei gilt weiter, solange er zur Strichform passt: Öffnen und Speichern großer Blätter rechnen
@@ -445,6 +455,11 @@ function blattAusDokument(dok: Document, vorab: readonly Strich[]): LeseErgebnis
   const blatt = neuesBlatt(kopf.papier);
   blatt.fest = kopf.fest === true;
   if (kopf.symbol) blatt.symbol = kopf.symbol;
+  if (kopf.buch) {
+    // Eine Buchseite ist immer genau eine Seite, auch wenn die Angabe `fest` fehlt.
+    blatt.buch = kopf.buch;
+    blatt.fest = true;
+  }
   const grenzen = VORGABEN.blatt.grenzen;
   blatt.breite = begrenzt(kopf.breite || zahlOder(ansicht[2], zahlOder(svg.getAttribute('width'), blatt.breite)), grenzen.breite);
   const hoehe = begrenzt(kopf.hoehe || zahlOder(ansicht[3], zahlOder(svg.getAttribute('height'), blatt.hoehe)), grenzen.hoehe);
@@ -483,6 +498,7 @@ function blattAusDokument(dok: Document, vorab: readonly Strich[]): LeseErgebnis
   // (`seiten.ts`, `breiteBeimLesen`). Sonst bleiben die Maße der Datei, auch eine Höhe, die kein Vielfaches der
   // Seitenhöhe ist. Eine feste Seite bleibt, wie sie ist.
   blatt.hoehe = hoehe;
+  if (blatt.buch) blatt.hoehe = noetigeHoehe(blatt, blatt.striche, blatt.formen);
   if (blatt.fest) return { ok: true, blatt };
   blatt.hoehe = noetigeHoehe(blatt, blatt.striche, blatt.formen);
   blatt.breite = breiteBeimLesen(blatt, blatt.striche, blatt.formen);

@@ -6,11 +6,13 @@ import type { Arbeitsbereich, Ergebnis, RelPfad, ZuletztEintrag } from '../../ab
 import { arbeitsbereich } from '../../kern/arbeitsbereich.svelte';
 import { dokumente } from '../../kern/dokument.svelte';
 import { einstellungen } from '../../kern/einstellungen.svelte';
-import type { Begriff, Knoten, LinkZiel } from '../../kern/vertrag';
-import { begriffSchluessel } from '../../kern/begriffe/tabelle';
-import { HANDSCHRIFT_ORDNER, KALENDER_ORDNER, SCAN_ORDNER, dateiName, istReinText } from '../../kern/pfade';
+import type { Begriff, BegriffKennung, Knoten, LinkZiel } from '../../kern/vertrag';
+import { begriffeSicht } from '../zustand/begriffeSicht.svelte';
+import { begriffSchluessel, gleicherBegriff } from '../../kern/begriffe/tabelle';
+import { HANDSCHRIFT_ORDNER, KALENDER_ORDNER, MALEREI_ORDNER, SCAN_ORDNER, dateiName, dokumentArt, istReinText } from '../../kern/pfade';
 import { sicherAnzeigbar } from '../../kern/extern';
 import { herunterladen } from '../../editor/erweiterungen/medien/bedienung/dateiwahl';
+import { ereignisse } from '../../kern/ereignisse';
 import { kuenftigeSeite } from '../../kern/seitenpfade';
 import { istHandschriftBereich, istHandschriftOrdner, istHeftKnoten, istStapelKnoten } from '../../kern/handschrift';
 import { hefte } from '../handschrift/hefte.svelte';
@@ -32,7 +34,7 @@ import { fehlerStufe, fehlerText, istAbbruch, type Vorgang } from '../logik/fehl
 import { betrifft, pfadNachVerschiebung } from '../logik/pfade';
 import { rumpf } from '../logik/vorspann';
 import { ueberschriftenAusMarkdown } from '../logik/text';
-import { bestaetigen, dialogOeffnen, rueckfrageBisErledigt } from '../zustand/dialoge.svelte';
+import { begriffUmzugFragen, bestaetigen, dialogOeffnen, rueckfrageBisErledigt } from '../zustand/dialoge.svelte';
 import { melden, type MeldungsAktion } from '../zustand/meldungen.svelte';
 import { ueberlagerteLeisteSchliessen } from '../zustand/flaechen';
 import * as schreibansicht from '../zustand/schreibansicht';
@@ -254,6 +256,7 @@ export function istSeiteVon(k: Knoten, pfad: RelPfad | undefined): boolean {
  * Dokument der zuletzt offenen Seite im Hintergrund bleibt. Einzige Quelle für "aktiv" in Baum und Favoriten.
  */
 export function sichtbareSeite(): RelPfad | undefined {
+  if (sitzung.sonderansicht?.art === 'grosseDatei') return sitzung.sonderansicht.pfad;
   return sitzung.sonderansicht ? undefined : dokumente.zustand.aktuell?.pfad;
 }
 
@@ -264,10 +267,11 @@ export function sichtbareSeite(): RelPfad | undefined {
  *; liegt das Ziel unter ihr (Unterseite), zieht es mit. Ein Heft, Stapel oder der Bereich Handschrift (etwa
  * als Favorit) öffnet seine eigene Ansicht.
  */
-export async function seiteOeffnen(pfad: RelPfad, anker?: string): Promise<boolean> {
+export async function seiteOeffnen(pfad: RelPfad, anker?: string, { ganz = false }: { ganz?: boolean } = {}): Promise<boolean> {
   const k = arbeitsbereich.knoten(pfad);
   if (k && istHandschriftOrdner(k)) return handschriftOrdnerOeffnen(k, anker);
   if (k?.mappe) return scanmappeOeffnen(k.id);
+  if (k?.malerei) return malereiOeffnen(k.id);
   if (k?.kalender && k.ordner) return kalenderOeffnen(k.ordner);
   return adresse.gebuendelt(async () => {
     const aktuell = dokumente.zustand.aktuell;
@@ -281,6 +285,7 @@ export async function seiteOeffnen(pfad: RelPfad, anker?: string): Promise<boole
     const freigabe = await freigeben();
     if (!freigabe) return false;
     const ziel = freigabe.nach(pfad);
+    if (!ganz && sehrGross(ziel)) return grosseDateiZeigen(ziel);
     if (!(await dokumentWechseln(ziel))) return false;
     const dok = dokumente.zustand.aktuell;
     // Der Rückweg eines Handschrift-Blocks gilt nur für seine Notiz.
@@ -296,6 +301,54 @@ export async function seiteOeffnen(pfad: RelPfad, anker?: string): Promise<boole
     return true;
   });
 }
+
+/** Mehr passt nicht verlässlich in einen Text des Browsers; darüber bleibt es beim Lesen in Ausschnitten. */
+export const GANZ_LADEN_HOECHSTENS = 400 * 1024 * 1024;
+
+/** Lädt MarkdownCraft diese Datei nur ausschnittweise? Die Grenze steht in den Einstellungen, 0 heißt nie. */
+function sehrGross(pfad: RelPfad): boolean {
+  const datei = arbeitsbereich.knoten(pfad)?.datei ?? pfad;
+  const groesse = arbeitsbereich.fassungVon(datei)?.groesse ?? 0;
+  if (dokumentArt(datei) === 'handschrift') return false;
+  return groesse > GANZ_LADEN_HOECHSTENS || (einstellungen.ausschnittAbBytes > 0 && groesse > einstellungen.ausschnittAbBytes);
+}
+
+/**
+ * Zeigt eine sehr große Datei in Ausschnitten. Die bisherige Seite schließt dabei: Kein Befehl (Export, Speichern unter)
+ * trifft dann ein Dokument, das nicht zu sehen ist, und der Ausschnitt selbst ist keins.
+ */
+async function grosseDateiZeigen(pfad: RelPfad): Promise<boolean> {
+  sitzung.suchenOffen = false;
+  await dokumente.schliessen();
+  if (dokumente.zustand.aktuell) return false;
+  sitzung.gliederung = [];
+  sitzung.rueckkehr = null;
+  sitzung.adresseAnker = undefined;
+  sitzung.sonderansicht = { art: 'grosseDatei', pfad: arbeitsbereich.knoten(pfad)?.datei ?? pfad };
+  vorfahrenAufklappen(pfad);
+  ueberlagerteLeisteSchliessen();
+  return true;
+}
+
+/** Öffnet eine sehr große Datei ganz, als Dokument zum Bearbeiten. */
+export function ganzLaden(pfad: RelPfad): Promise<boolean> {
+  return seiteOeffnen(pfad, undefined, { ganz: true });
+}
+
+/** Sonderansichten einer Datei oder eines Ordners, die ihrem Pfad folgen: Ausschnitt einer großen Datei und Malfläche. */
+const folgt = (s: Sonderansicht | null): s is Extract<Sonderansicht, { art: 'grosseDatei' | 'malerei' }> => s?.art === 'grosseDatei' || s?.art === 'malerei';
+
+/** Sie folgen ihrer Datei: umbenannt oder verschoben zieht sie mit, im Papierkorb schließt sie. */
+ereignisse.an('verschoben', ({ umzuege }) => {
+  const sonder = sitzung.sonderansicht;
+  if (!folgt(sonder)) return;
+  const umzug = umzuege.find((u) => betrifft(sonder.pfad, u.alt));
+  if (umzug) sitzung.sonderansicht = { ...sonder, pfad: pfadNachVerschiebung(sonder.pfad, umzug.alt, umzug.neu) };
+});
+ereignisse.an('entfernt', ({ pfade }) => {
+  const sonder = sitzung.sonderansicht;
+  if (folgt(sonder) && pfade.some((p) => betrifft(sonder.pfad, p))) sitzung.sonderansicht = null;
+});
 
 /**
  * Begriffe oder Handschrift statt der Seite. Editor und Quelltext der Seite bauen dabei ab; ihr ungespeicherter
@@ -323,6 +376,20 @@ export function scanmappeOeffnen(ordner: RelPfad): Promise<boolean> {
   return sonderansichtZeigen({ art: 'scan', pfad: ordner });
 }
 
+let malereiNr = 0;
+/** Gemaltes Bild im Ordner `ordner`, eigene Adresse `~malerei/<Ordner>`. */
+export function malereiOeffnen(ordner: RelPfad): Promise<boolean> {
+  const offen = sitzung.sonderansicht;
+  // Dasselbe Bild noch einmal: Die Leinwand bleibt, wie sie ist.
+  const nr = offen?.art === 'malerei' && offen.pfad === ordner ? offen.nr : ++malereiNr;
+  return sonderansichtZeigen({ art: 'malerei', pfad: ordner, nr });
+}
+
+/** Tonnotizen: die Liste, mit `ordner` nur dessen, mit `id` eine Notiz. */
+export function tonnotizenOeffnen(wohin: { id?: string; ordner?: string } = {}): Promise<boolean> {
+  return sonderansichtZeigen({ art: 'tonnotizen', ...(wohin.id ? { id: wohin.id } : {}), ...(wohin.ordner !== undefined ? { ordner: wohin.ordner } : {}) });
+}
+
 /** Übersicht aller Dokumente und Mappen des Bereichs; mit `mappe` deren Inhalt. */
 export function uebersichtOeffnen(mappe?: RelPfad): Promise<boolean> {
   return sonderansichtZeigen({ art: 'uebersicht', ...(mappe ? { mappe } : {}) });
@@ -339,22 +406,30 @@ export async function ebeneHoeher(): Promise<boolean> {
     await bereichSchliessen();
     return true;
   }
-  const pfad = sonder?.art === 'scan' ? sonder.pfad : dokumente.zustand.aktuell?.pfad;
+  const pfad = sonder?.art === 'scan' || folgt(sonder) ? sonder.pfad : dokumente.zustand.aktuell?.pfad;
   const mappe = pfad ? mappeVon(pfad) : undefined;
   return uebersichtOeffnen(mappe);
 }
 
+const SAMMELORDNER: readonly string[] = [HANDSCHRIFT_ORDNER, SCAN_ORDNER, KALENDER_ORDNER, MALEREI_ORDNER];
+
 /** Ordner der Mappe, in der ein Pfad liegt: der oberste Ordner, außer den Sammelordnern. */
 function mappeVon(pfad: RelPfad): RelPfad | undefined {
   const oben = pfad.split('/')[0];
-  if (!oben || oben === pfad || oben === HANDSCHRIFT_ORDNER || oben === SCAN_ORDNER || oben === KALENDER_ORDNER) return undefined;
+  if (!oben || oben === pfad || SAMMELORDNER.includes(oben)) return undefined;
   const k = arbeitsbereich.knoten(oben);
-  return k?.ordner && !k.heft && !k.mappe && !k.kalender ? oben : undefined;
+  return k?.ordner && !k.heft && !k.mappe && !k.kalender && !k.malerei ? oben : undefined;
 }
 
 /** Ansicht "Begriffe" des Bereichs. */
 export function begriffeOeffnen(): Promise<boolean> {
   return sonderansichtZeigen({ art: 'begriffe' });
+}
+
+/** "In Begriffe zeigen": die Seite Begriffe, eingegrenzt auf die Mappe des Begriffs, sein Name in der Suche. */
+export function begriffZeigen(b: BegriffKennung): Promise<boolean> {
+  begriffeSicht.wunsch = { name: b.name, mappe: b.mappe };
+  return begriffeOeffnen();
 }
 
 /** Öffnet eine Seite: gewöhnlich `seiteOeffnen`, für einen neuen Tab dessen Weg. */
@@ -444,7 +519,7 @@ export function oeffnetAlsDokument(knoten: Knoten): boolean {
 
 /** Öffnet der Knoten als Seite (Text oder Schreibseite)? Nur so ein Knoten kann in einem neuen Tab öffnen. */
 export function oeffnetAlsSeite(knoten: Knoten): boolean {
-  return !istHandschriftOrdner(knoten) && !knoten.mappe && oeffnetAlsDokument(knoten);
+  return !istHandschriftOrdner(knoten) && !knoten.mappe && !knoten.malerei && oeffnetAlsDokument(knoten);
 }
 
 function handschriftOrdnerOeffnen(knoten: Knoten, anker?: string): Promise<boolean> {
@@ -464,6 +539,10 @@ export async function knotenOeffnen(knoten: Knoten, anker?: string): Promise<voi
   }
   if (knoten.mappe) {
     await scanmappeOeffnen(knoten.id);
+    return;
+  }
+  if (knoten.malerei) {
+    await malereiOeffnen(knoten.id);
     return;
   }
   if (oeffnetAlsDokument(knoten)) {
@@ -622,6 +701,39 @@ async function anlegenFreigeben(eltern: string | null): Promise<string | null | 
   return eltern === null ? null : freigabe.nach(eltern);
 }
 
+/**
+ * Legt die Übersetzung einer Seite als neue Seite neben ihr an und öffnet sie. Liefert, ob es geklappt hat.
+ */
+export async function uebersetzungAnlegen(quelle: RelPfad, titel: string, inhalt: string): Promise<boolean> {
+  const id = arbeitsbereich.knoten(quelle)?.id;
+  const ort = await anlegenFreigeben(id ? elternVon(id) : null);
+  if (ort === undefined) return false;
+  const erg = await arbeitsbereich.seiteAnlegen(ort, titel, inhalt);
+  if (!erg.ok) {
+    fehlerMelden(erg, 'anlegen');
+    return false;
+  }
+  if (ort) {
+    vorfahrenAufklappen(ort);
+    sitzung.aufgeklappt.add(ort);
+  }
+  hervorheben(arbeitsbereich.knoten(erg.wert)?.id ?? erg.wert);
+  return seiteOeffnen(erg.wert);
+}
+
+/** Neue Seite mit Inhalt oben im Bereich (Tonnotiz als Seite); öffnet sie. */
+export async function seiteMitInhalt(titel: string, inhalt: string): Promise<boolean> {
+  const ort = await anlegenFreigeben(null);
+  if (ort === undefined) return false;
+  const erg = await arbeitsbereich.seiteAnlegen(ort, titel, inhalt);
+  if (!erg.ok) {
+    fehlerMelden(erg, 'anlegen');
+    return false;
+  }
+  hervorheben(arbeitsbereich.knoten(erg.wert)?.id ?? erg.wert);
+  return seiteOeffnen(erg.wert);
+}
+
 /** Legt eine Seite genau dort an (unter `eltern` oder in der Wurzel): Eltern klappen auf, die Zeile leuchtet kurz, der Titel hat den Fokus. */
 export async function neueSeite(eltern: string | null = null): Promise<void> {
   const ort = await anlegenFreigeben(eltern);
@@ -726,9 +838,9 @@ export async function titelUebernehmen(neuerTitel: string, entwurf: Verwerfbar):
   return umbenennen(k.id, neuerTitel, entwurf);
 }
 
+/** Weiterleitung vom alten Titel: Sie gilt im ganzen Bereich wie der Titel selbst. */
 function begriffMitNamen(name: string): Begriff | undefined {
-  const schluessel = begriffSchluessel(name);
-  return schluessel ? begriffeDienst.liste().find((b) => begriffSchluessel(b.name) === schluessel) : undefined;
+  return begriffSchluessel(name) ? begriffeDienst.liste().find((b) => gleicherBegriff(b, { name, mappe: '' })) : undefined;
 }
 
 /**
@@ -737,7 +849,7 @@ function begriffMitNamen(name: string): Begriff | undefined {
  */
 function weiterleitungAnbieten(altTitel: string, neuTitel: string): void {
   if (!begriffMitNamen(altTitel)) return;
-  const stellen = begriffeDienst.folgenUmbenennen(altTitel, neuTitel);
+  const stellen = begriffeDienst.folgenUmbenennen({ name: altTitel, mappe: '' }, neuTitel);
   melden(
     T.weiterleitung.angelegt(altTitel),
     'info',
@@ -750,11 +862,11 @@ export async function linksUmschreiben(altTitel: string, neuTitel: string): Prom
   const dienst = begriffeDienst;
   const ja = await bestaetigen({
     titel: T.weiterleitung.frage(altTitel, neuTitel), text: T.weiterleitung.text, knopf: T.weiterleitung.knopf,
-    fundstellen: dienst.folgenUmbenennen(altTitel, neuTitel),
+    fundstellen: dienst.folgenUmbenennen({ name: altTitel, mappe: '' }, neuTitel),
   });
   if (!ja) return;
   await dokumente.jetztSpeichern();
-  const erg = await dienst.umbenennen(altTitel, neuTitel);
+  const erg = await dienst.umbenennen({ name: altTitel, mappe: '' }, neuTitel);
   if (!erg.ok) return fehlerMelden(erg, 'umbenennen');
   melden(T.weiterleitung.erledigt, 'erfolg');
 }
@@ -771,7 +883,15 @@ export async function verschieben(id: string, zielEltern: string | null, index?:
   const k = arbeitsbereich.knoten(id);
   if (!k) return null;
   const neuerOrt = zielEltern !== elternVon(id);
-  if (neuerOrt && !bestaetigt) {
+  // Finden Links danach andere Begriffe, fragt der eigene Dialog; er ersetzt die Frage nach den Links.
+  const wechsel = neuerOrt && !still ? arbeitsbereich.begriffWechselVerschieben(id, zielEltern) : [];
+  let festhalten: typeof wechsel = [];
+  if (wechsel.length > 0) {
+    const mappe = zielEltern ? (arbeitsbereich.knoten(zielEltern)?.titel ?? '') : '';
+    const wahl = await begriffUmzugFragen(k.titel, mappe, wechsel);
+    if (!wahl) return null;
+    if (wahl === 'festhalten') festhalten = wechsel;
+  } else if (neuerOrt && !bestaetigt) {
     const folgen = arbeitsbereich.folgenVerschieben(id, zielEltern);
     if (folgen.verweise.length > 0) {
       const ja = await bestaetigen({
@@ -781,17 +901,26 @@ export async function verschieben(id: string, zielEltern: string | null, index?:
     }
   }
   const alt = belegterPfad(k);
+  const altEltern = elternVon(id);
+  const altStelle = arbeitsbereich.stelleInReihe(id, altEltern);
   await offeneSeiteSichern(alt);
-  const erg = await adresse.ersetzend(() => arbeitsbereich.verschieben(id, zielEltern, index));
+  const erg = await adresse.ersetzend(() => arbeitsbereich.verschieben(id, zielEltern, index, festhalten));
   if (!erg.ok) {
     fehlerMelden(erg, 'verschieben');
     return null;
   }
   if (zielEltern) sitzung.aufgeklappt.add(zielEltern);
   await nachVerschiebung(alt, erg.wert);
-  if (neuerOrt && !still) {
+  const neuId = arbeitsbereich.knoten(erg.wert)?.id ?? erg.wert;
+  const umgestellt = !neuerOrt && arbeitsbereich.stelleInReihe(neuId, zielEltern) !== altStelle;
+  if ((neuerOrt || umgestellt) && !still) {
+    // Verrutscht beim Ziehen: Rückgängig legt die Seite genau dorthin zurück, wo sie lag.
+    const zurueck = {
+      titel: T.baum.rueckgaengig,
+      ausfuehren: () => void verschieben(arbeitsbereich.knoten(erg.wert)?.id ?? erg.wert, altEltern, Math.max(0, altStelle), true, true),
+    };
     const ziel = zielEltern ? arbeitsbereich.knoten(zielEltern)?.titel ?? zielEltern : null;
-    melden(ziel ? T.baum.verschoben(k.titel, ziel) : T.baum.verschobenOben(k.titel), 'erfolg');
+    melden(!neuerOrt ? T.baum.umgestellt(k.titel) : ziel ? T.baum.verschoben(k.titel, ziel) : T.baum.verschobenOben(k.titel), 'erfolg', zurueck);
   }
   return erg.wert;
 }
@@ -929,9 +1058,19 @@ export function linkKopieren(pfad: RelPfad): Promise<void> {
   return kopieren(adresse.seitenAdresse(pfad), T.meldung.linkKopiert);
 }
 
-/** Begriff anlegen (Seite Begriffe, Auswahl im Text): Dialog mit Zielwahl; true, wenn angelegt. */
+/**
+ * Begriff anlegen (Auswahl im Text): Dialog mit Zielwahl; true, wenn angelegt. "Gilt für" steht auf der Mappe der
+ * offenen Seite.
+ */
 export function begriffAnlegen(name = ''): Promise<boolean> {
-  return new Promise((aufloesen) => dialogOeffnen({ art: 'begriff', modus: 'anlegen', name, antwort: aufloesen }));
+  const seite = dokumente.zustand.aktuell?.pfad;
+  const mappe = seite ? begriffeDienst.mappeVon(seite) : '';
+  return begriffAnlegenIn(name, mappe, !!mappe);
+}
+
+/** Begriff anlegen mit `mappe` als Vorwahl für "Gilt für" (Seite Begriffe: die eingegrenzte Mappe oder der Bereich). */
+export function begriffAnlegenIn(name: string, mappe: string, vonSeite = false): Promise<boolean> {
+  return new Promise((aufloesen) => dialogOeffnen({ art: 'begriff', modus: 'anlegen', name, mappe, vonSeite, antwort: aufloesen }));
 }
 
 export function alsMarkdownKopieren(): Promise<void> {

@@ -55,6 +55,8 @@ export interface Vorspann {
 }
 
 export function vorspannFinden(text: string): Vorspann | null {
+  // Ohne `---` am Anfang gibt es keinen; lange Texte fragen das bei jeder Änderung.
+  if (!text.startsWith('---', text.startsWith(BOM) ? 1 : 0)) return null;
   const zerlegt = zerlegeText(text);
   const laenge = vorspannLaenge(zerlegt.einheitlich);
   if (laenge === 0) return null;

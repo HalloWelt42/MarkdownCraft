@@ -1,0 +1,604 @@
+{
+ "_zweck": "Plan zum Umbenennen und Verschieben (welche Dateien wohin wandern, Titel im Vorspann), in App und Sync-Dienst gleich. Ein Pfad mit / am Ende ist ein leerer Ordner. Gelesen von dienst/tests/test_umbau.py und tests/gleich-umbau.test.ts.",
+ "staende": {
+  "spiel": {
+   "regel": "assets",
+   "dateien": {
+    "Astrax.md": "---\ntitle: Astrax\n---\nÜbersicht\n",
+    "Astrax/Handelsrouten.md": "Routen mit ![Karte](../assets/karte.png) und ![Logo](../assets/logo.png)\n",
+    "Astrax/Wirtschaft.md": "---\ntitel: Wirtschaft\n---\n",
+    "Astrax/Routen.md": "",
+    "Nebelreich.md": "Nebel, nutzt ![Logo](assets/logo.png)\n",
+    "Notizen.txt": "frei\n",
+    "Rezepte/index.md": "# Rezepte\n",
+    "Rezepte/Brot.md": "",
+    "Leer/": "",
+    "Handschrift/Skizze.handschrift.svg": "<svg/>",
+    "Heft/heft.json": "{}",
+    "Heft/Seite 1.handschrift.svg": "<svg/>",
+    "assets/karte.png": "png",
+    "assets/logo.png": "png",
+    "Oben.md": "",
+    "Oben 2.md": ""
+   }
+  },
+  "jeSeite": {
+   "regel": "{seite}.assets",
+   "dateien": {
+    "Plan.md": "![a](Plan.assets/a.png)\n",
+    "Plan.assets/a.png": "png",
+    "Plan/Teil.md": "",
+    "Ziel.md": ""
+   }
+  },
+  "anhaenge": {
+   "regel": "assets",
+   "dateien": {
+    "Eigen.md": "![e](assets/eigen.png) ![l](assets/logo.png) ![u](assets/unter/bild.png) [[assets/wiki.png]]\n",
+    "Andere.md": "![l](./assets/logo.png)\n",
+    "Wiki.md": "[[assets/wiki.png]]\n",
+    "assets/eigen.png": "1",
+    "assets/logo.png": "2",
+    "assets/unter/bild.png": "3",
+    "assets/wiki.png": "4",
+    "Ziel.md": "",
+    "Ziel/assets/eigen.png": "5"
+   }
+  }
+ },
+ "faelle": [
+  {
+   "stand": "spiel",
+   "art": "umbenennen",
+   "kennung": "Astrax/Handelsrouten.md",
+   "titel": "Fernhandel",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Astrax/Handelsrouten.md",
+      "neu": "Astrax/Fernhandel.md",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Astrax/Fernhandel.md",
+    "ziel_ordner": "Astrax",
+    "ziel_name": "Fernhandel.md",
+    "herkunft": null,
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "umbenennen",
+   "kennung": "Astrax.md",
+   "titel": "Spiele",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Astrax.md",
+      "neu": "Spiele.md",
+      "seite_mit_datei": false
+     },
+     {
+      "alt": "Astrax",
+      "neu": "Spiele",
+      "seite_mit_datei": true
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Spiele.md",
+    "ziel_ordner": "",
+    "ziel_name": "Spiele.md",
+    "herkunft": null,
+    "titel": [
+     "Spiele.md",
+     "Spiele"
+    ]
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "umbenennen",
+   "kennung": "Astrax/Handelsrouten.md",
+   "titel": "routen",
+   "erwartet": {
+    "fehler": "existiert_schon"
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "umbenennen",
+   "kennung": "Astrax/Wirtschaft.md",
+   "titel": "Ökonomie",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Astrax/Wirtschaft.md",
+      "neu": "Astrax/Ökonomie.md",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Astrax/Ökonomie.md",
+    "ziel_ordner": "Astrax",
+    "ziel_name": "Ökonomie.md",
+    "herkunft": null,
+    "titel": [
+     "Astrax/Ökonomie.md",
+     "Ökonomie"
+    ]
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "umbenennen",
+   "kennung": "Rezepte/index.md",
+   "titel": "Küche",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Rezepte",
+      "neu": "Küche",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Küche/index.md",
+    "ziel_ordner": "",
+    "ziel_name": "Küche",
+    "herkunft": null,
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "umbenennen",
+   "kennung": "Leer",
+   "titel": "Voll",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Leer",
+      "neu": "Voll",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Voll",
+    "ziel_ordner": "",
+    "ziel_name": "Voll",
+    "herkunft": null,
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "umbenennen",
+   "kennung": "Notizen.txt",
+   "titel": "Merkzettel",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Notizen.txt",
+      "neu": "Merkzettel.txt",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Merkzettel.txt",
+    "ziel_ordner": "",
+    "ziel_name": "Merkzettel.txt",
+    "herkunft": null,
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "umbenennen",
+   "kennung": "Oben.md",
+   "titel": "A/B: C?",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Oben.md",
+      "neu": "A-B- C-.md",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "A-B- C-.md",
+    "ziel_ordner": "",
+    "ziel_name": "A-B- C-.md",
+    "herkunft": null,
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "umbenennen",
+   "kennung": "Oben.md",
+   "titel": "  ...  ",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Oben.md",
+      "neu": "Ohne Titel.md",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Ohne Titel.md",
+    "ziel_ordner": "",
+    "ziel_name": "Ohne Titel.md",
+    "herkunft": null,
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "umbenennen",
+   "kennung": "Gibtsnicht.md",
+   "titel": "X",
+   "erwartet": {
+    "fehler": "nicht_gefunden"
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Astrax/Handelsrouten.md",
+   "eltern": "Nebelreich.md",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Astrax/Handelsrouten.md",
+      "neu": "Nebelreich/Handelsrouten.md",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [
+     "Nebelreich"
+    ],
+    "ziel": "Nebelreich/Handelsrouten.md",
+    "ziel_ordner": "Nebelreich",
+    "ziel_name": "Handelsrouten.md",
+    "herkunft": "Astrax",
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Astrax/Handelsrouten.md",
+   "eltern": null,
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Astrax/Handelsrouten.md",
+      "neu": "Handelsrouten.md",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Handelsrouten.md",
+    "ziel_ordner": "",
+    "ziel_name": "Handelsrouten.md",
+    "herkunft": "Astrax",
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Astrax.md",
+   "eltern": "Rezepte/index.md",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Astrax.md",
+      "neu": "Rezepte/Astrax.md",
+      "seite_mit_datei": false
+     },
+     {
+      "alt": "Astrax",
+      "neu": "Rezepte/Astrax",
+      "seite_mit_datei": true
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Rezepte/Astrax.md",
+    "ziel_ordner": "Rezepte",
+    "ziel_name": "Astrax.md",
+    "herkunft": "",
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Astrax.md",
+   "eltern": "Astrax/Routen.md",
+   "erwartet": {
+    "fehler": "ungueltiger_name"
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Astrax.md",
+   "eltern": "Astrax.md",
+   "erwartet": {
+    "fehler": "ungueltiger_name"
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Oben.md",
+   "eltern": "Handschrift/Skizze.handschrift.svg",
+   "erwartet": {
+    "fehler": "ungueltiger_name"
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Oben.md",
+   "eltern": "Heft",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Oben.md",
+      "neu": "Heft/Oben.md",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Heft/Oben.md",
+    "ziel_ordner": "Heft",
+    "ziel_name": "Oben.md",
+    "herkunft": "",
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Oben 2.md",
+   "eltern": null,
+   "erwartet": {
+    "schritte": [],
+    "anlegen": [],
+    "ziel": "Oben 2.md",
+    "ziel_ordner": "",
+    "ziel_name": "Oben 2.md",
+    "herkunft": null,
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Astrax/Routen.md",
+   "eltern": null,
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Astrax/Routen.md",
+      "neu": "Routen.md",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Routen.md",
+    "ziel_ordner": "",
+    "ziel_name": "Routen.md",
+    "herkunft": "Astrax",
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Rezepte/index.md",
+   "eltern": "Leer",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Rezepte",
+      "neu": "Leer/Rezepte",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Leer/Rezepte/index.md",
+    "ziel_ordner": "Leer",
+    "ziel_name": "Rezepte",
+    "herkunft": "",
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Leer",
+   "eltern": "Astrax.md",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Leer",
+      "neu": "Astrax/Leer",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Astrax/Leer",
+    "ziel_ordner": "Astrax",
+    "ziel_name": "Leer",
+    "herkunft": "",
+    "titel": null
+   }
+  },
+  {
+   "stand": "spiel",
+   "art": "verschieben",
+   "kennung": "Handschrift/Skizze.handschrift.svg",
+   "eltern": "Nebelreich.md",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Handschrift/Skizze.handschrift.svg",
+      "neu": "Nebelreich/Skizze.handschrift.svg",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [
+     "Nebelreich"
+    ],
+    "ziel": "Nebelreich/Skizze.handschrift.svg",
+    "ziel_ordner": "Nebelreich",
+    "ziel_name": "Skizze.handschrift.svg",
+    "herkunft": "Handschrift",
+    "titel": null
+   }
+  },
+  {
+   "stand": "jeSeite",
+   "art": "umbenennen",
+   "kennung": "Plan.md",
+   "titel": "Entwurf",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Plan.md",
+      "neu": "Entwurf.md",
+      "seite_mit_datei": false
+     },
+     {
+      "alt": "Plan",
+      "neu": "Entwurf",
+      "seite_mit_datei": true
+     },
+     {
+      "alt": "Plan.assets",
+      "neu": "Entwurf.assets",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Entwurf.md",
+    "ziel_ordner": "",
+    "ziel_name": "Entwurf.md",
+    "herkunft": null,
+    "titel": null
+   }
+  },
+  {
+   "stand": "jeSeite",
+   "art": "verschieben",
+   "kennung": "Plan.md",
+   "eltern": "Ziel.md",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Plan.md",
+      "neu": "Ziel/Plan.md",
+      "seite_mit_datei": false
+     },
+     {
+      "alt": "Plan",
+      "neu": "Ziel/Plan",
+      "seite_mit_datei": true
+     },
+     {
+      "alt": "Plan.assets",
+      "neu": "Ziel/Plan.assets",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [
+     "Ziel"
+    ],
+    "ziel": "Ziel/Plan.md",
+    "ziel_ordner": "Ziel",
+    "ziel_name": "Plan.md",
+    "herkunft": "",
+    "titel": null
+   }
+  },
+  {
+   "stand": "anhaenge",
+   "art": "verschieben",
+   "kennung": "Eigen.md",
+   "eltern": "Ziel.md",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Eigen.md",
+      "neu": "Ziel/Eigen.md",
+      "seite_mit_datei": false
+     },
+     {
+      "alt": "assets/eigen.png",
+      "neu": "Ziel/assets/eigen-1.png",
+      "seite_mit_datei": false
+     },
+     {
+      "alt": "assets/unter/bild.png",
+      "neu": "Ziel/assets/unter/bild.png",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Ziel/Eigen.md",
+    "ziel_ordner": "Ziel",
+    "ziel_name": "Eigen.md",
+    "herkunft": "",
+    "titel": null
+   }
+  },
+  {
+   "stand": "anhaenge",
+   "art": "verschieben",
+   "kennung": "Andere.md",
+   "eltern": "Ziel.md",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Andere.md",
+      "neu": "Ziel/Andere.md",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Ziel/Andere.md",
+    "ziel_ordner": "Ziel",
+    "ziel_name": "Andere.md",
+    "herkunft": "",
+    "titel": null
+   }
+  },
+  {
+   "stand": "anhaenge",
+   "art": "umbenennen",
+   "kennung": "Eigen.md",
+   "titel": "Selbst",
+   "erwartet": {
+    "schritte": [
+     {
+      "alt": "Eigen.md",
+      "neu": "Selbst.md",
+      "seite_mit_datei": false
+     }
+    ],
+    "anlegen": [],
+    "ziel": "Selbst.md",
+    "ziel_ordner": "",
+    "ziel_name": "Selbst.md",
+    "herkunft": null,
+    "titel": null
+   }
+  }
+ ]
+}

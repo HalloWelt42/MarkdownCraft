@@ -22,6 +22,7 @@ import { AnkerVergabe } from '../../../markdown/anker';
 import type { KlappSpeicher } from '../../vertrag';
 import { TEXTE_EDITOR_BASIS as T } from '../../../texte/editor-basis';
 import { abschnittIn, abschnittsKnoten } from './abschnitt';
+import { dekorationenNachfuehren, geaenderteBloecke, type GeaenderteBloecke } from './dekorationsfolge';
 import { symbol } from './dom';
 import { haltQuelleAnmelden, verlaufTaste } from './tabhalt';
 import { BASIS_KNOTEN } from './knotennamen';
@@ -51,6 +52,8 @@ interface Klappbar {
   bis: number;
   /** Ende des Texts der Überschrift bzw. des Titels; dorthin geht die Schreibmarke beim Zuklappen. */
   titelEnde: number;
+  /** Text der Überschrift bzw. des Titels. */
+  titel: string;
 }
 
 export type KlappAktion =
@@ -83,7 +86,7 @@ function klappbareBestimmen(doc: PMKnoten, gesetzt: ReadonlyMap<number, boolean>
       if (eltern && !ohneKlappen.has(eltern.type.name)) {
         const { von, bis, leer } = abschnittIn(eltern, index, pos);
         // Ohne Abschnitt (gleich die nächste Überschrift) gibt es nichts zu klappen und keinen Pfeil.
-        if (!leer) liste.push({ art: 'ueberschrift', pos, ende: von, schluessel: `u:${anker.get(pos)}`, vorgabeZu: false, zu: gesetzt.get(pos) ?? false, von, bis, titelEnde: von - 1 });
+        if (!leer) liste.push({ art: 'ueberschrift', pos, ende: von, schluessel: `u:${anker.get(pos)}`, vorgabeZu: false, zu: gesetzt.get(pos) ?? false, von, bis, titelEnde: von - 1, titel: knoten.textContent });
       }
       return false;
     }
@@ -103,6 +106,7 @@ function klappbareBestimmen(doc: PMKnoten, gesetzt: ReadonlyMap<number, boolean>
         von,
         bis: von + knoten.child(1).nodeSize,
         titelEnde: pos + titel.nodeSize,
+        titel: titel.textContent,
       });
       return true;
     }
@@ -199,7 +203,7 @@ function ueberschriftPfeil(view: EditorView, getPos: () => number | undefined, z
   return knopf;
 }
 
-function dekorationenBauen(doc: PMKnoten, klappbare: readonly Klappbar[]): DecorationSet {
+function dekorationenBauen(doc: PMKnoten, klappbare: readonly Klappbar[]): Decoration[] {
   const dekorationen: Decoration[] = [];
   for (const k of klappbare) {
     if (k.art === 'aufklapper') {
@@ -209,9 +213,8 @@ function dekorationenBauen(doc: PMKnoten, klappbare: readonly Klappbar[]): Decor
     }
     // Vor dem Text, links in der Rinne; absolut gesetzt, damit der Text nicht rückt. Beim Klappen bleibt der Pfeil
     // dasselbe Element, so bleibt der Fokus der Tastatur auf ihm; Beschriftung und Zustand zieht `pfeileAbgleichen` nach.
-    const titel = doc.nodeAt(k.pos)?.textContent ?? '';
     dekorationen.push(
-      Decoration.widget(k.pos + 1, (view, getPos) => ueberschriftPfeil(view, getPos, k.zu, titel), {
+      Decoration.widget(k.pos + 1, (view, getPos) => ueberschriftPfeil(view, getPos, k.zu, k.titel), {
         side: -1,
         ignoreSelection: true,
         key: 'kt-klapp',
@@ -229,7 +232,34 @@ function dekorationenBauen(doc: PMKnoten, klappbare: readonly Klappbar[]): Decor
       stelle += kind.nodeSize;
     }
   }
-  return DecorationSet.create(doc, dekorationen);
+  return dekorationen;
+}
+
+/** Zeigt `k` dasselbe wie `alt`, das um `versatz` rückte? Eine zugeklappte Überschrift nie: Sie blendet Blöcke hinter sich aus. */
+function gleichGerueckt(alt: Klappbar, k: Klappbar, versatz: number): boolean {
+  const eigenstaendig = k.art === 'aufklapper' || (!k.zu && !alt.zu);
+  return eigenstaendig && k.art === alt.art && k.zu === alt.zu && k.pos === alt.pos + versatz;
+}
+
+/**
+ * Dekorationen für `klappbare`: In einem geänderten Dokument nur die der geänderten Blöcke neu, solange davor und dahinter
+ * dasselbe klappt wie vorher (eine Überschrift verliert ihren Pfeil, wenn ihr Abschnitt leer wird). Sonst alle.
+ */
+function dekorationenFuer(doc: PMKnoten, klappbare: readonly Klappbar[], alt?: { stand: KlappStand; doc: PMKnoten }): DecorationSet {
+  const alle = () => DecorationSet.create(doc, dekorationenBauen(doc, klappbare));
+  if (!alt) return alle();
+  const b: GeaenderteBloecke = geaenderteBloecke(alt.doc, doc);
+  const davor = klappbare.filter((k) => k.pos < b.von);
+  const davorAlt = alt.stand.klappbare.filter((k) => k.pos < b.von);
+  const danach = klappbare.filter((k) => k.pos >= b.bisNeu);
+  const danachAlt = alt.stand.klappbare.filter((k) => k.pos >= b.bisAlt);
+  const gleich = (neu: Klappbar[], vorher: Klappbar[], versatz: number) => neu.length === vorher.length && neu.every((k, i) => gleichGerueckt(vorher[i], k, versatz));
+  if (!gleich(davor, davorAlt, 0) || !gleich(danach, danachAlt, b.bisNeu - b.bisAlt)) return alle();
+  const mitte = klappbare.filter((k) => k.pos >= b.von && k.pos < b.bisNeu);
+  // Was in den geänderten Blöcken zu ist, blendet auch Blöcke dahinter aus, neu wie vorher.
+  const zu = (k: Klappbar) => k.art === 'ueberschrift' && k.zu;
+  if (mitte.some(zu) || alt.stand.klappbare.some(zu)) return alle();
+  return dekorationenNachfuehren(alt.stand.dekorationen, doc, b, () => dekorationenBauen(doc, mitte));
 }
 
 /**
@@ -274,21 +304,29 @@ export function klappPfeilAn(dom: Node | null): HTMLElement | null {
   return knopfIn(dom, 'ueberschrift');
 }
 
-/** Beschriftung und `aria-expanded` der Pfeile folgen dem Zustand und dem Titel ihrer Überschrift. */
-function pfeileAbgleichen(view: EditorView, stand: KlappStand): void {
-  for (const k of stand.klappbare) {
-    if (k.art !== 'ueberschrift') continue;
+/**
+ * Beschriftung und `aria-expanded` der Pfeile folgen dem Zustand und dem Titel ihrer Überschrift. Ein neuer Pfeil ist
+ * schon richtig beschriftet; nachzuziehen sind nur die, deren Titel oder Zustand vom vorigen Stand abweicht.
+ */
+function pfeileAbgleichen(view: EditorView, stand: KlappStand, vorher: KlappStand): void {
+  const gleichViele = stand.klappbare.length === vorher.klappbare.length;
+  stand.klappbare.forEach((k, i) => {
+    if (k.art !== 'ueberschrift') return;
+    const alt = vorher.klappbare[i];
+    if (gleichViele && alt.art === k.art && alt.zu === k.zu && alt.titel === k.titel) return;
     const knopf = knopfVon(view, k);
-    if (knopf) pfeilBeschriften(knopf, k.zu, view.state.doc.nodeAt(k.pos)?.textContent ?? '');
-  }
+    if (knopf) pfeilBeschriften(knopf, k.zu, k.titel);
+  });
 }
 
 // ---------- Zustand ----------
 
-function standBauen(doc: PMKnoten, speicher: KlappSpeicher | null, gesetzt: Map<number, boolean>, ohneKlappen: ReadonlySet<string>): KlappStand {
+function standBauen(
+  doc: PMKnoten, speicher: KlappSpeicher | null, gesetzt: Map<number, boolean>, ohneKlappen: ReadonlySet<string>, alt?: { stand: KlappStand; doc: PMKnoten },
+): KlappStand {
   const klappbare = klappbareBestimmen(doc, gesetzt, ohneKlappen);
   const bereinigt = new Map(klappbare.filter((k) => gesetzt.has(k.pos) && k.zu !== k.vorgabeZu).map((k) => [k.pos, k.zu]));
-  return { speicher, gesetzt: bereinigt, klappbare, dekorationen: dekorationenBauen(doc, klappbare) };
+  return { speicher, gesetzt: bereinigt, klappbare, dekorationen: dekorationenFuer(doc, klappbare, alt) };
 }
 
 function gespeichertLesen(speicher: KlappSpeicher | null): Record<string, boolean> {
@@ -420,7 +458,7 @@ export const Klappen = Extension.create<KlappOptionen>({
               const klappbare = klappbareBestimmen(neu.doc, gesetzt, ohneKlappen);
               for (const aktion of aktionen) aktionAnwenden(klappbare, gesetzt, aktion);
             }
-            return standBauen(neu.doc, alt.speicher, gesetzt, ohneKlappen);
+            return standBauen(neu.doc, alt.speicher, gesetzt, ohneKlappen, { stand: alt, doc: tr.before });
           },
         },
         appendTransaction: schreibmarkeHolen,
@@ -438,7 +476,7 @@ export const Klappen = Extension.create<KlappOptionen>({
             update(v) {
               const neu = klappSchluessel.getState(v.state)!;
               if (neu === stand) return;
-              pfeileAbgleichen(v, neu);
+              pfeileAbgleichen(v, neu, stand);
               const wechsel = neu.speicher !== stand.speicher;
               stand = neu;
               const text = aufzeichnung(neu);

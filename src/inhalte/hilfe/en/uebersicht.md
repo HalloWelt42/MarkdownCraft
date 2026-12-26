@@ -4,18 +4,18 @@ icon: 🗂️
 reihenfolge: 3
 kapitel: arbeitsbereiche
 ---
-The overview shows all documents, handwriting, and scan folders of a workspace at a glance. Every folder in the workspace is a folder there, like a real folder on a shelf, with color, cover, and label.
+The overview shows all documents, handwriting, pictures, and scan folders of a workspace at a glance. Every folder in the workspace is a folder there, like a real folder on a shelf, with color, cover, and label.
 
 ## Open the overview
 <!-- deckt: befehl:datei.uebersicht -->
 
 Tap "Overview" in the sidebar. On the start page, the "Overview" card opens the workspace you were in last, right there. It shows the covers of your folders and, below them, the four most recently edited documents; a tap opens one directly. Under "New" you can also create a scan folder or a folder right there.
 
-The shelf is on the left. Under "Quick" you find the most recently edited documents, your favorites, and everything that isn't in a folder. Under "Types", documents, handwriting, and scan folders are listed separately. Below them come your folders, sorted by shelf. If the window is narrow, for example on an iPad in portrait, the shelf appears as a row above the content.
+The shelf is on the left. Under "Quick" you find the most recently edited documents, your favorites, and everything that isn't in a folder. Under "Types", documents, handwriting, pictures, and scan folders are listed separately. Below them come your folders, sorted by shelf. If the window is narrow, for example on an iPad in portrait, the shelf appears as a row above the content.
 
 At the top you see where you are: overview, shelf, and folder. A tap on "Overview" takes you back. If the sidebar is collapsed, the button on the far left expands it again. Next to it you search across all titles; with Command+F you jump to the search field. If the window is narrow, the magnifier opens a separate search row below the header, and the cross closes it again. With the two buttons next to it, you switch between tiles and a list. The list is clearer with very many documents: it sorts by Today, Yesterday, this week, and older, and shows the page count for notebooks.
 
-"New" creates a note, a document, a scan folder, a note calendar, or a folder, in the folder and tab that are open. On the far right you set Light or Dark; on the phone, use "Appearance" in the sidebar.
+"New" creates a note, a document, a picture, a scan folder, or a folder, in the folder and tab that are open. On the far right you set Light or Dark; on the phone, use "Appearance" in the sidebar.
 
 ## Create and design a folder
 

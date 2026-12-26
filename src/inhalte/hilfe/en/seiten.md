@@ -9,10 +9,10 @@ Every page is a Markdown file. Pages can have subpages, at any depth. Links in t
 <!-- deckt: befehl:datei.neueSeite -->
 
 <!-- ausgabe: pro -->
-Click "New page" at the top of the sidebar. You can also press `Mod+Alt+N`, or `Mod+N` in the app for the computer, or choose "New page" in the commands (`Mod+Shift+P`). In an empty workspace, the buttons "Create first page" and "First handwritten note" appear in the sidebar and in the center.
+In the sidebar, click the plus next to "Pages" and choose "New page". The same menu also creates a handwritten note, a picture to paint, or a scan folder. You can also press `Mod+Alt+N`, or `Mod+N` in the app for the computer, or choose "New page" in the commands (`Mod+Shift+P`). In an empty workspace, the buttons "Create first page" and "First handwritten note" appear in the sidebar and in the center.
 <!-- /ausgabe -->
 <!-- ausgabe: basic -->
-Click "New page" at the top of the sidebar. You can also press `Mod+Alt+N` or choose "New page" in the commands (`Mod+Shift+P`). In an empty workspace, the buttons "Create first page" and "First handwritten note" appear in the sidebar and in the middle.
+In the sidebar, click the plus next to "Pages" and choose "New page". The same menu also creates a handwritten note, a picture to paint, or a scan folder. You can also press `Mod+Alt+N` or choose "New page" in the commands (`Mod+Shift+P`). In an empty workspace, the buttons "Create first page" and "First handwritten note" appear in the sidebar and in the middle.
 <!-- /ausgabe -->
 
 The new page sits at the top level of the page tree, and the cursor is already in the title. Just start typing. The title is also the file name: "Travel plan" becomes `Travel plan.md`.
@@ -28,7 +28,7 @@ Subpages let you organize your pages like chapters in a book. In the workspace f
 
 Here's how to add a subpage:
 
-- In the page tree, click the plus on the page's line.
+- In the page tree, click the plus on the page's line and choose "Add subpage". You add a handwritten note there the same way.
 - Or open the line's menu (three dots, right-click, or long press with your finger) and choose "Add subpage". This entry is also in the page menu.
 - Or click "Subpage" at the very bottom of the page.
 
@@ -57,6 +57,8 @@ Drag a row in the page tree up or down to change the order or to place a page so
 - If you pause briefly over a collapsed page, it expands.
 
 You can't drag a page into itself; the label then reads "Not inside itself". If links with a path point to the page, MarkdownCraft asks first and lists them for you.
+
+If a page slips into the wrong place, tap "Undo" in the message that follows. The page then goes back exactly where it was, under the same page and in the same spot in the list.
 
 ## Drag a page into the text as a link
 <!-- deckt: -->

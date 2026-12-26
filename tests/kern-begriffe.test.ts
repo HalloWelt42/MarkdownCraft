@@ -12,7 +12,7 @@ import type { Begriff } from '../src/kern/vertrag';
 import { adressenAttrappe, attrappe } from './ablage-attrappe';
 
 const KOPF = '| Begriff | Ziel | Varianten | Beschreibung |\n|---|---|---|---|\n';
-const b = (name: string, ziel: string, varianten: string[] = [], beschreibung = ''): Begriff => ({ name, ziel, varianten, beschreibung });
+const b = (name: string, ziel: string, varianten: string[] = [], beschreibung = '', mappe = ''): Begriff => ({ name, ziel, varianten, beschreibung, mappe });
 
 async function kernMit(dateien: Record<string, string>) {
   const fs = await attrappe(dateien).bereit();
@@ -58,10 +58,10 @@ describe('Begriffe-Datei', () => {
   it('ändert nur die betroffene Zeile, unbekannte Spalten bleiben, Zeilenenden wie gelesen', () => {
     const text = '| Begriff | Ziel | Farbe |\r\n|---|---|---|\r\n|  A |  x  | rot |\r\n| B | y | blau |\r\n';
     const d = BegriffeDatei.lesen(text);
-    d.ersetzen('b', b('B neu', 'z'));
+    d.ersetzen({ name: 'b', mappe: '' }, b('B neu', 'z'));
     d.anlegen(b('C', 'w', ['c1']));
     expect(d.text()).toBe('| Begriff | Ziel | Farbe |\r\n|---|---|---|\r\n|  A |  x  | rot |\r\n| B neu | z | blau |\r\n| C | w | |\r\n');
-    d.entfernen('A');
+    d.entfernen({ name: 'A', mappe: '' });
     expect(d.liste().map((x) => x.name)).toEqual(['B neu', 'C']);
   });
 
@@ -90,8 +90,8 @@ describe('Auflösung', () => {
 
   it('Begriffe samt Varianten vor Titel vor Pfad, Groß/Klein egal', () => {
     const a = aufloeser([b('Start', 'Projekte/Alpha#Ziele', ['Los'])]);
-    expect(a.aufloesen('start').ziel).toEqual({ art: 'seite', pfad: 'Projekte/Alpha.md', anker: 'Ziele', ueber: 'Start' });
-    expect(a.aufloesen('LOS#Mehr').ziel).toEqual({ art: 'seite', pfad: 'Projekte/Alpha.md', anker: 'Mehr', ueber: 'Start' });
+    expect(a.aufloesen('start').ziel).toEqual({ art: 'seite', pfad: 'Projekte/Alpha.md', anker: 'Ziele', ueber: { name: 'Start', mappe: '' } });
+    expect(a.aufloesen('LOS#Mehr').ziel).toEqual({ art: 'seite', pfad: 'Projekte/Alpha.md', anker: 'Mehr', ueber: { name: 'Start', mappe: '' } });
     expect(a.aufloesen('alpha projekt').ziel).toEqual({ art: 'seite', pfad: 'Projekte/Alpha.md', anker: undefined });
     expect(a.aufloesen('Notizen/Beta').ziel).toMatchObject({ art: 'seite', pfad: 'Notizen/Beta.md' });
     expect(a.aufloesen('Projekte/Beta').ziel).toMatchObject({ art: 'seite', pfad: 'Projekte/Beta/index.md' });
@@ -109,9 +109,10 @@ describe('Auflösung', () => {
       b('Handbuch', 'https://beispiel.de/h'),
       b('Notiz: Montag', 'Start'),
     ]);
-    expect(a.aufloesen('Alt')).toMatchObject({ ziel: { art: 'seite', pfad: 'Start.md', ueber: 'Alt' }, kette: ['Alt', 'Mittel'], stufe: 'name' });
+    expect(a.aufloesen('Alt')).toMatchObject({ ziel: { art: 'seite', pfad: 'Start.md', ueber: { name: 'Alt', mappe: '' } }, stufe: 'name' });
+    expect(a.aufloesen('Alt').kette.map((x) => x.name)).toEqual(['Alt', 'Mittel']);
     expect(a.aufloesen('Kreis A').ziel).toEqual({ art: 'fehlt', ziel: 'Kreis A' });
-    expect(a.aufloesen('Handbuch').ziel).toEqual({ art: 'extern', adresse: 'https://beispiel.de/h', ueber: 'Handbuch' });
+    expect(a.aufloesen('Handbuch').ziel).toEqual({ art: 'extern', adresse: 'https://beispiel.de/h', ueber: { name: 'Handbuch', mappe: '' } });
     expect(a.aufloesen('https://x.de/a#b').ziel).toEqual({ art: 'extern', adresse: 'https://x.de/a#b' });
     expect(a.aufloesen('Notiz: Montag').ziel).toMatchObject({ art: 'seite', pfad: 'Start.md' });
   });
@@ -119,7 +120,7 @@ describe('Auflösung', () => {
   it('ein Begriff ins Leere fällt auf Titel zurück, ein veralteter Pfad auf seinen letzten Teil', () => {
     const a = aufloeser([b('Start', 'Weg/Fort'), b('Umgezogen', 'Alt/Ort/Alpha Projekt')]);
     expect(a.aufloesen('Start').ziel).toMatchObject({ art: 'seite', pfad: 'Start.md' });
-    expect(a.aufloesen('Umgezogen').ziel).toMatchObject({ art: 'seite', pfad: 'Projekte/Alpha.md', ueber: 'Umgezogen' });
+    expect(a.aufloesen('Umgezogen').ziel).toMatchObject({ art: 'seite', pfad: 'Projekte/Alpha.md', ueber: { name: 'Umgezogen', mappe: '' } });
     expect(a.aufloesen('Irgendwo/Start')).toMatchObject({ ziel: { art: 'seite', pfad: 'Start.md' }, stufe: 'rest' });
     expect(a.aufloesen('Gibt es nicht').ziel).toEqual({ art: 'fehlt', ziel: 'Gibt es nicht' });
   });
@@ -133,7 +134,7 @@ describe('Auflösung', () => {
     // Nur ein Seitenanker zählt als Seite, eine Zahl in einem anderen Anker nicht.
     expect(a.aufloesen('~handschrift/Stapel/Blatt#Notiz 2024').ziel).toEqual({ art: 'handschrift', pfad: 'Handschrift/Stapel/Blatt.handschrift.svg' });
     expect(a.aufloesen('~handschrift/Stapel/Blatt#2').ziel).toEqual({ art: 'handschrift', pfad: 'Handschrift/Stapel/Blatt.handschrift.svg', seite: 2 });
-    expect(a.aufloesen('Skizze').ziel).toMatchObject({ art: 'handschrift', ueber: 'Skizze' });
+    expect(a.aufloesen('Skizze').ziel).toMatchObject({ art: 'handschrift', ueber: { name: 'Skizze', mappe: '' } });
     expect(a.aufloesen('~handschrift/Fehlt').ziel.art).toBe('fehlt');
   });
 });
@@ -203,7 +204,7 @@ describe('Begriffe im Arbeitsbereich', () => {
   it('liest die Datei beim Öffnen und löst auf', async () => {
     const { kern } = await kernMit(dateien);
     expect(kern.begriffe.liste().map((x) => x.name)).toEqual(['Projekt Alpha', 'Altname', 'Handbuch']);
-    expect(kern.begriffe.aufloesen('Altname')).toMatchObject({ art: 'seite', pfad: 'Projekte/Alpha.md', ueber: 'Altname' });
+    expect(kern.begriffe.aufloesen('Altname')).toMatchObject({ art: 'seite', pfad: 'Projekte/Alpha.md', ueber: { name: 'Altname', mappe: '' } });
     expect(kern.rueckverweise('Projekte/Alpha.md').map((t) => t.pfad)).toEqual(['A.md', 'B.md']);
     expect(kern.rueckverweise('Projekte/Alpha.md')[0].ausschnitt).toBe('Siehe Projekt Alpha, das Projekt und projekt alpha#Ziele.');
     expect(kern.abschnitte('Projekte/Alpha.md')).toEqual([
@@ -215,15 +216,15 @@ describe('Begriffe im Arbeitsbereich', () => {
 
   it('Verwendungen, Folgen und Erwähnungen ohne Link', async () => {
     const { kern } = await kernMit(dateien);
-    expect(kern.begriffe.verwendungen('Projekt Alpha').map((f) => [f.pfad, f.anzahl])).toEqual([
+    expect(kern.begriffe.verwendungen({ name: 'Projekt Alpha', mappe: '' }).map((f) => [f.pfad, f.anzahl])).toEqual([
       ['A.md', 3],
       ['B.md', 3],
     ]);
-    expect(kern.begriffe.folgenUmbenennen('Projekt Alpha', 'Vorhaben').map((f) => [f.pfad, f.anzahl])).toEqual([
+    expect(kern.begriffe.folgenUmbenennen({ name: 'Projekt Alpha', mappe: '' }, 'Vorhaben').map((f) => [f.pfad, f.anzahl])).toEqual([
       ['A.md', 3],
       ['B.md', 1],
     ]);
-    expect(kern.begriffe.folgenEntfernen('Altname').map((f) => f.pfad)).toEqual(['B.md']);
+    expect(kern.begriffe.folgenEntfernen({ name: 'Altname', mappe: '' }).map((f) => f.pfad)).toEqual(['B.md']);
     const erwaehnt = kern.begriffe.erwaehnungenOhneLink('Projekte/Alpha.md');
     // In A.md steht der Titel nur in Links, Code und Vorspann.
     expect(erwaehnt.map((f) => [f.pfad, f.anzahl])).toEqual([['C.md', 2]]);
@@ -238,7 +239,7 @@ describe('Begriffe im Arbeitsbereich', () => {
     const { kern, fs, bus } = await kernMit(dateien);
     const gemeldet = vi.fn();
     bus.an('dateienGeschrieben', (d) => gemeldet(d.pfade));
-    const r = await kern.begriffe.umbenennen('Projekt Alpha', 'Vorhaben');
+    const r = await kern.begriffe.umbenennen({ name: 'Projekt Alpha', mappe: '' }, 'Vorhaben');
     expect(r.ok).toBe(true);
     expect(fs.lesen('A.md')).toBe(
       '---\ntitle: "[[Projekt Alpha]] im Vorspann"\n---\nSiehe [[Vorhaben]], [[Vorhaben|das Projekt]] und [[Vorhaben#Ziele|projekt alpha#Ziele]].\n\n`[[Projekt Alpha]]` bleibt.\r\nEnde ohne Umbruch',
@@ -254,8 +255,8 @@ describe('Begriffe im Arbeitsbereich', () => {
   it('Umbenennen in einer Tabelle hält die Zellen ganz', async () => {
     const tabelle = '| Was | Wo |\n|---|---|\n| [[projekt alpha]] | [[Projekt Alpha\\|dort]] |\n';
     const { kern, fs } = await kernMit({ ...dateien, 'T.md': tabelle });
-    expect(kern.begriffe.verwendungen('Projekt Alpha').map((f) => f.pfad)).toContain('T.md');
-    expect((await kern.begriffe.umbenennen('Projekt Alpha', 'Vorhaben')).ok).toBe(true);
+    expect(kern.begriffe.verwendungen({ name: 'Projekt Alpha', mappe: '' }).map((f) => f.pfad)).toContain('T.md');
+    expect((await kern.begriffe.umbenennen({ name: 'Projekt Alpha', mappe: '' }, 'Vorhaben')).ok).toBe(true);
     expect(fs.lesen('T.md')).toBe('| Was | Wo |\n|---|---|\n| [[Vorhaben\\|projekt alpha]] | [[Vorhaben\\|dort]] |\n');
   });
 
@@ -265,24 +266,24 @@ describe('Begriffe im Arbeitsbereich', () => {
       const r = await p;
       return r.ok ? 'ok' : r.fehler?.art;
     };
-    expect(await art(kern.begriffe.umbenennen('Gibt es nicht', 'X'))).toBe('nicht_gefunden');
-    expect(await art(kern.begriffe.umbenennen('Projekt Alpha', 'handbuch'))).toBe('existiert_schon');
-    expect(await art(kern.begriffe.umbenennen('Projekt Alpha', 'Mit [Klammer]'))).toBe('ungueltiger_name');
+    expect(await art(kern.begriffe.umbenennen({ name: 'Gibt es nicht', mappe: '' }, 'X'))).toBe('nicht_gefunden');
+    expect(await art(kern.begriffe.umbenennen({ name: 'Projekt Alpha', mappe: '' }, 'handbuch'))).toBe('existiert_schon');
+    expect(await art(kern.begriffe.umbenennen({ name: 'Projekt Alpha', mappe: '' }, 'Mit [Klammer]'))).toBe('ungueltiger_name');
     expect(await art(kern.begriffe.anlegen(b('Neu', '')))).toBe('ungueltiger_name');
     expect(await art(kern.begriffe.anlegen(b('altname', 'x')))).toBe('existiert_schon');
-    expect(await art(kern.begriffe.umlenken('Projekt Alpha', '-> Altname'))).toBe('ungueltiger_name');
+    expect(await art(kern.begriffe.umlenken({ name: 'Projekt Alpha', mappe: '' }, '-> Altname'))).toBe('ungueltiger_name');
   });
 
   it('Anlegen, Umlenken, Zusammenlegen, Entfernen ändern nur die Begriffe-Datei', async () => {
     const { kern, fs } = await kernMit(dateien);
     const vorher = { a: fs.lesen('A.md'), b: fs.lesen('B.md') };
     expect((await kern.begriffe.anlegen(b('Anleitung', 'Start', ['Hilfe'], 'Für den Einstieg'))).ok).toBe(true);
-    expect((await kern.begriffe.umlenken('Anleitung', 'https://beispiel.de/start')).ok).toBe(true);
+    expect((await kern.begriffe.umlenken({ name: 'Anleitung', mappe: '' }, 'https://beispiel.de/start')).ok).toBe(true);
     expect(kern.begriffe.aufloesen('Hilfe')).toMatchObject({ art: 'extern', adresse: 'https://beispiel.de/start' });
-    expect((await kern.begriffe.zusammenlegen('Altname', 'Projekt Alpha')).ok).toBe(true);
+    expect((await kern.begriffe.zusammenlegen({ name: 'Altname', mappe: '' }, { name: 'Projekt Alpha', mappe: '' })).ok).toBe(true);
     expect(kern.begriffe.liste().find((x) => x.name === 'Projekt Alpha')?.varianten).toEqual(['Alpha', 'Altname']);
-    expect(kern.begriffe.aufloesen('Altname')).toMatchObject({ pfad: 'Projekte/Alpha.md', ueber: 'Projekt Alpha' });
-    expect((await kern.begriffe.entfernen('Handbuch')).ok).toBe(true);
+    expect(kern.begriffe.aufloesen('Altname')).toMatchObject({ pfad: 'Projekte/Alpha.md', ueber: { name: 'Projekt Alpha', mappe: '' } });
+    expect((await kern.begriffe.entfernen({ name: 'Handbuch', mappe: '' })).ok).toBe(true);
     expect(fs.lesen(BEGRIFFE_DATEI)).toBe(
       `${KOPF}| Projekt Alpha | Projekte/Alpha | Alpha, Altname | Erstes |\n| Anleitung | https://beispiel.de/start | Hilfe | Für den Einstieg |\n`,
     );
@@ -329,8 +330,8 @@ describe('Begriffe im Arbeitsbereich', () => {
     expect((await kern.umbenennen('Ohne.md', 'Mit Namen')).ok).toBe(true);
     expect(kern.begriffe.liste().map((x) => x.name)).toEqual(['Plan']);
     // Links umschreiben: der Begriff wird umbenannt und ist danach überflüssig.
-    expect(kern.begriffe.folgenUmbenennen('Plan', 'Vorhaben').map((f) => [f.pfad, f.anzahl])).toEqual([['A.md', 2]]);
-    expect((await kern.begriffe.umbenennen('Plan', 'Vorhaben')).ok).toBe(true);
+    expect(kern.begriffe.folgenUmbenennen({ name: 'Plan', mappe: '' }, 'Vorhaben').map((f) => [f.pfad, f.anzahl])).toEqual([['A.md', 2]]);
+    expect((await kern.begriffe.umbenennen({ name: 'Plan', mappe: '' }, 'Vorhaben')).ok).toBe(true);
     expect(fs.lesen('A.md')).toBe('Zum [[Vorhaben]] und [[Vorhaben|Plan B]].\n');
     expect(fs.lesen(BEGRIFFE_DATEI)).toBe(KOPF);
     expect(kern.begriffe.aufloesen('Vorhaben')).toMatchObject({ art: 'seite', pfad: 'Vorhaben.md' });

@@ -8,6 +8,9 @@ einem Stand der Datei den nächsten macht, ohne Speicher; die Vorgänge mit Rech
 
 Der Anker eines neuen Fadens entsteht aus dem Lesetext der Seite (`seite_analysieren`, leere Zeilen weggelassen), wie
 ihn die App zählt, nur ungefähr: Die App findet die Stelle über das Zitat und seine Umgebung, nicht über die Zahl.
+Ein Faden kann auch an einem ganzen Block hängen (Diagramm, Formel, Bild und so weiter, `seiten/bloecke.py`) oder an der
+ganzen Seite; dann gibt das Programm Art und Nummer des Blocks bzw. `seite` an, den Fingerabdruck bildet der
+Dienst.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from pydantic import BaseModel, Field
 
 from ..fehler import MarkdownCraftFehler
 from ..kommentare import LEERER_KOPF, ORDNER, ENDUNG, kommentar_zeile, zeilen_lesen, zeilen_text
+from ..seiten.bloecke import bloecke
 from ..seiten.text import datei_analysieren
 
 FASSUNG = 1
@@ -49,9 +53,29 @@ class Kommentar(BaseModel):
     text: str
 
 
+class BlockWahl(BaseModel):
+    """Welcher Block einen neuen Kommentar bekommt: Art und Nummer, wie `seite_lesen` sie unter `bloecke` nennt."""
+
+    art: str = Field(min_length=1, max_length=40)
+    nr: int = Field(1, ge=1, le=10_000)
+
+
+class BlockStelle(BaseModel):
+    """Ein Block der Seite: Art, Nummer unter den Blöcken dieser Art (ab 1) und ein kurzer Auszug."""
+
+    art: str
+    nr: int
+    auszug: str = ""
+
+
 class Faden(Kommentar):
     zitat: str | None = None
-    """Die Stelle in der Seite; fehlt bei einer Antwort ohne ersten Kommentar."""
+    """Die Textstelle in der Seite; fehlt bei einem Faden an einem Block oder an der Seite und bei einer Antwort ohne
+    ersten Kommentar."""
+    block: BlockStelle | None = None
+    """Der Block, an dem der Faden hängt, so wie er beim letzten Speichern in der App aussah."""
+    seite: bool = False
+    """Der Faden gilt der ganzen Seite."""
     erledigt: Erledigt | None = None
     antworten: list[Kommentar] = Field(default_factory=list)
 
@@ -193,6 +217,23 @@ def anker_bilden(pfad: str, roh: str, zitat: str, vorkommen: int) -> dict[str, A
     return {"zitat": zitat, "vorher": text[max(0, von - UMGEBUNG) : von], "nachher": text[bis : bis + UMGEBUNG], "stelle": von}
 
 
+def block_anker_bilden(pfad: str, roh: str, art: str, nr: int) -> dict[str, Any]:
+    """Anker für den `nr`-ten Block der Art `art` (ab 1); Fehler, wenn die Seite so einen Block nicht hat."""
+    gleiche = [b for b in bloecke(roh) if b.art == art]
+    if not 1 <= nr <= len(gleiche):
+        raise MarkdownCraftFehler(
+            "nicht_gefunden",
+            f"Die Seite hat {len(gleiche)} Blöcke der Art {art}, Nummer {nr} gibt es nicht. `seite_lesen` nennt die Blöcke "
+            "unter `bloecke`. Es hat sich nichts geändert.",
+            pfad,
+        )
+    b = gleiche[nr - 1]
+    return {"block": {"art": b.art, "nr": b.nr, "auszug": b.auszug, "abdruck": b.abdruck}}
+
+
+SEITEN_ANKER: dict[str, Any] = {"seite": True}
+
+
 # ---- Lesen ----
 
 
@@ -204,6 +245,14 @@ def _kommentar(kennung: str, wert: dict[str, Any]) -> Kommentar:
         geaendert=wert["geaendert"] if isinstance(wert.get("geaendert"), str) else None,
         text=str(wert.get("text", "")),
     )
+
+
+def _block_stelle(wert: Any) -> BlockStelle | None:
+    if not isinstance(wert, dict) or not isinstance(wert.get("art"), str):
+        return None
+    nr = wert.get("nr")
+    auszug = wert.get("auszug")
+    return BlockStelle(art=wert["art"], nr=nr if isinstance(nr, int) and nr >= 1 else 1, auszug=auszug if isinstance(auszug, str) else "")
 
 
 def faeden(stand: Stand) -> list[Faden]:
@@ -225,6 +274,8 @@ def faeden(stand: Stand) -> list[Faden]:
             Faden(
                 **_kommentar(k, w).model_dump(),
                 zitat=anker.get("zitat") if isinstance(anker.get("zitat"), str) else None,
+                block=_block_stelle(anker.get("block")),
+                seite=anker.get("seite") is True,
                 erledigt=Erledigt(von=str(erledigt.get("von", "")), am=str(erledigt.get("am", ""))) if isinstance(erledigt, dict) else None,
                 antworten=sorted(antworten.get(k, []), key=lambda a: a.erstellt),
             )

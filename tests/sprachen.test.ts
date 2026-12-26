@@ -150,6 +150,9 @@ describe('Kataloge', () => {
 
   it('5. nur gerade Zeichen in jeder Sprache; im Englischen keine deutschen Buchstaben und Wörter, kein "please"', () => {
     const typografisch = /[–—‘’‚“”„×…]/;
+    // Namen eigener Apps bleiben in jeder Sprache stehen; tools/sprachen/uebersetzen.py liest dieselbe Liste.
+    const eigennamen = JSON.parse(readFileSync('tools/sprachen/eigennamen.json', 'utf-8')) as string[];
+    const ohneNamen = (t: string) => eigennamen.reduce((rest, name) => rest.replaceAll(name, ''), t);
     const fehler: string[] = [];
     for (const s of SPRACHEN) {
       for (const b of bereiche) {
@@ -157,7 +160,7 @@ describe('Kataloge', () => {
           const texte = Array.isArray(w) ? w : [w as string];
           for (const t of texte) {
             if (typografisch.test(t)) fehler.push(`${s} ${b}:${k} typografisch: ${t}`);
-            if (s === 'en' && /[äöüÄÖÜß]|\b(und|oder|nicht|bitte|Seite|Datei|Ordner)\b/.test(t)) fehler.push(`en ${b}:${k} deutsch: ${t}`);
+            if (s === 'en' && /[äöüÄÖÜß]|\b(und|oder|nicht|bitte|Seite|Datei|Ordner)\b/.test(ohneNamen(t))) fehler.push(`en ${b}:${k} deutsch: ${t}`);
             if (s === 'en' && /\bplease\b/i.test(t)) fehler.push(`en ${b}:${k} ohne "please": ${t}`);
           }
         }

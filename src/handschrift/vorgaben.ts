@@ -70,6 +70,23 @@ export const VORGABEN = {
       zeilenhoehe: { min: 16, max: 400 },
     },
   },
+  /** Buchseite unter der Tinte (`buchseite.ts`), Maße in Blattpixeln. */
+  buchseite: {
+    /** Abstand eines neuen Zettels unter seiner Kachel und seine Höhe. */
+    zettelAbstand: 6,
+    zettelHoehe: 262,
+    /** Kästchen des Zettels. */
+    zettelKaro: 18,
+    /** Kleiner gezogen entsteht kein Rahmen. */
+    kachelMin: { w: 40, h: 30 },
+    /** Rand um eine offene Kachel. */
+    kachelRand: 10,
+    /** Rand um die ganze Seite und Platz der Fußleiste, in Pixeln der Fläche. */
+    seitenRand: 16,
+    fussPlatz: 76,
+    /** Breiten, in denen BücherFreunde das Bild der Seite liefert. */
+    bildBreiten: [800, 1600, 3200],
+  },
   stift: {
     farbe: 'text' as TintenName,
     /** Drei Stärken des Füllers als Grunddurchmesser in Blattpixeln. */
@@ -229,6 +246,11 @@ export const VORGABEN = {
     waagrechtVerhaeltnis: 2,
   },
   /**
+   * Doppeltippen mit dem Stift (`eingabe/doppeltipp.ts`): höchste Dauer und Bewegung eines Tipps (schon ein
+   * halber Millimeter ist ein Strich), höchste Pause zwischen beiden, die zugleich vor dem ersten mindestens nötig ist, und ihr Abstand in CSS-Pixeln (rund ein Millimeter, enger als die Punkte eines Umlauts).
+   */
+  doppeltipp: { dauerMs: 200, pauseMs: 300, wegPixel: 3, abstandPixel: 8 },
+  /**
    * Lineal und Geodreieck (`zeichenhilfe.ts`). Maße in CSS-Pixeln der Fläche: Die Hilfe liegt auf dem
    * Bildschirm, das Blatt rollt darunter; ihre Skala zeigt Millimeter des Blatts im jeweiligen Zoom.
    */
@@ -346,6 +368,10 @@ export const VORGABEN = {
   verlauf: {
     /** Schritte zum Rückgängigmachen je offenem Blatt. */
     hoechstens: 500,
+    /** Schritte für Lineal und Geodreieck, getrennt vom Blatt. */
+    nebenHoechstens: 100,
+    /** Drehen mit dem Mausrad: Rasten in diesem Abstand werden ein Schritt (Millisekunden). */
+    buendelMs: 800,
   },
   /**
    * Kacheln (Stufe 5, Recherche 10, Abschnitt 3.4): Fertige Striche zeichnet ein Worker in Kacheln fester Größe je

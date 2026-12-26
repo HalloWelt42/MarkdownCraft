@@ -19,10 +19,11 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import type { Editor } from '@tiptap/core';
 import type { EditorKontext } from '../../vertrag';
 import { AbsatzMitVerzeichnis } from './verzeichnisse';
-import { vorschauKarte } from './linkvorschau-karte';
+import { vorschauKarte, type KartenAngaben } from './linkvorschau-karte';
 import { editorSignal } from '../../abbau';
 import { wikiZielAufloesen } from './links';
 import { blockZuordnen } from './tabhalt';
+import { dienstbildEinsetzen } from '../medien/dienstbild';
 
 export const VORSCHAU_MARKE = '<!-- kt:vorschau -->';
 const MARKE = /^<!--\s*kt:vorschau\s*-->$/;
@@ -257,6 +258,22 @@ function absatzVor(view: EditorView, kartenPos: number | undefined): number | nu
   return vorher?.type.name === 'paragraph' ? kartenPos - vorher.nodeSize : null;
 }
 
+/** "Als Bild einbetten" an einer Karte: nur für Adressen, deren Dienst Bilder in voller Größe liefert. */
+function alsBild(editor: Editor, kontext: EditorKontext, ziel: VorschauZiel, absatzPos: () => number | null): KartenAngaben['alsBild'] {
+  const bilder = kontext.dienstkarten?.bilder;
+  if (!bilder || ziel.art !== 'adresse') return undefined;
+  const { adresse } = ziel;
+  return {
+    moeglich: () => editor.isEditable && bilder.liefert(adresse),
+    async einsetzen(titel) {
+      const pos = absatzPos();
+      if (pos === null) return;
+      const passt = (absatz: PMKnoten) => einzigerLink(absatz)?.href === adresse;
+      await dienstbildEinsetzen(editor, { bilder, melden: (text, art) => kontext.melden(text, art) }, { adresse, titel }, { art: 'absatz', pos, passt });
+    },
+  };
+}
+
 function karten(editor: Editor, kontext: EditorKontext, doc: PMKnoten): DecorationSet {
   const liste: Decoration[] = [];
   doc.descendants((knoten, pos) => {
@@ -276,6 +293,7 @@ function karten(editor: Editor, kontext: EditorKontext, doc: PMKnoten): Decorati
             link,
             holen: ziel.art === 'adresse' && editor.storage.ktLinkVorschau.holenBeimZeigen.delete(ziel.adresse),
             signal: editorSignal(editor),
+            alsBild: alsBild(editor, kontext, ziel, () => absatzVor(view, getPos())),
             ausschalten: () => {
               const absatz = absatzVor(view, getPos());
               if (absatz !== null) linkVorschauSetzen(editor, false, absatz + 1);

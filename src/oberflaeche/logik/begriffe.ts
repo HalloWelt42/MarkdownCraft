@@ -21,6 +21,38 @@ export function weiterleitungsZiel(ziel: string): string {
   return ziel.trim().replace(/^->\s*/, '');
 }
 
+/**
+ * Name einer Mappe zum Anzeigen: die Titel der Ordnerseiten entlang des Pfads, `Astrax / Flotten`. Ohne
+ * Titel der letzte Teil des Pfads. `titel` liefert den Titel einer Seite oder eines Ordners.
+ */
+export function mappeAnzeige(mappe: string, titel: (pfad: string) => string | undefined): string {
+  const teile = mappe.split('/').filter(Boolean);
+  return teile.map((teil, i) => titel(teile.slice(0, i + 1).join('/')) ?? teil).join(' / ');
+}
+
+/** Mappen, in denen es einen gleichnamigen Begriff gibt (ohne die eigene), nach Pfad sortiert. */
+export function namensvettern(liste: readonly Begriff[], name: string, mappe: string): string[] {
+  const n = name.trim().toLowerCase();
+  if (!n) return [];
+  const m = mappe.toLowerCase();
+  const mappen = liste.filter((b) => b.name.toLowerCase() === n && b.mappe.toLowerCase() !== m).map((b) => b.mappe);
+  return [...new Set(mappen)].sort((x, y) => x.localeCompare(y, sprache(), { sensitivity: 'base' }));
+}
+
+/** Gruppen der Seite Begriffe: zuerst der ganze Bereich, dann jede Mappe mit eigenen Begriffen, nach Pfad sortiert. */
+export function nachMappen(liste: readonly Begriff[]): { mappe: string; begriffe: Begriff[] }[] {
+  const gruppen = new Map<string, Begriff[]>();
+  for (const b of liste) {
+    const schluessel = b.mappe.toLowerCase();
+    const g = gruppen.get(schluessel);
+    if (g) g.push(b);
+    else gruppen.set(schluessel, [b]);
+  }
+  return [...gruppen.values()]
+    .map((begriffe) => ({ mappe: begriffe[0].mappe, begriffe }))
+    .sort((x, y) => (x.mappe === '' ? -1 : y.mappe === '' ? 1 : x.mappe.localeCompare(y.mappe, sprache(), { sensitivity: 'base' })));
+}
+
 export function variantenLesen(text: string): string[] {
   return [...new Set(text.split(',').map((v) => v.trim()).filter(Boolean))];
 }

@@ -9,6 +9,13 @@
  */
 import { VORRAT_VORGABEN } from '../vorrat/regeln';
 
+export interface RuheFrage {
+  /** Die Person drückt selbst: Eingaben eben erst zählen nicht. */
+  eingabeEgal?: boolean;
+  /** Dieser Grund zählt nicht, etwa die Einstellungen, in denen die Person gerade wählt. */
+  trotz?: string;
+}
+
 export class Ruhe {
   private readonly sperren = new Map<symbol, string>();
   private readonly bedingungen = new Set<() => boolean>();
@@ -39,8 +46,8 @@ export class Ruhe {
   }
 
   /** Gründe, die gerade gegen Ruhe sprechen (leer: ruhig). */
-  gruende(o: { eingabeEgal?: boolean } = {}): string[] {
-    const gruende = [...this.sperren.values()];
+  gruende(o: RuheFrage = {}): string[] {
+    const gruende = [...this.sperren.values()].filter((g) => g !== o.trotz);
     for (const b of this.bedingungen) if (!b()) gruende.push('bedingung');
     if (o.eingabeEgal) return gruende;
     for (const b of this.vonSelbst) if (!b()) gruende.push('bedingung');
@@ -48,7 +55,7 @@ export class Ruhe {
     return gruende;
   }
 
-  ruhig(o: { eingabeEgal?: boolean } = {}): boolean {
+  ruhig(o: RuheFrage = {}): boolean {
     return this.gruende(o).length === 0;
   }
 }
@@ -56,5 +63,5 @@ export class Ruhe {
 export const ruhe = new Ruhe();
 
 export const ruheHalten = (grund: string): (() => void) => ruhe.halten(grund);
-export const ruhig = (o?: { eingabeEgal?: boolean }): boolean => ruhe.ruhig(o);
+export const ruhig = (o?: RuheFrage): boolean => ruhe.ruhig(o);
 export const eingabeGemeldet = (): void => ruhe.eingabe();

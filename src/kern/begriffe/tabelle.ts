@@ -1,10 +1,10 @@
 /**
  * Die Datei `.klartext/begriffe.md` (FORMAT.md, Abschnitt Begriffe): eine Tabelle mit den Spalten Begriff, Ziel,
- * Varianten, Beschreibung. Robust gegen Bearbeitung von Hand: Spalten werden über die Kopfzeile erkannt (Reihenfolge
+ * Varianten, Beschreibung und, sobald ein Begriff nur in einer Mappe gilt, Mappe. Robust gegen Bearbeitung von Hand: Spalten werden über die Kopfzeile erkannt (Reihenfolge
  * egal), unbekannte Spalten und Text vor und nach der Tabelle bleiben stehen, Zeilen ohne Begriff bleiben wörtlich.
  * Beim Schreiben bleiben alle unveränderten Zeilen byte-genau; nur geänderte und neue Zeilen werden neu gesetzt.
  */
-import type { Begriff } from '../vertrag';
+import type { Begriff, BegriffKennung } from '../vertrag';
 import { sprache } from '../../sprachen/sprachen';
 
 export const BEGRIFFE_DATEI = '.klartext/begriffe.md';
@@ -12,7 +12,7 @@ export const BEGRIFFE_DATEI = '.klartext/begriffe.md';
 /** Zeichen, das in der Spalte Ziel eine Weiterleitung auf einen anderen Begriff einleitet. */
 export const WEITERLEITUNG = '->';
 
-type Spalte = 'name' | 'ziel' | 'varianten' | 'beschreibung';
+type Spalte = 'name' | 'ziel' | 'varianten' | 'beschreibung' | 'mappe';
 
 const SPALTEN_NAMEN: Record<string, Spalte> = {
   begriff: 'name',
@@ -21,7 +21,11 @@ const SPALTEN_NAMEN: Record<string, Spalte> = {
   varianten: 'varianten',
   variante: 'varianten',
   beschreibung: 'beschreibung',
+  mappe: 'mappe',
 };
+
+/** Kopf der Spalte Mappe; sie entsteht erst mit dem ersten Begriff, der nur in einer Mappe gilt. */
+const KOPF_MAPPE = 'Mappe';
 
 const KOPF_NEU = ['Begriff', 'Ziel', 'Varianten', 'Beschreibung'];
 
@@ -125,17 +129,19 @@ export class BegriffeDatei {
   /** Neue Zeile am Ende der Tabelle; legt die Tabelle an, wenn es keine gibt. */
   anlegen(b: Begriff): void {
     const t = this.tabelleSichern();
+    if (b.mappe) this.mappenSpalteSichern(t);
     const zellen = Array<string>(t.breite).fill('');
     this.zellenSetzen(zellen, t, b);
     this.zeilen.splice(t.bis, 0, { zellen });
     t.bis++;
   }
 
-  /** Ersetzt den Begriff `name` (erste Zeile mit diesem Namen, Groß/Klein egal); liefert, ob es ihn gab. */
-  ersetzen(name: string, b: Begriff): boolean {
+  /** Ersetzt den Begriff `k` (erste Zeile mit diesem Namen in dieser Mappe, Groß/Klein egal); liefert, ob es ihn gab. */
+  ersetzen(k: BegriffKennung, b: Begriff): boolean {
     const t = this.tabelle;
-    const i = this.zeileVon(name);
+    const i = this.zeileVon(k);
     if (!t || i < 0) return false;
+    if (b.mappe) this.mappenSpalteSichern(t);
     const zeile = this.zeilen[i];
     const zellen = [...zeile.zellen];
     while (zellen.length < t.breite) zellen.push('');
@@ -145,9 +151,9 @@ export class BegriffeDatei {
     return true;
   }
 
-  entfernen(name: string): boolean {
+  entfernen(k: BegriffKennung): boolean {
     const t = this.tabelle;
-    const i = this.zeileVon(name);
+    const i = this.zeileVon(k);
     if (!t || i < 0) return false;
     this.zeilen.splice(i, 1);
     t.bis--;
@@ -166,15 +172,30 @@ export class BegriffeDatei {
     return zeilen.join(this.zeilenende) + (this.endeMitUmbruch ? this.zeilenende : '');
   }
 
-  private zeileVon(name: string): number {
+  private zeileVon(k: BegriffKennung): number {
     const t = this.tabelle;
     if (!t) return -1;
-    const schluessel = begriffSchluessel(name);
     for (let i = t.von; i < t.bis; i++) {
       const b = this.begriffAus(this.zeilen[i]);
-      if (b && begriffSchluessel(b.name) === schluessel) return i;
+      if (b && gleicherBegriff(b, k)) return i;
     }
     return -1;
+  }
+
+  /**
+   * Hängt die Spalte Mappe an, wenn es sie noch nicht gibt. Nur Kopf und Trennzeile werden neu gesetzt: Kürzere
+   * Datenzeilen gelten in Markdown als mit leeren Zellen aufgefüllt, sie bleiben so byte-genau.
+   */
+  private mappenSpalteSichern(t: Tabelle): void {
+    if (t.spalten.mappe !== undefined) return;
+    const kopf = this.zeilen[t.kopf];
+    const kopfZellen = [...kopf.zellen];
+    while (kopfZellen.length < t.breite) kopfZellen.push('');
+    t.spalten.mappe = kopfZellen.length;
+    kopfZellen.push(KOPF_MAPPE);
+    this.zeilen[t.kopf] = { zellen: kopfZellen };
+    this.zeilen[t.kopf + 1] = { zellen: kopfZellen.map(() => '---') };
+    t.breite = kopfZellen.length;
   }
 
   private begriffAus(zeile: Zeile): Begriff | null {
@@ -183,7 +204,7 @@ export class BegriffeDatei {
     const zelle = (s: Spalte) => (t.spalten[s] === undefined ? '' : (zeile.zellen[t.spalten[s]] ?? ''));
     const name = zelle('name');
     if (!name) return null;
-    return { name, ziel: zelle('ziel'), varianten: variantenLesen(zelle('varianten')), beschreibung: zelle('beschreibung') };
+    return { name, ziel: zelle('ziel'), varianten: variantenLesen(zelle('varianten')), beschreibung: zelle('beschreibung'), mappe: mappeNormal(zelle('mappe')) };
   }
 
   private zellenSetzen(zellen: string[], t: Tabelle, b: Begriff): void {
@@ -195,6 +216,7 @@ export class BegriffeDatei {
     setzen('ziel', b.ziel.trim());
     setzen('varianten', b.varianten.map((v) => v.trim()).filter(Boolean).join(', '));
     setzen('beschreibung', b.beschreibung.trim());
+    setzen('mappe', mappeNormal(b.mappe));
   }
 
   /** Erste Tabelle mit Kopf und Trennzeile; Spalten über die Namen im Kopf, sonst nach Lage. */
@@ -236,6 +258,21 @@ export class BegriffeDatei {
 /** Vergleichsschlüssel für Begriffe, Titel und Pfade: Groß/Klein egal, Leerraum vereinheitlicht. */
 export function begriffSchluessel(text: string): string {
   return text.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase(sprache());
+}
+
+/** Mappe ohne Rand-Leerraum und ohne Schrägstriche am Rand; leer heißt ganzer Bereich. */
+export function mappeNormal(mappe: string): string {
+  return mappe.trim().replace(/^\/+|\/+$/g, '');
+}
+
+/** Vergleichsschlüssel einer Mappe (Groß/Klein egal wie bei Namen). */
+export function mappeSchluessel(mappe: string): string {
+  return begriffSchluessel(mappeNormal(mappe));
+}
+
+/** Derselbe Begriff: gleicher Name in derselben Mappe (Groß/Klein egal). */
+export function gleicherBegriff(a: BegriffKennung, b: BegriffKennung): boolean {
+  return begriffSchluessel(a.name) === begriffSchluessel(b.name) && mappeSchluessel(a.mappe) === mappeSchluessel(b.mappe);
 }
 
 /** Ziel einer Weiterleitung (`-> Begriff`), sonst null. */

@@ -249,13 +249,13 @@ export class SuchIndex {
   }
 
   /** Auflösung eines Wiki-Ziels, wie sie Rückverweise und Folgenvorschau nutzen. */
-  wikiZiel(ziel: string): ReturnType<WikiAufloeser> {
-    return this.o.wikiZiel ? this.o.wikiZiel(ziel) : wikiAufloesen(ziel, this.seiten());
+  wikiZiel(ziel: string, von: RelPfad): ReturnType<WikiAufloeser> {
+    return this.o.wikiZiel ? this.o.wikiZiel(ziel, von) : wikiAufloesen(ziel, this.seiten());
   }
 
   /** Seiten mit Links auf `ziel`, mit dem Satz um den ersten Link als Ausschnitt. */
   rueckverweise(ziel: RelPfad): SuchTreffer[] {
-    const wiki = (z: string) => this.wikiZiel(z);
+    const wiki = (z: string, von: RelPfad) => this.wikiZiel(z, von);
     const treffer: SuchTreffer[] = [];
     for (const [pfad, analyse] of this.seitenDaten) {
       if (pfad === ziel) continue;

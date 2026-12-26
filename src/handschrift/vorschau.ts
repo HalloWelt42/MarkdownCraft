@@ -11,7 +11,7 @@ import { formPfad, formRahmen } from './formen/geometrie';
 import { istOffen, type Form } from './formen/modell';
 import { pfadVon, umrissRahmen } from './geometrie';
 import { farbName, rahmenVon, type Blatt, type Rahmen, type StrichArt } from './modell';
-import { hoeheAllerSeiten, seitenHoehe, seitenZahl } from './seiten';
+import { hoeheAllerSeiten, seitenHoehe, seitenRahmen, seitenZahl } from './seiten';
 import { VORGABEN } from './vorgaben';
 import { ersatzFarbe, farbeFuer, type Malfarben } from './zeichnen/farben';
 import { massDaten } from './zeichnen/daten';
@@ -70,11 +70,12 @@ function tinteSvg(blatt: Blatt, ausschnitt: Rahmen, farbe: Farbgeber = SCHEMA_FA
   const marker: string[] = [];
   const tinte: string[] = [];
   for (const s of blatt.striche) {
-    if (ausserhalb(rahmenVon(s), ausschnitt)) continue;
+    // Zettel einer Buchseite lägen über der Seite; das Bild zeigt die Seite.
+    if (s.zettel || ausserhalb(rahmenVon(s), ausschnitt)) continue;
     const deckung = s.werkzeug === 'bleistift' ? `;fill-opacity:${zahl(mittlereDeckung(s.punkte, s.ohneDruck))}` : '';
     (s.werkzeug === 'marker' ? marker : tinte).push(`<path d="${pfadVon(s)}" style="fill:${farbe(s.farbe, s.werkzeug)}${deckung}"/>`);
   }
-  const formen = blatt.formen.filter((f) => !ausserhalb(formRahmen(f), ausschnitt)).map((f) => formSvg(f, farbe));
+  const formen = blatt.formen.filter((f) => !f.zettel && !ausserhalb(formRahmen(f), ausschnitt)).map((f) => formSvg(f, farbe));
   return (marker.length ? `<g class="kt-hs-marker">${marker.join('')}</g>` : '') + formen.join('') + tinte.join('');
 }
 
@@ -202,7 +203,19 @@ export function inhaltsRahmen(blatt: Blatt): Rahmen | null {
  */
 export function notizBild(blatt: Blatt, wahl: BildWahl): NotizBild | null {
   const ausschnitt = inhaltsRahmen(blatt);
-  if (!ausschnitt) return null;
+  return ausschnitt ? bildAusschnitt(blatt, ausschnitt, wahl) : null;
+}
+
+/**
+ * Bild einer ganzen Seite des Blatts (eine Seite im PDF): die Seite `seite` (0 die erste) mit Papier, auch
+ * leer. Striche über die Seitengrenze zeigt jede Seite mit ihrem Teil, wie in der Ansicht.
+ */
+export function seitenBild(blatt: Blatt, seite: number, wahl: Omit<BildWahl, 'papier'>): NotizBild {
+  return bildAusschnitt({ ...blatt, hoehe: hoeheAllerSeiten(blatt) }, seitenRahmen(blatt, seite), { ...wahl, papier: true });
+}
+
+/** Ausschnitt eines Blatts als eigenständiges SVG in seiner natürlichen Größe (Blattpixel). */
+function bildAusschnitt(blatt: Blatt, ausschnitt: Rahmen, wahl: BildWahl): NotizBild {
   const breite = ausschnitt.x1 - ausschnitt.x0;
   const hoehe = ausschnitt.y1 - ausschnitt.y0;
   const f = wahl.farben;

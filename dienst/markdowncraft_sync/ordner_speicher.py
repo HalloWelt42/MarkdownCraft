@@ -43,7 +43,7 @@ from .speicher import (
     BereichInfo,
     Eintrag,
     Gelesen,
-    GelesenerAnfang,
+    GelesenesStueck,
     Speicher,
     SpeicherInfo,
     StandVeraltet,
@@ -377,15 +377,16 @@ class OrdnerSpeicher(Speicher):
 
         return await asyncio.to_thread(lesen)
 
-    async def lesen_anfang(self, bereich: str, pfad: str, laenge: int) -> GelesenerAnfang | None:
-        def lesen() -> GelesenerAnfang | None:
+    async def lesen_stueck(self, bereich: str, pfad: str, laenge: int, start: int = 0) -> GelesenesStueck | None:
+        def lesen() -> GelesenesStueck | None:
             ziel = self._pfad(bereich, pfad)
             if self._fassung(ziel, pfad) is None:
                 return None
             try:
                 with open(ziel, "rb") as datei:
                     info = os.fstat(datei.fileno())
-                    return GelesenerAnfang(daten=datei.read(laenge), fassung=fassung_aus(info), groesse=info.st_size)
+                    datei.seek(start)
+                    return GelesenesStueck(daten=datei.read(laenge), fassung=fassung_aus(info), groesse=info.st_size)
             except FileNotFoundError:
                 return None
             except OSError as fehler:

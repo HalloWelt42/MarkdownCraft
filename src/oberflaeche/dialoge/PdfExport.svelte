@@ -26,8 +26,15 @@
   import { dateiAusgeben, pdfDatei, speichernMitDialog, teilen, teilenAngeboten } from '../dienste/ausgabe';
   import { dialogSchliessen } from '../zustand/dialoge.svelte';
   import { melden } from '../zustand/meldungen.svelte';
+  import { dokumente } from '../../kern/dokument.svelte';
+  import { seitenHoehe } from '../../handschrift/seiten';
+  import { seitenMasse } from '../../pdf/handschrift';
+  import { reiheDesOffenenBlatts, type HandschriftUmfang } from '../pdf/reihe';
+  import { schreibzustand } from '../schreibseite/zustand.svelte';
 
   let { dateityp: gewuenscht }: { dateityp: SeitenDateityp } = $props();
+
+  const UMFAENGE: readonly HandschriftUmfang[] = ['blatt', 'reihe'];
 
   /** Bis so viele Stellen je Art zeigt der Bericht gleich; "Alle zeigen" öffnet den Rest. */
   const STELLEN_SICHTBAR = 4;
@@ -75,8 +82,20 @@
   let seitenListe = $state<HTMLElement>();
   let verhaeltnis = $state(Math.SQRT2);
 
+  /**
+   * Handschrift: je Blattseite eine PDF-Seite im Verhältnis des Blatts. Dann zählen nur Format und Umfang,
+   * Ausrichtung, Ränder, Schrift und Seitenzahlen wirken nicht und fehlen. Im Stapel oder Heft wählt "Umfang" zwischen
+   * dem offenen Blatt und allen.
+   */
+  const handschrift = untrack(() => dokumente.zustand.aktuell?.art === 'handschrift');
+  const reihe = handschrift ? untrack(reiheDesOffenenBlatts) : null;
+  let umfang = $state<HandschriftUmfang>(reihe ? 'reihe' : 'blatt');
+  const umfaenge: Record<HandschriftUmfang, string> = reihe?.art === 'heft'
+    ? { blatt: P.dialog.umfaenge.seite, reihe: P.dialog.umfaenge.heft }
+    : { blatt: P.dialog.umfaenge.blatt, reihe: P.dialog.umfaenge.stapel };
+
   /** Alles, was das Seitenbild bestimmt; ändert es sich nach dem Erstellen, zeigt das PDF den alten Stand. */
-  const stand = $derived(
+  const stand = $derived(handschrift ? JSON.stringify([einstellungen.pdfFormat, umfang]) :
     JSON.stringify([
       einstellungen.pdfFormat,
       einstellungen.pdfAusrichtung,
@@ -89,7 +108,12 @@
   const dpi = $derived(aufloesungPruefen(einstellungen.pngAufloesung));
   /** Angebotene Auflösungen; eine anders gespeicherte steht mit in der Liste. */
   const aufloesungen = $derived([...new Set<number>([...PNG_AUFLOESUNGEN, dpi])].sort((a, b) => a - b));
-  const pixel = $derived(blattPixel(blattMasse(seitenbildAus(einstellungen)), dpi));
+  /** Pixel einer Seite: bei Handschrift die der offenen Blattseite im gewählten Format, sonst das Blatt des Seitenbilds. */
+  const pixel = $derived.by(() => {
+    const blatt = handschrift ? schreibzustand.flaeche?.blatt : undefined;
+    const masse = blatt ? seitenMasse(blatt.breite, seitenHoehe(blatt), einstellungen.pdfFormat) : blattMasse(seitenbildAus(einstellungen));
+    return blattPixel(masse, dpi);
+  });
   const schluessel = $derived(JSON.stringify([stand, dpi]));
   const veraltet = $derived(!!satz && satz.stand !== stand);
   /** Die Bilder, solange Seitenbild und Auflösung passen. */
@@ -124,7 +148,8 @@
   async function setzen(signal: AbortSignal, standJetzt: string): Promise<void> {
     schritt = 'aufbereiten';
     const { pdfErstellen } = await import('../pdf/ablauf');
-    const ergebnis = await pdfErstellen({ signal, fortschritt: (s) => (schritt = s) });
+    const quelle = handschrift ? ({ art: 'handschrift', umfang } as const) : ({ art: 'seite' } as const);
+    const ergebnis = await pdfErstellen({ signal, fortschritt: (s) => (schritt = s) }, quelle);
     const seiten = await vorschauLaden(ergebnis.pdf);
     if (signal.aborted) return;
     offeneArten = [];
@@ -243,18 +268,24 @@
     <section class="einstellungen" aria-label={titel}>
       {@render segment(P.dialog.dateityp, SEITEN_DATEITYPEN, dateityp, P.dialog.dateitypen, (w) => (dateityp = w))}
       {@render segment(P.dialog.format, PAPIERFORMATE, einstellungen.pdfFormat, P.dialog.formate, (w) => (einstellungen.pdfFormat = w))}
-      {@render segment(P.dialog.ausrichtung, AUSRICHTUNGEN, einstellungen.pdfAusrichtung, P.dialog.ausrichtungen, (w) => (einstellungen.pdfAusrichtung = w))}
-      {@render segment(P.dialog.raender, RANDARTEN, einstellungen.druckRaender, P.dialog.raenderArten, (w) => (einstellungen.druckRaender = w))}
-      <div class="feld">
-        <label class="beschriftung" for="pdf-schrift">{P.dialog.schrift}</label>
-        <select id="pdf-schrift" class="kt-eingabe auswahl" bind:value={einstellungen.druckSchriftgroesse} disabled={laeuft}>
-          {#each DRUCK_SCHRIFTGROESSEN as pt (pt)}<option value={pt}>{P.dialog.punkt(pt)}</option>{/each}
-        </select>
-      </div>
-      <div class="feld zeile">
-        <span class="beschriftung">{P.dialog.seitenzahlen}</span>
-        <Schalter an={einstellungen.druckSeitenzahlen} beschriftung={P.dialog.seitenzahlen} onwechsel={(an) => (einstellungen.druckSeitenzahlen = an)} />
-      </div>
+      {#if handschrift}
+        {#if reihe}
+          {@render segment(P.dialog.umfang, UMFAENGE, umfang, umfaenge, (w) => (umfang = w))}
+        {/if}
+      {:else}
+        {@render segment(P.dialog.ausrichtung, AUSRICHTUNGEN, einstellungen.pdfAusrichtung, P.dialog.ausrichtungen, (w) => (einstellungen.pdfAusrichtung = w))}
+        {@render segment(P.dialog.raender, RANDARTEN, einstellungen.druckRaender, P.dialog.raenderArten, (w) => (einstellungen.druckRaender = w))}
+        <div class="feld">
+          <label class="beschriftung" for="pdf-schrift">{P.dialog.schrift}</label>
+          <select id="pdf-schrift" class="kt-eingabe auswahl" bind:value={einstellungen.druckSchriftgroesse} disabled={laeuft}>
+            {#each DRUCK_SCHRIFTGROESSEN as pt (pt)}<option value={pt}>{P.dialog.punkt(pt)}</option>{/each}
+          </select>
+        </div>
+        <div class="feld zeile">
+          <span class="beschriftung">{P.dialog.seitenzahlen}</span>
+          <Schalter an={einstellungen.druckSeitenzahlen} beschriftung={P.dialog.seitenzahlen} onwechsel={(an) => (einstellungen.druckSeitenzahlen = an)} />
+        </div>
+      {/if}
       {#if dateityp === 'png'}
         <div class="feld">
           <label class="beschriftung" for="png-aufloesung">{P.dialog.aufloesung}</label>

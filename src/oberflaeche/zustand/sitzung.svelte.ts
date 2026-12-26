@@ -15,6 +15,12 @@ export type Sonderansicht =
   | { art: 'begriffe' }
   | { art: 'handschrift'; pfad?: string }
   | { art: 'scan'; pfad: string }
+  /** Gemaltes Bild: `pfad` ist sein Ordner, `nr` bleibt beim Umbenennen und Verschieben gleich. */
+  | { art: 'malerei'; pfad: string; nr: number }
+  /** Sehr große Datei, nur ausschnittweise geladen; ihre Adresse ist die der Seite. */
+  | { art: 'grosseDatei'; pfad: string }
+  /** Tonnotizen: die Liste, mit `ordner` nur dessen, mit `id` eine Notiz. */
+  | { art: 'tonnotizen'; id?: string; ordner?: string }
   /** Übersicht aller Dokumente und Mappen; mit `mappe` deren Inhalt. */
   | { art: 'uebersicht'; mappe?: string };
 

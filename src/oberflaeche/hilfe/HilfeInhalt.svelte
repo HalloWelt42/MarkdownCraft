@@ -13,6 +13,7 @@
   import { ausprobierenMoeglich, beispielAusprobieren } from './ausprobieren';
   import { beispielPlugin, beispielSchluessel } from './beispiele';
   import { bildPlugin } from './bildAnzeige';
+  import { istMalbuch, malbuchBilder, malbuchBildOrdner } from './malbuch';
   import { beispielKaesten, type BeispielKaesten } from './kaesten';
   import { hilfeKontext } from './kontext';
   import type { HilfeSeite } from './logik';
@@ -40,7 +41,7 @@
       melden(T.seite.editorFehlt, 'fehler');
       return;
     }
-    ed.tiptap.registerPlugin(bildPlugin());
+    ed.tiptap.registerPlugin(istMalbuch(seite.datei) ? bildPlugin(malbuchBilder, malbuchBildOrdner()) : bildPlugin());
     editor = ed;
     const k = beispielKaesten(ziel);
     kaesten = k;

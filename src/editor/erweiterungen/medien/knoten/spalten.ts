@@ -31,6 +31,7 @@ import { behaelterAnfangVon, behaelterSchreiben, BEHAELTER_NAMEN, findeBehaelter
 import { htmlInneresLesen } from '../../../../markdown/htmlblock';
 import { bloeckeVerbinden } from '../../../../markdown/blockfolge';
 import { innereBloecke } from '../../../../markdown/marked';
+import { startImLauf, startVorwaerts } from '../../../../markdown/startsuche';
 import { Rohblock } from '../../basis/rohblock';
 
 export const LAYOUTS = ['gleich', 'links-schmal', 'rechts-schmal', 'mitte-breit'] as const;
@@ -181,13 +182,21 @@ export function spaltenZerlegen(src: string): Zerlegung | null {
   return null;
 }
 
+/** Nächste Zeile, die Spalten beginnt, als Behälter oder in der älteren HTML-Form. */
+const spaltenZeile = startImLauf(
+  startVorwaerts((src: string): number => {
+    const html = src.indexOf('\n<div') < 0 ? null : /\n<div\s+class="kt-spalten"/.exec(src);
+    const stellen = [behaelterAnfangVon(src, [BEHAELTER_NAMEN.spalten]), html ? html.index + 1 : -1].filter((s) => s >= 0);
+    return stellen.length ? Math.min(...stellen) : -1;
+  }),
+);
+
 export const spaltenTokenizer: MarkdownTokenizer = {
   name: SPALTEN_TOKEN,
   level: 'block',
-  start: (src: string) => {
-    const html = /(^|\n)<div\s+class="kt-spalten"/.exec(src);
-    const stellen = [behaelterAnfangVon(src, [BEHAELTER_NAMEN.spalten]), html ? html.index + html[1].length : -1].filter((s) => s >= 0);
-    return stellen.length ? Math.min(...stellen) : -1;
+  // Direkt am Anfang des Rests zählt die HTML-Form auch; nur die Suche dahinter wird je Leselauf gemerkt.
+  start(this: { lexer?: object } | void, src: string) {
+    return /^<div\s+class="kt-spalten"/.test(src) ? 0 : spaltenZeile.call(this as never, src);
   },
   tokenize(src: string, _tokens: MarkdownToken[], lexer: MarkdownLexerConfiguration): SpaltenToken | undefined {
     const zerlegt = spaltenBehaelterZerlegen(src) ?? spaltenZerlegen(src);

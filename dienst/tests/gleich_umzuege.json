@@ -1,0 +1,212 @@
+{
+ "_zweck": ".klartext/umzuege.json lesen und anhängen und die Reihenfolge nach einem Umzug, in App und Sync-Dienst gleich. Gelesen von dienst/tests/test_umzuege.py und tests/gleich-umzuege.test.ts.",
+ "lesen": [
+  {
+   "text": "",
+   "erwartet": []
+  },
+  {
+   "text": "kein json",
+   "erwartet": []
+  },
+  {
+   "text": "[]",
+   "erwartet": []
+  },
+  {
+   "text": "{\"umzuege\": 3}",
+   "erwartet": []
+  },
+  {
+   "text": "{\"umzuege\": [{\"alt\": \"A.md\", \"neu\": \"B.md\"}, {\"alt\": \"A.md\", \"neu\": \"A.md\"}, {\"alt\": 1, \"neu\": \"x\"}, \"x\", {\"alt\": \"Ordner\", \"neu\": \"Neu/Ordner\", \"seiteMitDatei\": true}, {\"alt\": \"C\", \"neu\": \"D\", \"seiteMitDatei\": \"ja\"}]}",
+   "erwartet": [
+    {
+     "alt": "A.md",
+     "neu": "B.md"
+    },
+    {
+     "alt": "Ordner",
+     "neu": "Neu/Ordner",
+     "seiteMitDatei": true
+    },
+    {
+     "alt": "C",
+     "neu": "D"
+    }
+   ]
+  }
+ ],
+ "anhaengen": [
+  {
+   "liste": [],
+   "neue": [
+    {
+     "alt": "A.md",
+     "neu": "B.md"
+    }
+   ],
+   "hoechstens": 500,
+   "erwartet": [
+    {
+     "alt": "A.md",
+     "neu": "B.md"
+    }
+   ],
+   "text": "{\n  \"umzuege\": [\n    {\n      \"alt\": \"A.md\",\n      \"neu\": \"B.md\"\n    }\n  ]\n}\n"
+  },
+  {
+   "liste": [
+    {
+     "alt": "A.md",
+     "neu": "B.md"
+    },
+    {
+     "alt": "X",
+     "neu": "Y"
+    }
+   ],
+   "neue": [
+    {
+     "alt": "B.md",
+     "neu": "C/B.md"
+    },
+    {
+     "alt": "C",
+     "neu": "C"
+    },
+    {
+     "alt": "O",
+     "neu": "P",
+     "seite_mit_datei": true
+    }
+   ],
+   "hoechstens": 3,
+   "erwartet": [
+    {
+     "alt": "X",
+     "neu": "Y"
+    },
+    {
+     "alt": "B.md",
+     "neu": "C/B.md"
+    },
+    {
+     "alt": "O",
+     "neu": "P",
+     "seiteMitDatei": true
+    }
+   ],
+   "text": "{\n  \"umzuege\": [\n    {\n      \"alt\": \"X\",\n      \"neu\": \"Y\"\n    },\n    {\n      \"alt\": \"B.md\",\n      \"neu\": \"C/B.md\"\n    },\n    {\n      \"alt\": \"O\",\n      \"neu\": \"P\",\n      \"seiteMitDatei\": true\n    }\n  ]\n}\n"
+  }
+ ],
+ "reihenfolge": [
+  {
+   "rf": {
+    "": [
+     "Astrax.md",
+     "Nebelreich.md",
+     "Oben.md"
+    ],
+    "Astrax": [
+     "Wirtschaft.md",
+     "Handelsrouten.md",
+     "Flotten.md"
+    ],
+    "Zeit 10": [
+     "b.md"
+    ],
+    "Zeit 9": [
+     "a.md"
+    ],
+    "Leer": []
+   },
+   "schritte": [
+    {
+     "alt": "Astrax/Handelsrouten.md",
+     "neu": "Nebelreich/Handelsrouten.md"
+    },
+    {
+     "alt": "Astrax.md",
+     "neu": "Spiele.md"
+    },
+    {
+     "alt": "Astrax",
+     "neu": "Spiele",
+     "seite_mit_datei": true
+    }
+   ],
+   "erwartet": {
+    "": [
+     "Spiele.md",
+     "Nebelreich.md",
+     "Oben.md"
+    ],
+    "Spiele": [
+     "Wirtschaft.md",
+     "Flotten.md"
+    ],
+    "Zeit 10": [
+     "b.md"
+    ],
+    "Zeit 9": [
+     "a.md"
+    ],
+    "Leer": []
+   },
+   "text": "{\n  \"\": [\n    \"Spiele.md\",\n    \"Nebelreich.md\",\n    \"Oben.md\"\n  ],\n  \"Spiele\": [\n    \"Wirtschaft.md\",\n    \"Flotten.md\"\n  ],\n  \"Zeit 9\": [\n    \"a.md\"\n  ],\n  \"Zeit 10\": [\n    \"b.md\"\n  ]\n}\n"
+  },
+  {
+   "rf": {
+    "": [
+     "Plan.md"
+    ],
+    "Plan": [
+     "Teil.md"
+    ]
+   },
+   "schritte": [
+    {
+     "alt": "Plan.md",
+     "neu": "Entwurf.md"
+    },
+    {
+     "alt": "Plan",
+     "neu": "Entwurf",
+     "seite_mit_datei": true
+    }
+   ],
+   "erwartet": {
+    "": [
+     "Entwurf.md"
+    ],
+    "Entwurf": [
+     "Teil.md"
+    ]
+   },
+   "text": "{\n  \"\": [\n    \"Entwurf.md\"\n  ],\n  \"Entwurf\": [\n    \"Teil.md\"\n  ]\n}\n"
+  },
+  {
+   "rf": {
+    "": [
+     "Rezepte",
+     "Ü.md",
+     "a.md"
+    ]
+   },
+   "schritte": [
+    {
+     "alt": "Rezepte",
+     "neu": "Küche"
+    }
+   ],
+   "erwartet": {
+    "": [
+     "Küche",
+     "Ü.md",
+     "a.md"
+    ]
+   },
+   "text": "{\n  \"\": [\n    \"Küche\",\n    \"Ü.md\",\n    \"a.md\"\n  ]\n}\n"
+  }
+ ]
+}

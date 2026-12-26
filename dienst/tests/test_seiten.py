@@ -24,7 +24,7 @@ from markdowncraft_sync.seiten.pfade import REIHENFOLGE_DATEI, ist_anhang_ordner
 from markdowncraft_sync.seiten.suche import SuchIndex, falten
 from markdowncraft_sync.seiten.symbol import heft_seiten_regel, ist_symbol_quelle, symbol_aus, symbol_aus_datei
 from markdowncraft_sync.seiten.text import SeitenAnalyse, seite_analysieren, seiten_meta
-from markdowncraft_sync.speicher import Eintrag, Gelesen, GelesenerAnfang
+from markdowncraft_sync.speicher import Eintrag, Gelesen, GelesenesStueck
 
 PROBE: dict[str, Any] = json.loads((Path(__file__).parent / "gleich_wie_app.json").read_text("utf-8"))
 INHALTE: dict[str, str] = {**PROBE["seiten"], **PROBE["dateien"]}
@@ -110,12 +110,12 @@ class _ProbeBereich:
         self.gelesen.append(pfad)
         return Gelesen(daten=self.inhalte[pfad], fassung=self.fassung(pfad))
 
-    async def lesen_anfang(self, pfad: str, laenge: int) -> GelesenerAnfang:
+    async def lesen_stueck(self, pfad: str, laenge: int, start: int = 0) -> GelesenesStueck:
         if pfad not in self.inhalte:
             raise MarkdownCraftFehler("nicht_gefunden", pfad=pfad)
         self.anfaenge.append((pfad, laenge))
         daten = self.inhalte[pfad]
-        return GelesenerAnfang(daten=daten[:laenge], fassung=self.fassung(pfad), groesse=len(daten))
+        return GelesenesStueck(daten=daten[start : start + laenge], fassung=self.fassung(pfad), groesse=len(daten))
 
     async def fassung_von(self, pfad: str) -> str | None:
         return self.fassung(pfad) if pfad in self.inhalte else None

@@ -32,5 +32,6 @@ export const BESCHREIBUNG = 'https://github.com/HalloWelt42/MarkdownCraft#readme
 
 /** Tabs der Einstellungen, die eine Ausgabe zeigt (eine Regel für Dialog und feste Startseiten auf Pages). */
 export function einstellungsTabs(f: Readonly<Faehigkeiten>): AdressTab[] {
-  return EINSTELLUNGS_TABS.filter((t) => t !== 'anbindungen' || f.anbindungen);
+  // Übersetzen und Vorlesen laufen über Anbindungen: ohne sie gibt es auch ihren Reiter nicht.
+  return EINSTELLUNGS_TABS.filter((t) => (t !== 'anbindungen' && t !== 'sprache') || f.anbindungen);
 }

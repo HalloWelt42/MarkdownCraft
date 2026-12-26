@@ -63,7 +63,7 @@ class Einstellungen(BaseSettings):
 
     # KiZentrale: KI-Dienste im Heimnetz, angemeldet mit dem Schlüssel der Anwendung MarkdownCraft
     kizentrale_adresse: str = Field("", description="Adresse der KiZentrale, etwa https://kizentrale.example.org; leer heißt: kein Umsetzen von Handschrift")
-    kizentrale_schluessel: SecretStr = Field(SecretStr(""), description="Schlüssel der Anwendung MarkdownCraft in der KiZentrale (Fähigkeiten handschrift_erkennen und bild_erkennen)")
+    kizentrale_schluessel: SecretStr = Field(SecretStr(""), description="Schlüssel der Anwendung MarkdownCraft in der KiZentrale (Fähigkeiten handschrift_erkennen, bild_erkennen, uebersetzen, text und bild_beschreiben)")
     # Handschrift erkennen: beide Fristen zusammen unter der Frist der Geräte (60 s je Antwort)
     handschrift_zeitgrenze_s: float = Field(
         40, gt=0, description="So lange darf ein Auftrag mit dem Bildmodell dauern; danach liest nur die Strich-Erkennung des Systems"
@@ -82,6 +82,31 @@ class Einstellungen(BaseSettings):
     texterkennung_pruefen_s: float = Field(5, gt=0, description="So lange wartet die Prüfung der Erreichbarkeit der KiZentrale")
     texterkennung_hoechstens_mb: float = Field(32, gt=0, description="Größtes Bild einer Seite; größere werden ungelesen abgewiesen (413)")
     texterkennung_sprachen: str = Field("de-DE,en-US", description="Sprachen der Texterkennung in ihrer Reihenfolge, durch Komma getrennt (höchstens vier)")
+
+    # Übersetzen: Modelle der KiZentrale mit der Fähigkeit uebersetzen, nur im Heimnetz
+    uebersetzen_zeitgrenze_s: float = Field(
+        110, gt=0, description="So lange darf ein Auftrag zum Übersetzen samt Laden des Modells dauern"
+    )
+    uebersetzen_pruefen_s: float = Field(5, gt=0, description="So lange wartet die Prüfung der Erreichbarkeit der KiZentrale")
+    # Bildnamen: ein Bildmodell der KiZentrale schlägt Namen für gemalte Bilder vor
+    bildnamen_modelle: str = Field(
+        "meta/muse-glimmer-1.5,zai-org/glm-4.6v-flash", description="Bildmodelle der KiZentrale in der gewünschten Reihenfolge, durch Komma getrennt; das zweite ist der Ersatz"
+    )
+    bildnamen_zeitgrenze_s: float = Field(110, gt=0, description="So lange darf ein Vorschlag samt Laden des Modells dauern")
+    bildnamen_pruefen_s: float = Field(5, gt=0, description="So lange wartet die Prüfung der Erreichbarkeit der KiZentrale")
+    bildnamen_hoechstens_mb: float = Field(8, gt=0, description="Größtes Bild; das Gerät schickt es verkleinert")
+    # Vorlesen: die Vertonung spricht mit ihren Stimmen, angemeldet mit dem App-Schlüssel der Cloud
+    vertonung_adresse: str = Field("", description="Adresse der Vertonung, etwa https://stimme.example.org; leer heißt: kein Vorlesen und keine Tonnotizen")
+    vorlesen_zeitgrenze_s: float = Field(120, gt=0, description="So lange darf ein Stück vom Auftrag bis zum letzten Satz dauern")
+    vorlesen_pruefen_s: float = Field(5, gt=0, description="So lange wartet die Prüfung der Erreichbarkeit der Vertonung")
+    vorlesen_stimmen_s: float = Field(
+        60, gt=0, description="So lange darf die Liste der Stimmen dauern; den Katalog fragt die Vertonung beim Sprachmodell, das hinter anderen Aufträgen wartet"
+    )
+
+    # Tonnotizen: Aufnahmen und Text aus der Vertonung, dieselbe Adresse und derselbe Schlüssel wie beim Vorlesen
+    tonnotizen_zeitgrenze_s: float = Field(30, gt=0, description="So lange darf eine Liste, ein Text oder eine Änderung dauern")
+    tonnotizen_hochladen_s: float = Field(300, gt=0, description="So lange darf eine Aufnahme beim Hochladen oder Vorbereiten zum Abspielen stocken")
+    tonnotizen_hoechstens_mb: float = Field(500, gt=0, description="Größte Aufnahme, die der Dienst an die Vertonung weitergibt; größere bleiben auf dem Gerät (413)")
 
     # Linkvorschau und Kartenbilder: Abrufe außerhalb des Heimnetzes, nur auf ausdrücklichen Wunsch
     linkvorschau: bool = Field(True, description="Vorschauen von Links holen; aus heißt: kein Abruf fremder Seiten")
@@ -124,6 +149,11 @@ class Einstellungen(BaseSettings):
     # Cloud (MARKDOWNCRAFT_CLOUD_SCHLUESSEL); der Proxy vor Videoarchiv lässt ihn durch, Bildarchiv nimmt ihn an
     videoarchiv_adresse: str = Field("", description="Adresse von Videoarchiv, etwa https://tube.example.org; leer heißt: keine Karten aus Videoarchiv")
     bildarchiv_adresse: str = Field("", description="Adresse von Bildarchiv, etwa https://bilder.example.org; leer heißt: keine Karten aus Bildarchiv")
+    bildarchiv_sammlung: str = Field(
+        "Malerei", min_length=1, max_length=80, description="Sammlung in Bildarchiv, in die MarkdownCraft Bilder aus der Malerei legt; entsteht beim ersten Ablegen"
+    )
+    bildarchiv_original_hoechstens_mb: float = Field(60, gt=0, description="Größtes Bild, das zwischen Malerei und Bildarchiv wandert; Bildarchiv nimmt bis 60 MB")
+    bildarchiv_original_zeitgrenze_s: float = Field(50, gt=0, description="So lange darf Ablegen oder Holen eines Bilds dauern; unter der Frist der Geräte (60 s)")
     cloud_dateien: bool = Field(
         True, description="Dateien der Cloud als Karte; braucht dort die Freigabe 'Alles lesen' für den Zugang MarkdownCraft"
     )
@@ -136,7 +166,15 @@ class Einstellungen(BaseSettings):
     karten_suchbild_hoechstens_mb: float = Field(
         5, gt=0, description="Größtes Bild, aus dem die Suche ein kleines Bild macht; größere Treffer zeigen ein Symbol"
     )
+    karten_original_hoechstens_mb: float = Field(50, gt=0, description="Größtes Bild, das MarkdownCraft aus Bildarchiv in voller Größe in eine Seite legt")
     karten_suchbilder_gleichzeitig: int = Field(2, ge=1, le=10, description="So viele kleine Bilder der Suche holt MarkdownCraft je Dienst höchstens gleichzeitig")
+
+    # Buchseiten aus BücherFreunde ausfüllen: Speicher und Anbindung, angemeldet mit dem App-Schlüssel der Cloud
+    buecherfreunde_adresse: str = Field("", description="Adresse von BücherFreunde, etwa https://buecher.example.org; leer heißt: keine Buchseiten")
+    buecherfreunde_name: str = Field("Buchseiten", description="Name des Bereichs mit den Buchseiten")
+    buecherfreunde_abfrage_s: float = Field(5, gt=0, description="Takt, in dem der Dienst nach neuen und geänderten Buchseiten fragt")
+    buecherfreunde_zeitgrenze_s: float = Field(40, gt=0, description="So lange darf ein Blatt oder ein Seitenbild dauern; ein Buch kommt manchmal erst aus der Cloud")
+    buecherfreunde_pruefen_s: float = Field(5, gt=0, description="So lange wartet der Aufbau der Verbindung")
 
     # PDF-Satz: große Seiten und Tablet und Telefon
     pdf_satz: bool = Field(True, description="PDF setzen; aus heißt: die Geräte setzen PDF selbst")
@@ -155,6 +193,12 @@ class Einstellungen(BaseSettings):
         30, ge=1, description="So viele Anfragen mit ungültigem Schlüssel nimmt der Dienst in zehn Minuten an, dann 429"
     )
     zugang_treffer_hoechstens: int = Field(50, ge=1, le=500, description="So viele Treffer liefert eine Suche höchstens")
+    zugang_anhang_hoechstens_mb: float = Field(
+        25, gt=0, description="Größter Anhang, den ein Programm ablegt; größere weist der Dienst ungelesen ab (413)"
+    )
+    oberflaeche_adresse: str = Field(
+        "", description="Adresse der App, etwa https://markdowncraft.example.org; leer heißt: Abschnitte nennen nur den Pfad der Adresse"
+    )
     anhang_ordner: str = Field(
         "assets", description="Regel für Anhangordner wie in der App (etwa assets oder {seite}.assets), die der Seitenbaum ausblendet"
     )
@@ -193,7 +237,8 @@ class Einstellungen(BaseSettings):
         return wert
 
     @field_validator(
-        "cloud_adresse", "codesandbox_adresse", "kizentrale_adresse", "videoarchiv_adresse", "bildarchiv_adresse", "pinnwand_adresse"
+        "cloud_adresse", "codesandbox_adresse", "kizentrale_adresse", "videoarchiv_adresse", "bildarchiv_adresse", "pinnwand_adresse", "buecherfreunde_adresse",
+        "vertonung_adresse", "oberflaeche_adresse"
     )
     @classmethod
     def _ohne_schraegstrich(cls, wert: str) -> str:
@@ -209,5 +254,13 @@ class Einstellungen(BaseSettings):
         return bool(self.cloud_adresse and self.cloud_schluessel.get_secret_value())
 
     @property
+    def buecherfreunde_eingerichtet(self) -> bool:
+        return bool(self.buecherfreunde_adresse and self.cloud_schluessel.get_secret_value())
+
+    @property
     def hoechste_dateigroesse(self) -> int:
         return int(self.hoechste_dateigroesse_mb * 1024 * 1024)
+
+    @property
+    def zugang_anhang_hoechstens(self) -> int:
+        return int(min(self.zugang_anhang_hoechstens_mb * 1024 * 1024, self.hoechste_dateigroesse))

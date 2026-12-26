@@ -58,6 +58,7 @@ const PROBEN: Record<string, string[]> = {
   pdf: ['![Plan](assets/plan.pdf)'],
   anhang: ['[d.zip](assets/d.zip "anhang")'],
   einbettung: ['[Video](https://vimeo.com/76979871 "embed")'],
+  tonnotiz: ['[Notiz](~tonnotizen/0f8b1c1e-3a52-4d0e-9b77-2f6a1c0d9e10 "tonnotiz")'],
   status: ['A **ALT**<!-- kt:status grau --> B'],
   spalten: ['::::spalten mitte-breit\n\n:::spalte\n\na\n\n:::\n\n:::spalte\n\nb\n\n:::\n\n::::'],
   rohblock: ['<div class="fremd">alt</div>'],

@@ -12,6 +12,7 @@
   import Schwebend from '../bausteine/Schwebend.svelte';
   import { uhrzeitText } from '../logik/text';
   import KommentarEingabe from './KommentarEingabe.svelte';
+  import KommentarStelle from './KommentarStelle.svelte';
   import { antworten, bearbeiten, erledigen, fadenWaehlen, loeschen } from './kommentare.svelte';
   import { sprache } from '../../sprachen/sprachen';
   import { kommentarTeile } from '../../kern/kommentare/verweise';
@@ -83,11 +84,8 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <article class="faden" class:aktiv class:erledigt={!!erledigt} data-faden={faden.id} aria-current={aktiv ? 'true' : undefined} onclick={waehlen}>
   {#if anker}
-    <button class="stelle" class:verloren onclick={(e) => { e.stopPropagation(); fadenWaehlen(faden.id); }}>
-      {#if verloren}
-        <span class="verloren-hinweis" title={T.kommentare.verlorenText}><i class="fa-solid fa-link-slash"></i>{T.kommentare.verloren}</span>
-      {/if}
-      <span class="zitat">{anker.zitat}</span>
+    <button class="stelle" class:verloren class:seite={'seite' in anker} onclick={(e) => { e.stopPropagation(); fadenWaehlen(faden.id); }}>
+      <KommentarStelle {anker} {verloren} />
     </button>
   {:else if !wurzel}
     <p class="ohne-anfang">{T.kommentare.ohneAnfang}</p>
@@ -184,17 +182,9 @@
   }
   .stelle:hover, .stelle:focus-visible, .aktiv .stelle { background: var(--kt-kommentar-aktiv); }
   .stelle.verloren { background: var(--kt-flaeche-hover); color: var(--kt-text-gedimmt); }
-  .zitat {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    white-space: pre-line;
-  }
-  .verloren .zitat { text-decoration: line-through; }
-  .verloren-hinweis { display: inline-flex; align-items: center; gap: var(--kt-abstand-1); font-weight: 600; color: var(--kt-text); }
+  /* Die ganze Seite: grau statt gelb, sie ist keine Stelle im Text. */
+  .stelle.seite { background: var(--kt-flaeche-hover); }
+  .stelle.seite:hover, .stelle.seite:focus-visible, .aktiv .stelle.seite { background: var(--kt-flaeche-aktiv, var(--kt-flaeche-hover)); }
   .ohne-anfang { margin: 0; color: var(--kt-text-gedimmt); font-size: 0.8rem; font-style: italic; }
   .kommentar { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .kommentar.antwort { padding-left: var(--kt-abstand-3); border-left: 2px solid var(--kt-linie); }

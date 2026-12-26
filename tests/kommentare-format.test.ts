@@ -141,4 +141,24 @@ describe('Kommentare: Änderungen und Fäden', () => {
     const ohne = faedenBilden([antwort]);
     expect(ohne).toEqual([{ id: 'k-1', wurzel: null, antworten: [antwort] }]);
   });
+
+  it('liest Anker an Blöcken und an der ganzen Seite und behält Unbekanntes beim neuen Anker', () => {
+    const text = [
+      '{"fassung": 1',
+      ',"k-c3": {"anker": {"block": {"art": "mermaid-neu", "nr": 2, "auszug": "x", "abdruck": "00000001", "punkt": "A"}}, "autor": "Mac", "erstellt": "2026-12-15T10:00:00.000Z", "text": "Neuere Version"}',
+      ',"k-d4": {"anker": {"block": {"art": "diagramm", "nr": 1, "auszug": "flowchart LR", "abdruck": "3f9a0c12", "punkt": "A"}}, "autor": "Mac", "erstellt": "2026-12-15T10:01:00.000Z", "text": "Pfeil fehlt"}',
+      ',"k-e5": {"anker": {"seite": true}, "autor": "iPad", "erstellt": "2026-12-15T10:02:00.000Z", "text": "Gliederung?"}',
+      '}',
+      '',
+    ].join('\n');
+    const d = gelesen(text);
+    expect(d.kommentare[0].anker).toEqual({ block: { art: 'mermaid-neu', nr: 2, auszug: 'x', abdruck: '00000001' } });
+    expect(d.kommentare[1].anker).toEqual({ block: { art: 'diagramm', nr: 1, auszug: 'flowchart LR', abdruck: '3f9a0c12' } });
+    expect(d.kommentare[2].anker).toEqual({ seite: true });
+    expect(kommentareText(d)).toBe(text);
+    const k = { ...d.kommentare[1], anker: { block: { art: 'diagramm' as const, nr: 1, auszug: 'flowchart TD', abdruck: 'aaaa0000' } } };
+    const zeile = kommentareText(mitKommentaren(d, [d.kommentare[0], k, d.kommentare[2]])).split('\n')[2];
+    expect(JSON.parse(zeile.slice(1).replace(/^"k-d4": /, ''))).toMatchObject({ anker: { block: { abdruck: 'aaaa0000', auszug: 'flowchart TD', punkt: 'A' } } });
+  });
 });
+

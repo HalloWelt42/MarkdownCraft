@@ -47,7 +47,7 @@ export function importMoeglich(): boolean {
 export function importZiele(): { id: string | null; titel: string }[] {
   const ziele: { id: string | null; titel: string }[] = [{ id: null, titel: '' }];
   for (const k of alleKnoten(arbeitsbereich.zustand.baum)) {
-    if (k.art === 'datei' || istHandschriftKnoten(k) || k.heft || k.mappe || k.kalender) continue;
+    if (k.art === 'datei' || istHandschriftKnoten(k) || k.heft || k.mappe || k.kalender || k.malerei) continue;
     ziele.push({ id: k.id, titel: k.titel });
   }
   return ziele;

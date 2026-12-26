@@ -14,6 +14,7 @@ import { Links } from './link';
 import { Seitenlinks } from './seitenlinks';
 import { Slash } from './slash';
 import { Suchen } from './suchen';
+import { SprachBedienung } from './sprache';
 import { Tastatur } from './tastatur';
 import './menues.css';
 
@@ -36,6 +37,7 @@ export function menuePaket(kontext: EditorKontext, slash: SlashEintrag[]): Erwei
       Kontextmenue.configure({ kontext }),
       Fokuswache,
       Suchen,
+      SprachBedienung.configure({ kontext }),
     ],
     slash: [],
   };

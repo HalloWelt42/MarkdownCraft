@@ -24,6 +24,7 @@ import {
 } from '../../../markdown/dialekt';
 import { AbsatzMitVorschau } from './linkvorschau';
 import { innereBloecke } from '../../../markdown/marked';
+import { startVorwaerts } from '../../../markdown/startsuche';
 import { ueberschriftMaskieren } from '../../../markdown/maskierung';
 
 const TYPEN = ['paragraph', 'heading'];
@@ -106,7 +107,7 @@ export function ausrichtungsTeile() {
     markdownTokenizer: {
       name: 'ausrichtung',
       level: 'block',
-      start: (src) => zeilenAnfangVon(src, AUSRICHTUNG_ANFANG),
+      start: startVorwaerts((src: string) => zeilenAnfangVon(src, AUSRICHTUNG_ANFANG)),
       tokenize(src, _tokens, lexer) {
         const notiz = findeAusrichtungsNotiz(src);
         if (notiz) {
